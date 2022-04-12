@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.30114.105
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "clang", "clang\clang.csproj", "{C5CFAC31-32FF-4718-AE63-CDB55A7752B2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "yarr", "yarr\yarr.csproj", "{8917F455-54B0-4A79-B4D5-4D309BB6A4A6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "csharp", "csharp\csharp.csproj", "{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C5CFAC31-32FF-4718-AE63-CDB55A7752B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C5CFAC31-32FF-4718-AE63-CDB55A7752B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C5CFAC31-32FF-4718-AE63-CDB55A7752B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C5CFAC31-32FF-4718-AE63-CDB55A7752B2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8917F455-54B0-4A79-B4D5-4D309BB6A4A6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8917F455-54B0-4A79-B4D5-4D309BB6A4A6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8917F455-54B0-4A79-B4D5-4D309BB6A4A6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8917F455-54B0-4A79-B4D5-4D309BB6A4A6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
