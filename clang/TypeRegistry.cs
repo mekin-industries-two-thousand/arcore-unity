@@ -75,7 +75,9 @@ public class TypeRegistry {
           if (startQuote != -1) {
             var endQuote = brief.IndexOf('\"', startQuote + 1);
             if (endQuote != -1) {
-              ownership = brief[(startQuote + 1) .. endQuote].Split(", ").ToOwnershipFlags();
+              ownership = brief[(startQuote + 1) .. endQuote]
+                .Split(',')
+                .Select(s => s.Trim().RemovePrefix("///").Trim()).ToOwnershipFlags();
             }
           }
         } else if (brief.Contains($"{name}_create") && brief.Contains($"{name}_destroy")) {
