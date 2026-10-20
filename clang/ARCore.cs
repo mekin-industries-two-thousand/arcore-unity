@@ -1,0 +1,198 @@
+﻿using System.Diagnostics;
+using ClangSharp;
+using YamlDotNet.Core.Tokens;
+using Yarr.CSharp;
+using Yarr.Utils;
+
+namespace Yarr.Clang;
+
+public static class ARCore {
+  public const string Namespace = "Mekin.ArCore";
+
+  public static class Interfaces {
+    public static readonly Interface ValueType = new() {
+      Name = "IValueType",
+      Implements = [Interface.Disposable],
+      Namespace = Namespace,
+    };
+
+    public static readonly Interface ReferenceType = new() {
+      Name = "IReferenceType",
+      Implements = [Interface.Disposable],
+      Namespace = Namespace,
+    };
+
+    public static readonly Interface LongLived = new() {
+      Name = "ILongLived",
+      Implements = [ReferenceType],
+      Namespace = Namespace,
+    };
+
+    public static readonly Interface TransientLargeData = new() {
+      Name = "ITransientLargeData",
+      Implements = [ReferenceType],
+      Namespace = Namespace,
+    };
+
+    public static readonly Interface ArTrackable = new() {
+      Name = "IArTrackable",
+      Implements = [ReferenceType],
+      Namespace = Namespace,
+    };
+  }
+
+  public static void CreateMethodFromPInvoke(Struct s, Method pinvoke, Overrides.FunctionOverride? @override) {
+    var method = new Method {
+      Modifiers = Modifier.Public,
+      Name = string.Join("", pinvoke.Name.Split('_').Skip(1)).Capitalize(),
+      Type = pinvoke.Type,
+    };
+
+    if (s.Implements.Contains(Interfaces.ValueType) && method.Name == "Destroy") {
+      // Also add the interface method
+      s.Members.Add(new Method {
+        Name = $"{Interfaces.ValueType.Name}.{method.Name}",
+        Type = method.Type,
+        IsExpressionBodied = true,
+        Body = "Dispose()",
+      });
+
+      method.Name = "Dispose";
+    }
+
+    if (s.Implements.Contains(Interfaces.ReferenceType) && method.Name == "Release") {
+      // Also add the interface method
+      s.Members.Add(new Method {
+        Name = $"{Interfaces.ReferenceType.Name}.{method.Name}",
+        Type = method.Type,
+        IsExpressionBodied = true,
+        Body = "Dispose()",
+      });
+
+      method.Name = "Dispose";
+    }
+
+    // Can we turn an out parameter into a return type?
+    Parameter? returnedOutParameter = null;
+
+    IEnumerable<Parameter> GetParameters() {
+      foreach (var parameter in pinvoke.Parameters) {
+        var mayConvertToThis = @override?.Parameters
+          .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == parameter.Name).Value != Overrides.ParamKind.NotSelf;
+
+        if (parameter.Type == s && mayConvertToThis) continue;
+        if (parameter == returnedOutParameter) continue;
+        yield return parameter;
+      }
+    }
+
+    if (pinvoke.Type == Primitive.Void) {
+      var count = 0;
+      foreach (var param in pinvoke.Parameters) {
+        if ((param.Modifiers & Modifier.Out) != 0) {
+          var mayConvertToThis = @override?.Parameters
+                                     .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == param.Name).Value !=
+                                   Overrides.ParamKind.NotSelf;
+
+          if (mayConvertToThis) {
+            returnedOutParameter = param;
+            count++;
+          }
+        }
+      }
+
+      if (count > 1) {
+        returnedOutParameter = null;
+      }
+
+      if (returnedOutParameter != null && returnedOutParameter.Type == s && method.Name == "Create" && GetParameters().Any()) {
+        method.IsCtor = true;
+        method.Name = s.Name;
+      }
+    }
+
+    method.Parameters = GetParameters().ToArray();
+
+    var thisCount = 0;
+    IEnumerable<string> GetInvocationArguments() {
+      foreach (var parameter in pinvoke.Parameters) {
+        var name = parameter.Name;
+
+        var paramOverride = @override?.Parameters
+          .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == parameter.Name).Value;
+        var mayConvertToThis = paramOverride != Overrides.ParamKind.NotSelf;
+
+        if (parameter == returnedOutParameter && !method.IsCtor) {
+          yield return $"out var {name}";
+        } else {
+          if (parameter.Type == s && mayConvertToThis) {
+            thisCount++;
+            name = "this";
+          }
+
+          yield return string.Join(' ', parameter.Modifiers.ToKeywords().Append(name));
+        }
+      }
+    }
+
+    if (returnedOutParameter != null) {
+      if (method.IsCtor) {
+        method.IsExpressionBodied = true;
+        method.Body = $"{pinvoke.Name}({string.Join(", ", GetInvocationArguments())})";
+      } else {
+        method.Type = returnedOutParameter.Type;
+        var returnExpression = returnedOutParameter.Name;
+
+        var paramOverride = @override?.Parameters
+          .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == returnedOutParameter.Name);
+
+        if (paramOverride?.Value == Overrides.ParamKind.Bool) {
+          if (returnedOutParameter.Type != Primitive.Int32) {
+            throw new InvalidOperationException($"Expected {returnedOutParameter} to be an int");
+          }
+          method.Type = Primitive.Bool;
+          returnExpression = $"{returnedOutParameter.Name} != 0";
+        } else if (paramOverride?.Value == Overrides.ParamKind.Other) {
+          var type = TypeRegistry.Instance.Get(@override!.ParameterTypenames[paramOverride?.Key])!;
+          method.Type = type;
+          returnExpression = $"({type}){returnedOutParameter.Name}";
+        }
+
+        method.Body = string.Join("\n",
+          $"{pinvoke.Name}({string.Join(", ", GetInvocationArguments())});",
+          $"return {returnExpression};"
+        );
+      }
+    } else {
+      method.Body = $"{pinvoke.Name}({string.Join(", ", GetInvocationArguments())})";
+      method.IsExpressionBodied = true;
+    }
+
+    if (method.Type != Primitive.Void && method.Parameters.Length == 0 && !method.IsCtor && method.Name.StartsWith("Get")) {
+      s.Members.Add(new Property {
+        Modifiers = method.Modifiers,
+        Name = method.Name.RemovePrefix("Get"),
+        Type = method.Type,
+        Getter = new() {
+          IsExpressionBodied = method.IsExpressionBodied,
+          Body = method.Body,
+        }
+      });
+    } else {
+      if (thisCount == 0) {
+        method.Modifiers |= Modifier.Static;
+      }
+
+      if (method.Parameters.Select(p => p.Type).OfType<Pointer>().Any() || method.Type is Pointer) {
+        method.Modifiers |= Modifier.Unsafe;
+      }
+
+      var obsolete = pinvoke.Attributes.OfType<Obsolete>().FirstOrDefault();
+      if (obsolete != null) {
+        method.Attributes = [obsolete];
+      }
+
+      s.Members.Add(method);
+    }
+  }
+}

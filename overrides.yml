@@ -1,0 +1,74 @@
+Functions:
+  ArPose_create:
+    pose_raw: array
+  ArPose_getPoseRaw:
+    out_pose_raw_7: array
+  ArPose_getMatrix:
+    out_matrix_col_major_4x4: array
+  ArSession_setCameraTextureNames:
+    texture_ids: array
+  ArCameraConfig_getDepthSensorUsage:
+    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage
+  ArFrame_hitTestRay:
+    ray_origin_3: array
+    ray_direction_3: array
+  ArCamera_getViewMatrix:
+    out_col_major_4x4: array
+  ArCamera_getProjectionMatrix:
+    dest_col_major_4x4: array
+  ArLightEstimate_getEnvironmentalHdrMainLightDirection:
+    out_direction_3: array
+  ArLightEstimate_getEnvironmentalHdrMainLightIntensity:
+    out_intensity_3: array
+  ArLightEstimate_getEnvironmentalHdrAmbientSphericalHarmonics:
+    out_coefficients_27: array
+  ArLightEstimate_getColorCorrection:
+    out_color_correction_4: array
+  ArPlane_getPolygon:
+    out_polygon_xz: array
+  ArSession_isDepthModeSupported:
+    out_is_supported: bool
+  ArPlane_isPoseInExtents:
+    out_pose_in_extents: bool
+  ArPlane_isPoseInPolygon:
+    out_pose_in_polygon: bool
+  ArFrame_getDisplayGeometryChanged:
+    out_geometry_changed: bool
+  ArFrame_recordTrackData:
+    track_id_uuid_16: uuid
+  ArFrame_getUpdatedTrackData:
+    track_id_uuid_16: uuid
+  ArTrack_setId:
+    track_id_uuid_16: uuid
+  ArTrack_setMetadata:
+    track_metadata_buffer: array
+  ArFrame_transformDisplayUvCoords:
+    uvs_in: array
+    uvs_out: array
+  ArFrame_transformCoordinates2d:
+    vertices_2d: array
+    out_vertices_2d: array
+  ArAugmentedImageDatabase_addImage:
+    image_grayscale_pixels: array
+  ArAugmentedImageDatabase_addImageWithPhysicalSize:
+    image_grayscale_pixels: array
+  ArAugmentedImageDatabase_deserialize:
+    database_raw_bytes: array
+    out_augmented_image_database: not-self
+  ArSession_create:
+    out_session_pointer: not-self
+  ArSession_createWithFeatures:
+    features: array
+    out_session_pointer: not-self
+  ArByteArray_release:
+    byte_array: array
+  ArLightEstimate_acquireEnvironmentalHdrCubemap:
+    out_textures_6: out
+Objects:
+  ArTrackData:
+    ownership: [reference type, long-lived]
+Enums:
+  ArCameraConfigTargetFps:
+    removePrefix: AR_CAMERA_CONFIG_TARGET_
+  ArStatus:
+    removePrefix: AR_

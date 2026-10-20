@@ -1,7 +1,7 @@
 ﻿using ClangSharp;
 using ClangSharp.Interop;
 
-namespace clang;
+namespace Yarr.Clang;
 
 public class Parse {
   public struct FluentQuery{
@@ -38,14 +38,24 @@ public class Parse {
           .Concat(_defines.Select(define => $"-D{define}"))
           .ToList();
 
+      args.Add("-x");
+      args.Add("c");
       if (_languageStandard != null) {
-        args.Add($"std={_languageStandard}");
+        args.Add($"-std={_languageStandard}");
       }
 
+      var options =
+        CXTranslationUnit_Flags.CXTranslationUnit_IncludeAttributedTypes |
+        CXTranslationUnit_Flags.CXTranslationUnit_DetailedPreprocessingRecord;
+
       var index = CXIndex.Create();
-      var error = CXTranslationUnit.TryParse(index, _path, args.ToArray(), default, default, out var translationUnit);
+      var error = CXTranslationUnit.TryParse(index, _path, args.ToArray(), default, options, out var translationUnit);
       if (error != CXErrorCode.CXError_Success)
         throw new InvalidOperationException(error.ToString());
+
+      foreach (var diag in translationUnit.DiagnosticSet) {
+        Console.WriteLine(diag);
+      }
 
       return TranslationUnit.GetOrCreate(translationUnit).TranslationUnitDecl;
     }

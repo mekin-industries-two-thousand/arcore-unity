@@ -1,0 +1,19 @@
+{
+  "name": "com.mekin.arcore",
+  "version": "1.0.0",
+  "displayName": "ARCore Integration",
+  "description": "A comprehensive description of what this custom package does.",
+  "unity": "6000.6",
+  "author": {
+    "name": "Mekin Enterprises, LLC",
+    "email": "support@mekin.net",
+    "url": "https://mekin.net"
+  },
+  "keywords": [
+    "arcore",
+    "ar",
+    "xr"
+  ],
+  "license": "MIT",
+  "samples": []
+}

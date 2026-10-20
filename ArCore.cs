@@ -1,0 +1,1156 @@
+using System;
+
+using static Mekin.ArCore.Interop.arcore;
+
+namespace Mekin.ArCore {
+  public enum ArTrackableType : int {
+    BaseTrackable = 1095893248,
+    Plane = 1095893249,
+    Point = 1095893250,
+    AugmentedImage = 1095893252,
+    Face = 1095893253,
+    DepthPoint = 1095893265,
+    InstantPlacementPoint = 1095893266,
+    NotValid = 0,
+  }
+
+  public enum ArSessionFeature : int {
+    EndOfList = 0,
+    [Obsolete("To create a session using the front-facing (selfie) camera, use @c ::ArSession_setCameraConfig with the desired config retrieved from @c ::ArSession_getSupportedCameraConfigsWithFilter.")]
+    FrontCamera = 1,
+  }
+
+  public enum ArStatus : int {
+    Success = 0,
+    ErrorInvalidArgument = -1,
+    ErrorFatal = -2,
+    ErrorSessionPaused = -3,
+    ErrorSessionNotPaused = -4,
+    ErrorNotTracking = -5,
+    ErrorTextureNotSet = -6,
+    ErrorMissingGlContext = -7,
+    ErrorUnsupportedConfiguration = -8,
+    ErrorCameraPermissionNotGranted = -9,
+    ErrorDeadlineExceeded = -10,
+    ErrorResourceExhausted = -11,
+    ErrorNotYetAvailable = -12,
+    ErrorCameraNotAvailable = -13,
+    ErrorCloudAnchorsNotConfigured = -14,
+    ErrorInternetPermissionNotGranted = -15,
+    ErrorAnchorNotSupportedForHosting = -16,
+    ErrorImageInsufficientQuality = -17,
+    ErrorDataInvalidFormat = -18,
+    ErrorDataUnsupportedVersion = -19,
+    ErrorIllegalState = -20,
+    ErrorRecordingFailed = -23,
+    ErrorPlaybackFailed = -24,
+    ErrorSessionUnsupported = -25,
+    ErrorMetadataNotFound = -26,
+    UnavailableArcoreNotInstalled = -100,
+    UnavailableDeviceNotCompatible = -101,
+    UnavailableApkTooOld = -103,
+    UnavailableSdkTooOld = -104,
+    UnavailableUserDeclinedInstallation = -105,
+  }
+
+  public enum ArTrackingState : int {
+    Tracking = 0,
+    Paused = 1,
+    Stopped = 2,
+  }
+
+  public enum ArTrackingFailureReason : int {
+    None = 0,
+    BadState = 1,
+    InsufficientLight = 2,
+    ExcessiveMotion = 3,
+    InsufficientFeatures = 4,
+    CameraUnavailable = 5,
+  }
+
+  public enum ArCloudAnchorState : int {
+    None = 0,
+    TaskInProgress = 1,
+    Success = 2,
+    ErrorInternal = -1,
+    ErrorNotAuthorized = -2,
+    [Obsolete("AR_CLOUD_ANCHOR_STATE_ERROR_SERVICE_UNAVAILABLE is deprecated in ARCore SDK 1.12. See release notes to learn more.")]
+    ErrorServiceUnavailable = -3,
+    ErrorResourceExhausted = -4,
+    ErrorHostingDatasetProcessingFailed = -5,
+    ErrorCloudIdNotFound = -6,
+    [Obsolete("AR_CLOUD_ANCHOR_STATE_ERROR_RESOLVING_LOCALIZATION_NO_MATCH is deprecated in ARCore SDK 1.12. See release notes to learn more.")]
+    ErrorResolvingLocalizationNoMatch = -7,
+    ErrorResolvingSdkVersionTooOld = -8,
+    ErrorResolvingSdkVersionTooNew = -9,
+    ErrorHostingServiceUnavailable = -10,
+  }
+
+  public enum ArAvailability : int {
+    UnknownError = 0,
+    UnknownChecking = 1,
+    UnknownTimedOut = 2,
+    UnsupportedDeviceNotCapable = 100,
+    SupportedNotInstalled = 201,
+    SupportedApkTooOld = 202,
+    SupportedInstalled = 203,
+  }
+
+  public enum ArInstallStatus : int {
+    Installed = 0,
+    InstallRequested = 1,
+  }
+
+  public enum ArInstallBehavior : int {
+    Required = 0,
+    Optional = 1,
+  }
+
+  public enum ArInstallUserMessageType : int {
+    Application = 0,
+    Feature = 1,
+    UserAlreadyInformed = 2,
+  }
+
+  public enum ArLightEstimationMode : int {
+    Disabled = 0,
+    AmbientIntensity = 1,
+    EnvironmentalHdr = 2,
+  }
+
+  public enum ArPlaneFindingMode : int {
+    Disabled = 0,
+    Horizontal = 1,
+    Vertical = 2,
+    HorizontalAndVertical = 3,
+  }
+
+  public enum ArRecordingStatus : int {
+    None = 0,
+    Ok = 1,
+    IoError = 2,
+  }
+
+  public enum ArUpdateMode : int {
+    Blocking = 0,
+    LatestCameraImage = 1,
+  }
+
+  public enum ArAugmentedFaceMode : int {
+    Disabled = 0,
+    Mesh3d = 2,
+  }
+
+  public enum ArAugmentedImageTrackingMethod : int {
+    NotTracking = 0,
+    FullTracking = 1,
+    LastKnownPose = 2,
+  }
+
+  public enum ArAugmentedFaceRegionType : int {
+    NoseTip = 0,
+    ForeheadLeft = 1,
+    ForeheadRight = 2,
+  }
+
+  public enum ArFocusMode : int {
+    Fixed = 0,
+    Auto = 1,
+  }
+
+  public enum ArDepthMode : int {
+    Disabled = 0,
+    Automatic = 1,
+    RawDepthOnly = 3,
+  }
+
+  public enum ArPlaneType : int {
+    HorizontalUpwardFacing = 0,
+    HorizontalDownwardFacing = 1,
+    Vertical = 2,
+  }
+
+  public enum ArLightEstimateState : int {
+    NotValid = 0,
+    Valid = 1,
+  }
+
+  public enum ArPointOrientationMode : int {
+    InitializedToIdentity = 0,
+    EstimatedSurfaceNormal = 1,
+  }
+
+  public enum ArInstantPlacementPointTrackingMethod : int {
+    NotTracking = 0,
+    ScreenspaceWithApproximateDistance = 1,
+    FullTracking = 2,
+  }
+
+  public enum ArCloudAnchorMode : int {
+    Disabled = 0,
+    Enabled = 1,
+  }
+
+  public enum ArInstantPlacementMode : int {
+    Disabled = 0,
+    LocalYUp = 2,
+  }
+
+  public enum ArCoordinates2dType : int {
+    extureTexels = 0,
+    extureNormalized = 1,
+    ImagePixels = 2,
+    ImageNormalized = 3,
+    OpenglNormalizedDeviceCoordinates = 6,
+    View = 7,
+    ViewNormalized = 8,
+  }
+
+  public enum ArCameraConfigFacingDirection : int {
+    Back = 0,
+    Front = 1,
+  }
+
+  public enum ArCameraConfigTargetFps : int {
+    Fps30 = 1,
+    Fps60 = 2,
+  }
+
+  public enum ArCameraConfigDepthSensorUsage : int {
+    RequireAndUse = 1,
+    DoNotUse = 2,
+  }
+
+  public enum ArCameraConfigStereoCameraUsage : int {
+    RequireAndUse = 1,
+    DoNotUse = 2,
+  }
+
+  public enum ArFeatureMapQuality : int {
+    Insufficient = 0,
+    Sufficient = 1,
+    Good = 2,
+  }
+
+  public enum ArPlaybackStatus : int {
+    None = 0,
+    Ok = 1,
+    IoError = 2,
+    Finished = 3,
+  }
+
+  public enum ArImageFormat : int {
+    Invalid = 0,
+    Yuv420888 = 35,
+    Depth16 = 1144402265,
+    Y8 = 538982489,
+    RgbaFp16 = 22,
+  }
+
+  public readonly partial struct ArConfig : IEquatable<ArConfig>, IValueType, IDisposable {
+    readonly nint _self;
+    ArConfig(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArConfig FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArConfig other && this == other;
+    public static implicit operator bool(ArConfig value) => value._self != 0;
+    public static readonly ArConfig Null = new(0);
+    public static bool operator ==(ArConfig lhs, ArConfig rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArConfig lhs, ArConfig rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArConfig(ArSession session) => ArConfig_create(session, out this);
+    void IValueType.Destroy() => ArConfig_destroy(this);
+    public ArLightEstimationMode GetLightEstimationMode(ArSession session) {
+      ArConfig_getLightEstimationMode(session, this, out var lightEstimationMode);
+      return lightEstimationMode;
+    }
+    public void SetLightEstimationMode(ArSession session, ArLightEstimationMode lightEstimationMode) => ArConfig_setLightEstimationMode(session, this, lightEstimationMode);
+    public ArPlaneFindingMode GetPlaneFindingMode(ArSession session) {
+      ArConfig_getPlaneFindingMode(session, this, out var planeFindingMode);
+      return planeFindingMode;
+    }
+    public void SetPlaneFindingMode(ArSession session, ArPlaneFindingMode planeFindingMode) => ArConfig_setPlaneFindingMode(session, this, planeFindingMode);
+    public ArUpdateMode GetUpdateMode(ArSession session) {
+      ArConfig_getUpdateMode(session, this, out var updateMode);
+      return updateMode;
+    }
+    public void SetUpdateMode(ArSession session, ArUpdateMode updateMode) => ArConfig_setUpdateMode(session, this, updateMode);
+    public ArCloudAnchorMode GetCloudAnchorMode(ArSession session) {
+      ArConfig_getCloudAnchorMode(session, this, out var outCloudAnchorMode);
+      return outCloudAnchorMode;
+    }
+    public void SetCloudAnchorMode(ArSession session, ArCloudAnchorMode cloudAnchorMode) => ArConfig_setCloudAnchorMode(session, this, cloudAnchorMode);
+    public void SetAugmentedImageDatabase(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase) => ArConfig_setAugmentedImageDatabase(session, this, augmentedImageDatabase);
+    public void GetAugmentedImageDatabase(ArSession session, ArAugmentedImageDatabase outAugmentedImageDatabase) => ArConfig_getAugmentedImageDatabase(session, this, outAugmentedImageDatabase);
+    public ArAugmentedFaceMode GetAugmentedFaceMode(ArSession session) {
+      ArConfig_getAugmentedFaceMode(session, this, out var augmentedFaceMode);
+      return augmentedFaceMode;
+    }
+    public void SetAugmentedFaceMode(ArSession session, ArAugmentedFaceMode augmentedFaceMode) => ArConfig_setAugmentedFaceMode(session, this, augmentedFaceMode);
+    public void SetFocusMode(ArSession session, ArFocusMode focusMode) => ArConfig_setFocusMode(session, this, focusMode);
+    public ArFocusMode GetFocusMode(ArSession session) {
+      ArConfig_getFocusMode(session, this, out var focusMode);
+      return focusMode;
+    }
+    public ArDepthMode GetDepthMode(ArSession session) {
+      ArConfig_getDepthMode(session, this, out var outDepthMode);
+      return outDepthMode;
+    }
+    public void SetDepthMode(ArSession session, ArDepthMode mode) => ArConfig_setDepthMode(session, this, mode);
+    public void SetInstantPlacementMode(ArSession session, ArInstantPlacementMode instantPlacementMode) => ArConfig_setInstantPlacementMode(session, this, instantPlacementMode);
+    public ArInstantPlacementMode GetInstantPlacementMode(ArSession session) {
+      ArConfig_getInstantPlacementMode(session, this, out var instantPlacementMode);
+      return instantPlacementMode;
+    }
+  }
+
+  public readonly partial struct ArCameraConfig : IEquatable<ArCameraConfig>, IValueType, IDisposable {
+    readonly nint _self;
+    ArCameraConfig(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArCameraConfig FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArCameraConfig other && this == other;
+    public static implicit operator bool(ArCameraConfig value) => value._self != 0;
+    public static readonly ArCameraConfig Null = new(0);
+    public static bool operator ==(ArCameraConfig lhs, ArCameraConfig rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArCameraConfig lhs, ArCameraConfig rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArCameraConfig(ArSession session) => ArCameraConfig_create(session, out this);
+    void IValueType.Destroy() => ArCameraConfig_destroy(this);
+    public void GetImageDimensions(ArSession session, out int outWidth, out int outHeight) => ArCameraConfig_getImageDimensions(session, this, out outWidth, out outHeight);
+    public void GetTextureDimensions(ArSession session, out int outWidth, out int outHeight) => ArCameraConfig_getTextureDimensions(session, this, out outWidth, out outHeight);
+    public void GetFpsRange(ArSession session, out int outMinFps, out int outMaxFps) => ArCameraConfig_getFpsRange(session, this, out outMinFps, out outMaxFps);
+    public ArCameraConfigDepthSensorUsage GetDepthSensorUsage(ArSession session) {
+      ArCameraConfig_getDepthSensorUsage(session, this, out var outDepthSensorUsage);
+      return (ArCameraConfigDepthSensorUsage)outDepthSensorUsage;
+    }
+    public unsafe sbyte* GetCameraId(ArSession session) {
+      ArCameraConfig_getCameraId(session, this, out var outCameraId);
+      return outCameraId;
+    }
+    public ArCameraConfigFacingDirection GetFacingDirection(ArSession session) {
+      ArCameraConfig_getFacingDirection(session, this, out var outFacing);
+      return outFacing;
+    }
+    public ArCameraConfigStereoCameraUsage GetStereoCameraUsage(ArSession session) {
+      ArCameraConfig_getStereoCameraUsage(session, this, out var outStereoCameraUsage);
+      return outStereoCameraUsage;
+    }
+  }
+
+  public readonly partial struct ArCameraConfigList : IEquatable<ArCameraConfigList>, IValueType, IDisposable {
+    readonly nint _self;
+    ArCameraConfigList(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArCameraConfigList FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArCameraConfigList other && this == other;
+    public static implicit operator bool(ArCameraConfigList value) => value._self != 0;
+    public static readonly ArCameraConfigList Null = new(0);
+    public static bool operator ==(ArCameraConfigList lhs, ArCameraConfigList rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArCameraConfigList lhs, ArCameraConfigList rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArCameraConfigList(ArSession session) => ArCameraConfigList_create(session, out this);
+    void IValueType.Destroy() => ArCameraConfigList_destroy(this);
+    public int GetSize(ArSession session) {
+      ArCameraConfigList_getSize(session, this, out var outSize);
+      return outSize;
+    }
+    public void GetItem(ArSession session, int index, ArCameraConfig outCameraConfig) => ArCameraConfigList_getItem(session, this, index, outCameraConfig);
+  }
+
+  public readonly partial struct ArCameraConfigFilter : IEquatable<ArCameraConfigFilter>, IValueType, IDisposable {
+    readonly nint _self;
+    ArCameraConfigFilter(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArCameraConfigFilter FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArCameraConfigFilter other && this == other;
+    public static implicit operator bool(ArCameraConfigFilter value) => value._self != 0;
+    public static readonly ArCameraConfigFilter Null = new(0);
+    public static bool operator ==(ArCameraConfigFilter lhs, ArCameraConfigFilter rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArCameraConfigFilter lhs, ArCameraConfigFilter rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArCameraConfigFilter(ArSession session) => ArCameraConfigFilter_create(session, out this);
+    void IValueType.Destroy() => ArCameraConfigFilter_destroy(this);
+    public void SetTargetFps(ArSession session, uint fpsFilters) => ArCameraConfigFilter_setTargetFps(session, this, fpsFilters);
+    public uint GetTargetFps(ArSession session) {
+      ArCameraConfigFilter_getTargetFps(session, this, out var outFpsFilters);
+      return outFpsFilters;
+    }
+    public void SetDepthSensorUsage(ArSession session, uint depthSensorUsageFilters) => ArCameraConfigFilter_setDepthSensorUsage(session, this, depthSensorUsageFilters);
+    public uint GetDepthSensorUsage(ArSession session) {
+      ArCameraConfigFilter_getDepthSensorUsage(session, this, out var outDepthSensorUsage);
+      return outDepthSensorUsage;
+    }
+    public void SetStereoCameraUsage(ArSession session, uint stereoCameraUsageFilters) => ArCameraConfigFilter_setStereoCameraUsage(session, this, stereoCameraUsageFilters);
+    public uint GetStereoCameraUsage(ArSession session) {
+      ArCameraConfigFilter_getStereoCameraUsage(session, this, out var outStereoCameraUsage);
+      return outStereoCameraUsage;
+    }
+    public void SetFacingDirection(ArSession session, ArCameraConfigFacingDirection facingDirectionFilter) => ArCameraConfigFilter_setFacingDirection(session, this, facingDirectionFilter);
+    public ArCameraConfigFacingDirection GetFacingDirection(ArSession session) {
+      ArCameraConfigFilter_getFacingDirection(session, this, out var outFacingDirectionFilter);
+      return outFacingDirectionFilter;
+    }
+  }
+
+  public readonly partial struct ArRecordingConfig : IEquatable<ArRecordingConfig>, IValueType, IDisposable {
+    readonly nint _self;
+    ArRecordingConfig(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArRecordingConfig FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArRecordingConfig other && this == other;
+    public static implicit operator bool(ArRecordingConfig value) => value._self != 0;
+    public static readonly ArRecordingConfig Null = new(0);
+    public static bool operator ==(ArRecordingConfig lhs, ArRecordingConfig rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArRecordingConfig lhs, ArRecordingConfig rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArRecordingConfig(ArSession session) => ArRecordingConfig_create(session, out this);
+    void IValueType.Destroy() => ArRecordingConfig_destroy(this);
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
+    public unsafe sbyte* GetMp4DatasetFilePath(ArSession session) {
+      ArRecordingConfig_getMp4DatasetFilePath(session, this, out var outMp4DatasetFilePath);
+      return outMp4DatasetFilePath;
+    }
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
+    public void SetMp4DatasetFilePath(ArSession session, in sbyte mp4DatasetFilePath) => ArRecordingConfig_setMp4DatasetFilePath(session, this, in mp4DatasetFilePath);
+    public unsafe sbyte* GetMp4DatasetUri(ArSession session) {
+      ArRecordingConfig_getMp4DatasetUri(session, this, out var outMp4DatasetUri);
+      return outMp4DatasetUri;
+    }
+    public void SetMp4DatasetUri(ArSession session, in sbyte mp4DatasetUri) => ArRecordingConfig_setMp4DatasetUri(session, this, in mp4DatasetUri);
+    public int GetAutoStopOnPause(ArSession session) {
+      ArRecordingConfig_getAutoStopOnPause(session, this, out var outConfigEnabled);
+      return outConfigEnabled;
+    }
+    public void SetAutoStopOnPause(ArSession session, int configEnabled) => ArRecordingConfig_setAutoStopOnPause(session, this, configEnabled);
+    public int GetRecordingRotation(ArSession session) {
+      ArRecordingConfig_getRecordingRotation(session, this, out var outRecordingRotation);
+      return outRecordingRotation;
+    }
+    public void SetRecordingRotation(ArSession session, int recordingRotation) => ArRecordingConfig_setRecordingRotation(session, this, recordingRotation);
+    public void AddTrack(ArSession session, ArTrack track) => ArRecordingConfig_addTrack(session, this, track);
+  }
+
+  public readonly partial struct ArTrack : IEquatable<ArTrack>, IValueType, IDisposable {
+    readonly nint _self;
+    ArTrack(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArTrack FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArTrack other && this == other;
+    public static implicit operator bool(ArTrack value) => value._self != 0;
+    public static readonly ArTrack Null = new(0);
+    public static bool operator ==(ArTrack lhs, ArTrack rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArTrack lhs, ArTrack rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArTrack(ArSession session) => ArTrack_create(session, out this);
+    public void SetId(ArSession session, in Guid trackIdUuid16) => ArTrack_setId(session, this, in trackIdUuid16);
+    public unsafe void SetMetadata(ArSession session, byte* trackMetadataBuffer, ulong trackMetadataBufferSize) => ArTrack_setMetadata(session, this, trackMetadataBuffer, trackMetadataBufferSize);
+    public void SetMimeType(ArSession session, in sbyte mimeType) => ArTrack_setMimeType(session, this, in mimeType);
+    void IValueType.Destroy() => ArTrack_destroy(this);
+  }
+
+  public readonly partial struct ArSession : IEquatable<ArSession>, IValueType, IDisposable {
+    readonly nint _self;
+    ArSession(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArSession FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArSession other && this == other;
+    public static implicit operator bool(ArSession value) => value._self != 0;
+    public static readonly ArSession Null = new(0);
+    public static bool operator ==(ArSession lhs, ArSession rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArSession lhs, ArSession rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public unsafe ArStatus Create(void* env, void* context) => ArSession_create(env, context, out this);
+    public unsafe ArStatus CreateWithFeatures(void* env, void* context, ArSessionFeature* features) => ArSession_createWithFeatures(env, context, features, out this);
+    void IValueType.Destroy() => ArSession_destroy(this);
+    [Obsolete("Deprecated in release 1.2.0. Please see function documentation")]
+    public ArStatus CheckSupported(ArConfig config) => ArSession_checkSupported(this, config);
+    public ArStatus Configure(ArConfig config) => ArSession_configure(this, config);
+    public void GetConfig(ArConfig outConfig) => ArSession_getConfig(this, outConfig);
+    public ArStatus Resume() => ArSession_resume(this);
+    public ArStatus Pause() => ArSession_pause(this);
+    public unsafe void SetCameraTextureNames(int numberOfTextures, uint* textureIds) => ArSession_setCameraTextureNames(this, numberOfTextures, textureIds);
+    public void SetCameraTextureName(uint textureId) => ArSession_setCameraTextureName(this, textureId);
+    public void SetDisplayGeometry(int rotation, int width, int height) => ArSession_setDisplayGeometry(this, rotation, width, height);
+    public ArStatus Update(ArFrame outFrame) => ArSession_update(this, outFrame);
+    public ArStatus AcquireNewAnchor(ArPose pose, out ArAnchor outAnchor) => ArSession_acquireNewAnchor(this, pose, out outAnchor);
+    public void GetAllAnchors(ArAnchorList outAnchorList) => ArSession_getAllAnchors(this, outAnchorList);
+    public void GetAllTrackables(ArTrackableType filterType, ArTrackableList outTrackableList) => ArSession_getAllTrackables(this, filterType, outTrackableList);
+    public ArStatus EstimateFeatureMapQualityForHosting(ArPose pose, out ArFeatureMapQuality outFeatureMapQuality) => ArSession_estimateFeatureMapQualityForHosting(this, pose, out outFeatureMapQuality);
+    public ArStatus HostAndAcquireNewCloudAnchor(ArAnchor anchor, out ArAnchor outCloudAnchor) => ArSession_hostAndAcquireNewCloudAnchor(this, anchor, out outCloudAnchor);
+    public ArStatus ResolveAndAcquireNewCloudAnchor(in sbyte cloudAnchorId, out ArAnchor outCloudAnchor) => ArSession_resolveAndAcquireNewCloudAnchor(this, in cloudAnchorId, out outCloudAnchor);
+    public ArStatus HostAndAcquireNewCloudAnchorWithTtl(ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) => ArSession_hostAndAcquireNewCloudAnchorWithTtl(this, anchor, ttlDays, out outCloudAnchor);
+    [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
+    public void GetSupportedCameraConfigs(ArCameraConfigList list) => ArSession_getSupportedCameraConfigs(this, list);
+    public ArStatus SetCameraConfig(ArCameraConfig cameraConfig) => ArSession_setCameraConfig(this, cameraConfig);
+    public void GetCameraConfig(ArCameraConfig outCameraConfig) => ArSession_getCameraConfig(this, outCameraConfig);
+    public void GetSupportedCameraConfigsWithFilter(ArCameraConfigFilter filter, ArCameraConfigList list) => ArSession_getSupportedCameraConfigsWithFilter(this, filter, list);
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
+    public ArStatus SetPlaybackDataset(in sbyte mp4DatasetFilePath) => ArSession_setPlaybackDataset(this, in mp4DatasetFilePath);
+    public ArStatus SetPlaybackDatasetUri(in sbyte mp4DatasetUri) => ArSession_setPlaybackDatasetUri(this, in mp4DatasetUri);
+    public ArPlaybackStatus PlaybackStatus {
+      get {
+        ArSession_getPlaybackStatus(this, out var outPlaybackStatus);
+        return outPlaybackStatus;
+      }
+    }
+    public ArStatus StartRecording(ArRecordingConfig recordingConfig) => ArSession_startRecording(this, recordingConfig);
+    public ArStatus StopRecording() => ArSession_stopRecording(this);
+    public ArRecordingStatus RecordingStatus {
+      get {
+        ArSession_getRecordingStatus(this, out var outRecordingStatus);
+        return outRecordingStatus;
+      }
+    }
+    public bool IsDepthModeSupported(ArDepthMode depthMode) {
+      ArSession_isDepthModeSupported(this, depthMode, out var outIsSupported);
+      return outIsSupported != 0;
+    }
+  }
+
+  public readonly partial struct ArPose : IEquatable<ArPose>, IValueType, IDisposable {
+    readonly nint _self;
+    ArPose(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArPose FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArPose other && this == other;
+    public static implicit operator bool(ArPose value) => value._self != 0;
+    public static readonly ArPose Null = new(0);
+    public static bool operator ==(ArPose lhs, ArPose rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArPose lhs, ArPose rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public unsafe ArPose(ArSession session, float* poseRaw) => ArPose_create(session, poseRaw, out this);
+    void IValueType.Destroy() => ArPose_destroy(this);
+    public unsafe void GetPoseRaw(ArSession session, float* outPoseRaw7) => ArPose_getPoseRaw(session, this, outPoseRaw7);
+    public unsafe void GetMatrix(ArSession session, float* outMatrixColMajor4x4) => ArPose_getMatrix(session, this, outMatrixColMajor4x4);
+  }
+
+  public readonly partial struct ArCamera : IEquatable<ArCamera>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArCamera(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArCamera FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArCamera other && this == other;
+    public static implicit operator bool(ArCamera value) => value._self != 0;
+    public static readonly ArCamera Null = new(0);
+    public static bool operator ==(ArCamera lhs, ArCamera rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArCamera lhs, ArCamera rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public void GetPose(ArSession session, ArPose outPose) => ArCamera_getPose(session, this, outPose);
+    public void GetDisplayOrientedPose(ArSession session, ArPose outPose) => ArCamera_getDisplayOrientedPose(session, this, outPose);
+    public unsafe void GetViewMatrix(ArSession session, float* outColMajor4x4) => ArCamera_getViewMatrix(session, this, outColMajor4x4);
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArCamera_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArTrackingFailureReason GetTrackingFailureReason(ArSession session) {
+      ArCamera_getTrackingFailureReason(session, this, out var outTrackingFailureReason);
+      return outTrackingFailureReason;
+    }
+    public unsafe void GetProjectionMatrix(ArSession session, float near, float far, float* destColMajor4x4) => ArCamera_getProjectionMatrix(session, this, near, far, destColMajor4x4);
+    public void GetImageIntrinsics(ArSession session, ArCameraIntrinsics outCameraIntrinsics) => ArCamera_getImageIntrinsics(session, this, outCameraIntrinsics);
+    public void GetTextureIntrinsics(ArSession session, ArCameraIntrinsics outCameraIntrinsics) => ArCamera_getTextureIntrinsics(session, this, outCameraIntrinsics);
+    void IReferenceType.Release() => ArCamera_release(this);
+  }
+
+  public readonly partial struct ArCameraIntrinsics : IEquatable<ArCameraIntrinsics>, IValueType, IDisposable {
+    readonly nint _self;
+    ArCameraIntrinsics(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArCameraIntrinsics FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArCameraIntrinsics other && this == other;
+    public static implicit operator bool(ArCameraIntrinsics value) => value._self != 0;
+    public static readonly ArCameraIntrinsics Null = new(0);
+    public static bool operator ==(ArCameraIntrinsics lhs, ArCameraIntrinsics rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArCameraIntrinsics lhs, ArCameraIntrinsics rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArCameraIntrinsics(ArSession session) => ArCameraIntrinsics_create(session, out this);
+    public void GetFocalLength(ArSession session, out float outFx, out float outFy) => ArCameraIntrinsics_getFocalLength(session, this, out outFx, out outFy);
+    public void GetPrincipalPoint(ArSession session, out float outCx, out float outCy) => ArCameraIntrinsics_getPrincipalPoint(session, this, out outCx, out outCy);
+    public void GetImageDimensions(ArSession session, out int outWidth, out int outHeight) => ArCameraIntrinsics_getImageDimensions(session, this, out outWidth, out outHeight);
+    void IValueType.Destroy() => ArCameraIntrinsics_destroy(this);
+  }
+
+  public readonly partial struct ArFrame : IEquatable<ArFrame>, IValueType, IDisposable {
+    readonly nint _self;
+    ArFrame(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArFrame FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArFrame other && this == other;
+    public static implicit operator bool(ArFrame value) => value._self != 0;
+    public static readonly ArFrame Null = new(0);
+    public static bool operator ==(ArFrame lhs, ArFrame rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArFrame lhs, ArFrame rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public unsafe ArStatus RecordTrackData(ArSession session, in Guid trackIdUuid16, void* payload, ulong payloadSize) => ArFrame_recordTrackData(session, this, in trackIdUuid16, payload, payloadSize);
+    public ArFrame(ArSession session) => ArFrame_create(session, out this);
+    void IValueType.Destroy() => ArFrame_destroy(this);
+    public bool GetDisplayGeometryChanged(ArSession session) {
+      ArFrame_getDisplayGeometryChanged(session, this, out var outGeometryChanged);
+      return outGeometryChanged != 0;
+    }
+    public long GetTimestamp(ArSession session) {
+      ArFrame_getTimestamp(session, this, out var outTimestampNs);
+      return outTimestampNs;
+    }
+    public void GetAndroidSensorPose(ArSession session, ArPose outPose) => ArFrame_getAndroidSensorPose(session, this, outPose);
+    [Obsolete("Deprecated in release 1.7.0. Please see function documentation.")]
+    public unsafe void TransformDisplayUvCoords(ArSession session, int numElements, float* uvsIn, float* uvsOut) => ArFrame_transformDisplayUvCoords(session, this, numElements, uvsIn, uvsOut);
+    public unsafe void TransformCoordinates2d(ArSession session, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d) => ArFrame_transformCoordinates2d(session, this, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, outVertices2d);
+    public void HitTest(ArSession session, float pixelX, float pixelY, ArHitResultList hitResultList) => ArFrame_hitTest(session, this, pixelX, pixelY, hitResultList);
+    public void HitTestInstantPlacement(ArSession session, float pixelX, float pixelY, float approximateDistanceMeters, ArHitResultList hitResultList) => ArFrame_hitTestInstantPlacement(session, this, pixelX, pixelY, approximateDistanceMeters, hitResultList);
+    public unsafe void HitTestRay(ArSession session, float* rayOrigin3, float* rayDirection3, ArHitResultList hitResultList) => ArFrame_hitTestRay(session, this, rayOrigin3, rayDirection3, hitResultList);
+    public void GetLightEstimate(ArSession session, ArLightEstimate outLightEstimate) => ArFrame_getLightEstimate(session, this, outLightEstimate);
+    public ArStatus AcquirePointCloud(ArSession session, out ArPointCloud outPointCloud) => ArFrame_acquirePointCloud(session, this, out outPointCloud);
+    public ArCamera AcquireCamera(ArSession session) {
+      ArFrame_acquireCamera(session, this, out var outCamera);
+      return outCamera;
+    }
+    public ArStatus AcquireImageMetadata(ArSession session, out ArImageMetadata outMetadata) => ArFrame_acquireImageMetadata(session, this, out outMetadata);
+    public ArStatus AcquireCameraImage(ArSession session, out ArImage outImage) => ArFrame_acquireCameraImage(session, this, out outImage);
+    public void GetUpdatedAnchors(ArSession session, ArAnchorList outAnchorList) => ArFrame_getUpdatedAnchors(session, this, outAnchorList);
+    public void GetUpdatedTrackables(ArSession session, ArTrackableType filterType, ArTrackableList outTrackableList) => ArFrame_getUpdatedTrackables(session, this, filterType, outTrackableList);
+    public void GetUpdatedTrackData(ArSession session, in Guid trackIdUuid16, ArTrackDataList outTrackDataList) => ArFrame_getUpdatedTrackData(session, this, in trackIdUuid16, outTrackDataList);
+    public ArStatus AcquireDepthImage(ArSession session, out ArImage outDepthImage) => ArFrame_acquireDepthImage(session, this, out outDepthImage);
+    public ArStatus AcquireRawDepthImage(ArSession session, out ArImage outDepthImage) => ArFrame_acquireRawDepthImage(session, this, out outDepthImage);
+    public ArStatus AcquireRawDepthConfidenceImage(ArSession session, out ArImage outConfidenceImage) => ArFrame_acquireRawDepthConfidenceImage(session, this, out outConfidenceImage);
+    public uint GetCameraTextureName(ArSession session) {
+      ArFrame_getCameraTextureName(session, this, out var outTextureId);
+      return outTextureId;
+    }
+  }
+
+  public readonly partial struct ArLightEstimate : IEquatable<ArLightEstimate>, IValueType, IDisposable {
+    readonly nint _self;
+    ArLightEstimate(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArLightEstimate FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArLightEstimate other && this == other;
+    public static implicit operator bool(ArLightEstimate value) => value._self != 0;
+    public static readonly ArLightEstimate Null = new(0);
+    public static bool operator ==(ArLightEstimate lhs, ArLightEstimate rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArLightEstimate lhs, ArLightEstimate rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArLightEstimate(ArSession session) => ArLightEstimate_create(session, out this);
+    void IValueType.Destroy() => ArLightEstimate_destroy(this);
+    public ArLightEstimateState GetState(ArSession session) {
+      ArLightEstimate_getState(session, this, out var outLightEstimateState);
+      return outLightEstimateState;
+    }
+    public float GetPixelIntensity(ArSession session) {
+      ArLightEstimate_getPixelIntensity(session, this, out var outPixelIntensity);
+      return outPixelIntensity;
+    }
+    public unsafe void GetColorCorrection(ArSession session, float* outColorCorrection4) => ArLightEstimate_getColorCorrection(session, this, outColorCorrection4);
+    public long GetTimestamp(ArSession session) {
+      ArLightEstimate_getTimestamp(session, this, out var outTimestampNs);
+      return outTimestampNs;
+    }
+    public unsafe void GetEnvironmentalHdrMainLightDirection(ArSession session, float* outDirection3) => ArLightEstimate_getEnvironmentalHdrMainLightDirection(session, this, outDirection3);
+    public unsafe void GetEnvironmentalHdrMainLightIntensity(ArSession session, float* outIntensity3) => ArLightEstimate_getEnvironmentalHdrMainLightIntensity(session, this, outIntensity3);
+    public unsafe void GetEnvironmentalHdrAmbientSphericalHarmonics(ArSession session, float* outCoefficients27) => ArLightEstimate_getEnvironmentalHdrAmbientSphericalHarmonics(session, this, outCoefficients27);
+    public void AcquireEnvironmentalHdrCubemap(ArSession session, ArImageCubemap outTextures6) => ArLightEstimate_acquireEnvironmentalHdrCubemap(session, this, outTextures6);
+  }
+
+  public readonly partial struct ArPointCloud : IEquatable<ArPointCloud>, IReferenceType, IDisposable, ITransientLargeData {
+    readonly nint _self;
+    ArPointCloud(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArPointCloud FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArPointCloud other && this == other;
+    public static implicit operator bool(ArPointCloud value) => value._self != 0;
+    public static readonly ArPointCloud Null = new(0);
+    public static bool operator ==(ArPointCloud lhs, ArPointCloud rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArPointCloud lhs, ArPointCloud rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public int GetNumberOfPoints(ArSession session) {
+      ArPointCloud_getNumberOfPoints(session, this, out var outNumberOfPoints);
+      return outNumberOfPoints;
+    }
+    public unsafe float* GetData(ArSession session) {
+      ArPointCloud_getData(session, this, out var outPointCloudData);
+      return outPointCloudData;
+    }
+    public unsafe int* GetPointIds(ArSession session) {
+      ArPointCloud_getPointIds(session, this, out var outPointIds);
+      return outPointIds;
+    }
+    public long GetTimestamp(ArSession session) {
+      ArPointCloud_getTimestamp(session, this, out var outTimestampNs);
+      return outTimestampNs;
+    }
+    void IReferenceType.Release() => ArPointCloud_release(this);
+  }
+
+  public readonly partial struct ArImageMetadata : IEquatable<ArImageMetadata>, IReferenceType, IDisposable, ITransientLargeData {
+    readonly nint _self;
+    ArImageMetadata(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArImageMetadata FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArImageMetadata other && this == other;
+    public static implicit operator bool(ArImageMetadata value) => value._self != 0;
+    public static readonly ArImageMetadata Null = new(0);
+    public static bool operator ==(ArImageMetadata lhs, ArImageMetadata rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArImageMetadata lhs, ArImageMetadata rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    void IReferenceType.Release() => ArImageMetadata_release(this);
+    public unsafe void GetAllKeys(ArSession session, out int outNumberOfTags, out uint* outTags) => ArImageMetadata_getAllKeys(session, this, out outNumberOfTags, out outTags);
+    public ArStatus GetConstEntry(ArSession session, uint tag, out ArImageMetadata_const_entry outMetadataEntry) => ArImageMetadata_getConstEntry(session, this, tag, out outMetadataEntry);
+  }
+
+  public readonly partial struct ArImage : IEquatable<ArImage>, IReferenceType, IDisposable, ITransientLargeData {
+    readonly nint _self;
+    ArImage(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArImage FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArImage other && this == other;
+    public static implicit operator bool(ArImage value) => value._self != 0;
+    public static readonly ArImage Null = new(0);
+    public static bool operator ==(ArImage lhs, ArImage rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArImage lhs, ArImage rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public int GetWidth(ArSession session) {
+      ArImage_getWidth(session, this, out var outWidth);
+      return outWidth;
+    }
+    public int GetHeight(ArSession session) {
+      ArImage_getHeight(session, this, out var outHeight);
+      return outHeight;
+    }
+    public long GetTimestamp(ArSession session) {
+      ArImage_getTimestamp(session, this, out var outTimestampNs);
+      return outTimestampNs;
+    }
+    public ArImageFormat GetFormat(ArSession session) {
+      ArImage_getFormat(session, this, out var outFormat);
+      return outFormat;
+    }
+    public int GetNumberOfPlanes(ArSession session) {
+      ArImage_getNumberOfPlanes(session, this, out var outNumPlanes);
+      return outNumPlanes;
+    }
+    public int GetPlanePixelStride(ArSession session, int planeIndex) {
+      ArImage_getPlanePixelStride(session, this, planeIndex, out var outPixelStride);
+      return outPixelStride;
+    }
+    public int GetPlaneRowStride(ArSession session, int planeIndex) {
+      ArImage_getPlaneRowStride(session, this, planeIndex, out var outRowStride);
+      return outRowStride;
+    }
+    public unsafe void GetPlaneData(ArSession session, int planeIndex, out byte* outData, out int outDataLength) => ArImage_getPlaneData(session, this, planeIndex, out outData, out outDataLength);
+    void IReferenceType.Release() => ArImage_release(this);
+  }
+
+  public readonly partial struct ArTrackable : IEquatable<ArTrackable>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArTrackable(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArTrackable FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArTrackable other && this == other;
+    public static implicit operator bool(ArTrackable value) => value._self != 0;
+    public static readonly ArTrackable Null = new(0);
+    public static bool operator ==(ArTrackable lhs, ArTrackable rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArTrackable lhs, ArTrackable rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    void IReferenceType.Release() => ArTrackable_release(this);
+    public ArTrackableType GetType(ArSession session) {
+      ArTrackable_getType(session, this, out var outTrackableType);
+      return outTrackableType;
+    }
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
+  }
+
+  public readonly partial struct ArTrackableList : IEquatable<ArTrackableList>, IValueType, IDisposable {
+    readonly nint _self;
+    ArTrackableList(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArTrackableList FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArTrackableList other && this == other;
+    public static implicit operator bool(ArTrackableList value) => value._self != 0;
+    public static readonly ArTrackableList Null = new(0);
+    public static bool operator ==(ArTrackableList lhs, ArTrackableList rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArTrackableList lhs, ArTrackableList rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArTrackableList(ArSession session) => ArTrackableList_create(session, out this);
+    void IValueType.Destroy() => ArTrackableList_destroy(this);
+    public int GetSize(ArSession session) {
+      ArTrackableList_getSize(session, this, out var outSize);
+      return outSize;
+    }
+    public ArTrackable AcquireItem(ArSession session, int index) {
+      ArTrackableList_acquireItem(session, this, index, out var outTrackable);
+      return outTrackable;
+    }
+  }
+
+  public readonly partial struct ArTrackData : IEquatable<ArTrackData>, IValueType, IDisposable {
+    readonly nint _self;
+    ArTrackData(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArTrackData FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArTrackData other && this == other;
+    public static implicit operator bool(ArTrackData value) => value._self != 0;
+    public static readonly ArTrackData Null = new(0);
+    public static bool operator ==(ArTrackData lhs, ArTrackData rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArTrackData lhs, ArTrackData rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public long GetFrameTimestamp(ArSession session) {
+      ArTrackData_getFrameTimestamp(session, this, out var outTimestampNs);
+      return outTimestampNs;
+    }
+    public unsafe void GetData(ArSession session, out byte* outData, out int outSize) => ArTrackData_getData(session, this, out outData, out outSize);
+    public void Release() => ArTrackData_release(this);
+  }
+
+  public readonly partial struct ArTrackDataList : IEquatable<ArTrackDataList>, IValueType, IDisposable {
+    readonly nint _self;
+    ArTrackDataList(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArTrackDataList FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArTrackDataList other && this == other;
+    public static implicit operator bool(ArTrackDataList value) => value._self != 0;
+    public static readonly ArTrackDataList Null = new(0);
+    public static bool operator ==(ArTrackDataList lhs, ArTrackDataList rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArTrackDataList lhs, ArTrackDataList rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArTrackDataList(ArSession session) => ArTrackDataList_create(session, out this);
+    void IValueType.Destroy() => ArTrackDataList_destroy(this);
+    public int GetSize(ArSession session) {
+      ArTrackDataList_getSize(session, this, out var outSize);
+      return outSize;
+    }
+    public ArTrackData AcquireItem(ArSession session, int index) {
+      ArTrackDataList_acquireItem(session, this, index, out var outTrackData);
+      return outTrackData;
+    }
+  }
+
+  public readonly partial struct ArPlane : IEquatable<ArPlane>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArPlane(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArPlane FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArPlane other && this == other;
+    public static implicit operator bool(ArPlane value) => value._self != 0;
+    public static readonly ArPlane Null = new(0);
+    public static bool operator ==(ArPlane lhs, ArPlane rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArPlane lhs, ArPlane rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public ArPlane AcquireSubsumedBy(ArSession session) {
+      ArPlane_acquireSubsumedBy(session, this, out var outSubsumedBy);
+      return outSubsumedBy;
+    }
+    public ArPlaneType GetType(ArSession session) {
+      ArPlane_getType(session, this, out var outPlaneType);
+      return outPlaneType;
+    }
+    public void GetCenterPose(ArSession session, ArPose outPose) => ArPlane_getCenterPose(session, this, outPose);
+    public float GetExtentX(ArSession session) {
+      ArPlane_getExtentX(session, this, out var outExtentX);
+      return outExtentX;
+    }
+    public float GetExtentZ(ArSession session) {
+      ArPlane_getExtentZ(session, this, out var outExtentZ);
+      return outExtentZ;
+    }
+    public int GetPolygonSize(ArSession session) {
+      ArPlane_getPolygonSize(session, this, out var outPolygonSize);
+      return outPolygonSize;
+    }
+    public unsafe void GetPolygon(ArSession session, float* outPolygonXz) => ArPlane_getPolygon(session, this, outPolygonXz);
+    public bool IsPoseInExtents(ArSession session, ArPose pose) {
+      ArPlane_isPoseInExtents(session, this, pose, out var outPoseInExtents);
+      return outPoseInExtents != 0;
+    }
+    public bool IsPoseInPolygon(ArSession session, ArPose pose) {
+      ArPlane_isPoseInPolygon(session, this, pose, out var outPoseInPolygon);
+      return outPoseInPolygon != 0;
+    }
+  }
+
+  public readonly partial struct ArPoint : IEquatable<ArPoint>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArPoint(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArPoint FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArPoint other && this == other;
+    public static implicit operator bool(ArPoint value) => value._self != 0;
+    public static readonly ArPoint Null = new(0);
+    public static bool operator ==(ArPoint lhs, ArPoint rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArPoint lhs, ArPoint rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public void GetPose(ArSession session, ArPose outPose) => ArPoint_getPose(session, this, outPose);
+    public ArPointOrientationMode GetOrientationMode(ArSession session) {
+      ArPoint_getOrientationMode(session, this, out var outOrientationMode);
+      return outOrientationMode;
+    }
+  }
+
+  public readonly partial struct ArDepthPoint : IEquatable<ArDepthPoint>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArDepthPoint(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArDepthPoint FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArDepthPoint other && this == other;
+    public static implicit operator bool(ArDepthPoint value) => value._self != 0;
+    public static readonly ArDepthPoint Null = new(0);
+    public static bool operator ==(ArDepthPoint lhs, ArDepthPoint rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArDepthPoint lhs, ArDepthPoint rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+  }
+
+  public readonly partial struct ArInstantPlacementPoint : IEquatable<ArInstantPlacementPoint>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArInstantPlacementPoint(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArInstantPlacementPoint FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArInstantPlacementPoint other && this == other;
+    public static implicit operator bool(ArInstantPlacementPoint value) => value._self != 0;
+    public static readonly ArInstantPlacementPoint Null = new(0);
+    public static bool operator ==(ArInstantPlacementPoint lhs, ArInstantPlacementPoint rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArInstantPlacementPoint lhs, ArInstantPlacementPoint rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public void GetPose(ArSession session, ArPose outPose) => ArInstantPlacementPoint_getPose(session, this, outPose);
+    public ArInstantPlacementPointTrackingMethod GetTrackingMethod(ArSession session) {
+      ArInstantPlacementPoint_getTrackingMethod(session, this, out var outTrackingMethod);
+      return outTrackingMethod;
+    }
+  }
+
+  public readonly partial struct ArAugmentedImage : IEquatable<ArAugmentedImage>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArAugmentedImage(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArAugmentedImage FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArAugmentedImage other && this == other;
+    public static implicit operator bool(ArAugmentedImage value) => value._self != 0;
+    public static readonly ArAugmentedImage Null = new(0);
+    public static bool operator ==(ArAugmentedImage lhs, ArAugmentedImage rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArAugmentedImage lhs, ArAugmentedImage rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public void GetCenterPose(ArSession session, ArPose outPose) => ArAugmentedImage_getCenterPose(session, this, outPose);
+    public float GetExtentX(ArSession session) {
+      ArAugmentedImage_getExtentX(session, this, out var outExtentX);
+      return outExtentX;
+    }
+    public float GetExtentZ(ArSession session) {
+      ArAugmentedImage_getExtentZ(session, this, out var outExtentZ);
+      return outExtentZ;
+    }
+    public int GetIndex(ArSession session) {
+      ArAugmentedImage_getIndex(session, this, out var outIndex);
+      return outIndex;
+    }
+    public unsafe sbyte* AcquireName(ArSession session) {
+      ArAugmentedImage_acquireName(session, this, out var outAugmentedImageName);
+      return outAugmentedImageName;
+    }
+    public ArAugmentedImageTrackingMethod GetTrackingMethod(ArSession session) {
+      ArAugmentedImage_getTrackingMethod(session, this, out var outTrackingMethod);
+      return outTrackingMethod;
+    }
+  }
+
+  public readonly partial struct ArAugmentedFace : IEquatable<ArAugmentedFace>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArAugmentedFace(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArAugmentedFace FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArAugmentedFace other && this == other;
+    public static implicit operator bool(ArAugmentedFace value) => value._self != 0;
+    public static readonly ArAugmentedFace Null = new(0);
+    public static bool operator ==(ArAugmentedFace lhs, ArAugmentedFace rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArAugmentedFace lhs, ArAugmentedFace rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public unsafe void GetMeshVertices(ArSession session, out float* outVertices, out int outNumberOfVertices) => ArAugmentedFace_getMeshVertices(session, this, out outVertices, out outNumberOfVertices);
+    public unsafe void GetMeshNormals(ArSession session, out float* outNormals, out int outNumberOfNormals) => ArAugmentedFace_getMeshNormals(session, this, out outNormals, out outNumberOfNormals);
+    public unsafe void GetMeshTextureCoordinates(ArSession session, out float* outTextureCoordinates, out int outNumberOfTextureCoordinates) => ArAugmentedFace_getMeshTextureCoordinates(session, this, out outTextureCoordinates, out outNumberOfTextureCoordinates);
+    public unsafe void GetMeshTriangleIndices(ArSession session, out ushort* outTriangleIndices, out int outNumberOfTriangles) => ArAugmentedFace_getMeshTriangleIndices(session, this, out outTriangleIndices, out outNumberOfTriangles);
+    public void GetRegionPose(ArSession session, ArAugmentedFaceRegionType regionType, ArPose outPose) => ArAugmentedFace_getRegionPose(session, this, regionType, outPose);
+    public void GetCenterPose(ArSession session, ArPose outPose) => ArAugmentedFace_getCenterPose(session, this, outPose);
+  }
+
+  public readonly partial struct ArAugmentedImageDatabase : IEquatable<ArAugmentedImageDatabase>, IValueType, IDisposable {
+    readonly nint _self;
+    ArAugmentedImageDatabase(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArAugmentedImageDatabase FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArAugmentedImageDatabase other && this == other;
+    public static implicit operator bool(ArAugmentedImageDatabase value) => value._self != 0;
+    public static readonly ArAugmentedImageDatabase Null = new(0);
+    public static bool operator ==(ArAugmentedImageDatabase lhs, ArAugmentedImageDatabase rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArAugmentedImageDatabase lhs, ArAugmentedImageDatabase rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArAugmentedImageDatabase(ArSession session) => ArAugmentedImageDatabase_create(session, out this);
+    public ArStatus Deserialize(ArSession session, in byte databaseRawBytes, long databaseRawBytesSize) => ArAugmentedImageDatabase_deserialize(session, in databaseRawBytes, databaseRawBytesSize, out this);
+    public unsafe void Serialize(ArSession session, out byte* outImageDatabaseRawBytes, out long outImageDatabaseRawBytesSize) => ArAugmentedImageDatabase_serialize(session, this, out outImageDatabaseRawBytes, out outImageDatabaseRawBytesSize);
+    public unsafe ArStatus AddImage(ArSession session, in sbyte imageName, byte* imageGrayscalePixels, int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, out int outIndex) => ArAugmentedImageDatabase_addImage(session, this, in imageName, imageGrayscalePixels, imageWidthInPixels, imageHeightInPixels, imageStrideInPixels, out outIndex);
+    public unsafe ArStatus AddImageWithPhysicalSize(ArSession session, in sbyte imageName, byte* imageGrayscalePixels, int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, float imageWidthInMeters, out int outIndex) => ArAugmentedImageDatabase_addImageWithPhysicalSize(session, this, in imageName, imageGrayscalePixels, imageWidthInPixels, imageHeightInPixels, imageStrideInPixels, imageWidthInMeters, out outIndex);
+    public int GetNumImages(ArSession session) {
+      ArAugmentedImageDatabase_getNumImages(session, this, out var outNumberOfImages);
+      return outNumberOfImages;
+    }
+    void IValueType.Destroy() => ArAugmentedImageDatabase_destroy(this);
+  }
+
+  public readonly partial struct ArAnchor : IEquatable<ArAnchor>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArAnchor(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArAnchor FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArAnchor other && this == other;
+    public static implicit operator bool(ArAnchor value) => value._self != 0;
+    public static readonly ArAnchor Null = new(0);
+    public static bool operator ==(ArAnchor lhs, ArAnchor rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArAnchor lhs, ArAnchor rhs) => lhs._self != rhs._self;
+    public void Dispose() => Release();
+    public void GetPose(ArSession session, ArPose outPose) => ArAnchor_getPose(session, this, outPose);
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArAnchor_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public void Detach(ArSession session) => ArAnchor_detach(session, this);
+    void IReferenceType.Release() => ArAnchor_release(this);
+    public unsafe sbyte* AcquireCloudAnchorId(ArSession session) {
+      ArAnchor_acquireCloudAnchorId(session, this, out var outCloudAnchorId);
+      return outCloudAnchorId;
+    }
+    public ArCloudAnchorState GetCloudAnchorState(ArSession session) {
+      ArAnchor_getCloudAnchorState(session, this, out var outState);
+      return outState;
+    }
+  }
+
+  public readonly partial struct ArAnchorList : IEquatable<ArAnchorList>, IValueType, IDisposable {
+    readonly nint _self;
+    ArAnchorList(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArAnchorList FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArAnchorList other && this == other;
+    public static implicit operator bool(ArAnchorList value) => value._self != 0;
+    public static readonly ArAnchorList Null = new(0);
+    public static bool operator ==(ArAnchorList lhs, ArAnchorList rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArAnchorList lhs, ArAnchorList rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArAnchorList(ArSession session) => ArAnchorList_create(session, out this);
+    void IValueType.Destroy() => ArAnchorList_destroy(this);
+    public int GetSize(ArSession session) {
+      ArAnchorList_getSize(session, this, out var outSize);
+      return outSize;
+    }
+    public ArAnchor AcquireItem(ArSession session, int index) {
+      ArAnchorList_acquireItem(session, this, index, out var outAnchor);
+      return outAnchor;
+    }
+  }
+
+  public readonly partial struct ArHitResult : IEquatable<ArHitResult>, IValueType, IDisposable {
+    readonly nint _self;
+    ArHitResult(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArHitResult FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArHitResult other && this == other;
+    public static implicit operator bool(ArHitResult value) => value._self != 0;
+    public static readonly ArHitResult Null = new(0);
+    public static bool operator ==(ArHitResult lhs, ArHitResult rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArHitResult lhs, ArHitResult rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArHitResult(ArSession session) => ArHitResult_create(session, out this);
+    void IValueType.Destroy() => ArHitResult_destroy(this);
+    public float GetDistance(ArSession session) {
+      ArHitResult_getDistance(session, this, out var outDistance);
+      return outDistance;
+    }
+    public void GetHitPose(ArSession session, ArPose outPose) => ArHitResult_getHitPose(session, this, outPose);
+    public ArTrackable AcquireTrackable(ArSession session) {
+      ArHitResult_acquireTrackable(session, this, out var outTrackable);
+      return outTrackable;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, out ArAnchor outAnchor) => ArHitResult_acquireNewAnchor(session, this, out outAnchor);
+  }
+
+  public readonly partial struct ArHitResultList : IEquatable<ArHitResultList>, IValueType, IDisposable {
+    readonly nint _self;
+    ArHitResultList(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArHitResultList FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArHitResultList other && this == other;
+    public static implicit operator bool(ArHitResultList value) => value._self != 0;
+    public static readonly ArHitResultList Null = new(0);
+    public static bool operator ==(ArHitResultList lhs, ArHitResultList rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArHitResultList lhs, ArHitResultList rhs) => lhs._self != rhs._self;
+    public void Dispose() => Destroy();
+    public ArHitResultList(ArSession session) => ArHitResultList_create(session, out this);
+    void IValueType.Destroy() => ArHitResultList_destroy(this);
+    public int GetSize(ArSession session) {
+      ArHitResultList_getSize(session, this, out var outSize);
+      return outSize;
+    }
+    public void GetItem(ArSession session, int index, ArHitResult outHitResult) => ArHitResultList_getItem(session, this, index, outHitResult);
+  }
+}

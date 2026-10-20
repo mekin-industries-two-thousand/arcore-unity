@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "yarr", "yarr\yarr.csproj", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "csharp", "csharp\csharp.csproj", "{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "utils", "utils\utils.csproj", "{FBE7FECB-07A2-48EA-9D99-EB1A35F04B91}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,5 +32,9 @@ Global
 		{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{EC61F7AC-67D9-46F8-9E39-57A5BADA7524}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FBE7FECB-07A2-48EA-9D99-EB1A35F04B91}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FBE7FECB-07A2-48EA-9D99-EB1A35F04B91}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FBE7FECB-07A2-48EA-9D99-EB1A35F04B91}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FBE7FECB-07A2-48EA-9D99-EB1A35F04B91}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

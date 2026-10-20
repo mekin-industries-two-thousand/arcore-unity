@@ -1,0 +1,37 @@
+﻿namespace Yarr.Utils;
+
+public static class Extensions {
+  public static void Visit<T>(this IEnumerable<T> collection, Action<T> @delegate) {
+    if (@delegate == null)
+      throw new ArgumentNullException(nameof(@delegate));
+
+    foreach (var item in collection) {
+      @delegate(item);
+    }
+  }
+
+  extension(string str) {
+    public string Capitalize() => str.Length > 0
+      ? str[0].ToString().ToUpper() + str[1..]
+      : str;
+  }
+
+  extension(IEnumerable<string> strings) {
+    public string Join(char c, Func<string, bool> pred) => string.Join(c, strings.Where(pred));
+    public string Join(string str, Func<string, bool> pred) => string.Join(str, strings.Where(pred));
+    public string JoinNotNullOrEmpty(char separator) => strings.Join(separator, s => !string.IsNullOrEmpty(s));
+    public string JoinNotNullOrEmpty(string separator) => strings.Join(separator, s => !string.IsNullOrEmpty(s));
+  }
+
+  extension<T>(IEnumerable<T> source) where T : class {
+    public IEnumerable<T> WhereNonNull() => source.Where(item => item != null);
+  }
+
+  extension(IEnumerable<string> collection) {
+    public IEnumerable<string> AppendNonNullOrEmpty(string str) => string.IsNullOrEmpty(str)
+      ? collection
+      : collection.Append(str);
+
+    public IEnumerable<string?> AppendNonNullOrEmpty(object? obj) => collection.AppendNonNullOrEmpty(obj?.ToString());
+  }
+}

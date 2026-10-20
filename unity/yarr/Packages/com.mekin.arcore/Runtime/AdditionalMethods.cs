@@ -1,0 +1,550 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using Mekin.ArCore.Interop;
+using static Mekin.ArCore.Interop.CApi;
+using Unity.Collections;
+using UnityEngine;
+
+namespace Mekin.ArCore {
+  partial struct ArSession {
+    public ArStatus Create(out ArSession session) {
+      unsafe {
+        return Create(Unsafe.GetJavaEnv().ToPointer(), Unsafe.GetJavaContext().ToPointer(), out session);
+      }
+    }
+
+    public static ArStatus CreateWithFeatures(Span<ArSessionFeature> features, out ArSession session) {
+      unsafe {
+        return CreateWithFeatures(
+          Unsafe.GetJavaEnv().ToPointer(),
+          Unsafe.GetJavaContext().ToPointer(),
+          features, out session);
+      }
+    }
+
+    public static unsafe ArStatus CreateWithFeatures(void* env, void* context, Span<ArSessionFeature> features, out ArSession session) {
+      if (features.Length == 0 || features[^1] != ArSessionFeature.EndOfList)
+        throw new ArgumentException($"{nameof(features)} must end with {ArSessionFeature.EndOfList}", nameof(features));
+
+      fixed (ArSessionFeature* ptr = features) {
+        return CreateWithFeatures(env, context, ptr, out session);
+      }
+    }
+
+    public void GetAllTrackables<T>(ArTrackableList outTrackableList) where T : struct, IArTrackable
+      => GetAllTrackables(default(T).TrackableTypeInternal, outTrackableList);
+
+    public void SetCameraTextureNames(Span<uint> textureIds) {
+      unsafe {
+        fixed (uint* ptr = textureIds) {
+          SetCameraTextureNames(textureIds.Length, ptr);
+        }
+      }
+    }
+
+    public ArStatus ResolveAndAcquireNewCloudAnchor(string cloudAnchorId, out ArAnchor outCloudAnchor) {
+      unsafe {
+        using var str = new Unsafe.UnmanagedUTF8String(cloudAnchorId);
+        return ResolveAndAcquireNewCloudAnchor(str.ToPointer(), out outCloudAnchor);
+      }
+    }
+
+    [Obsolete]
+    public ArStatus SetPlaybackDataset(string mp4DatasetFilePath) {
+      unsafe {
+        using var str = new Unsafe.UnmanagedUTF8String(mp4DatasetFilePath);
+        return SetPlaybackDataset(str.ToPointer());
+      }
+    }
+
+    public ArStatus SetPlaybackDatasetUri(string mp4DatasetUri) {
+      unsafe {
+        using var str = new Unsafe.UnmanagedUTF8String(mp4DatasetUri);
+        return SetPlaybackDatasetUri(str.ToPointer());
+      }
+    }
+  }
+
+  partial struct ArPose {
+    public ArPose(ArSession session, Pose pose) {
+      unsafe {
+        // The order of the values is : qx, qy, qz, qw, tx, ty, tz.
+        var poseRaw = stackalloc float[7];
+        poseRaw[0] = +pose.rotation.x;
+        poseRaw[1] = +pose.rotation.y;
+        poseRaw[2] = -pose.rotation.z;
+        poseRaw[3] = -pose.rotation.w;
+        poseRaw[4] = +pose.position.x;
+        poseRaw[5] = +pose.position.y;
+        poseRaw[6] = -pose.position.z;
+
+        this = new(session, poseRaw);
+      }
+    }
+
+    public Pose GetPose(ArSession session) {
+      unsafe {
+        // The order of the values is : qx, qy, qz, qw, tx, ty, tz.
+        var pose = stackalloc float[7];
+        GetPoseRaw(session, pose);
+
+        return new Pose {
+          rotation = new(pose[0], pose[1], -pose[2], -pose[3]),
+          position = new(pose[4], pose[5], -pose[6]),
+        };
+      }
+    }
+
+    public Matrix4x4 GetMatrix(ArSession session) {
+      unsafe {
+        var m = stackalloc float[16];
+        GetMatrix(session, m);
+
+        return new Matrix4x4(new(+m[0 ], +m[1 ], -m[2 ], +m[3 ]),
+                             new(+m[4 ], +m[5 ], -m[6 ], +m[7 ]),
+                             new(-m[8 ], -m[9 ], +m[10], -m[11]),
+                             new(+m[12], +m[13], -m[14], +m[15]));
+      }
+    }
+  }
+
+  partial struct ArFrame {
+    public ArStatus RecordTrackData(ArSession session, in Guid trackId, Span<byte> payload) {
+      unsafe {
+        fixed (byte* ptr = payload) {
+          return RecordTrackData(session, in trackId, ptr, (ulong)payload.Length);
+        }
+      }
+    }
+
+    public void HitTestRay(ArSession session, Ray ray, ArHitResultList hitResultList) {
+      unsafe {
+        var origin = stackalloc float[3];
+        origin[0] = +ray.origin.x;
+        origin[1] = +ray.origin.y;
+        origin[2] = -ray.origin.z;
+
+        var direction = stackalloc float[3];
+        direction[0] = +ray.direction.x;
+        direction[1] = +ray.direction.y;
+        direction[2] = -ray.direction.z;
+
+        HitTestRay(session, origin, direction, hitResultList);
+      }
+    }
+
+    public void GetUpdatedTrackables<T>(ArSession session, ArTrackableList trackableList) where T : struct, IArTrackable {
+      GetUpdatedTrackables(session, default(T).TrackableTypeInternal, trackableList);
+    }
+  }
+
+  partial struct ArCameraConfig : IConstructibleValueType<ArCameraConfig> {
+    public string GetCameraIdString(ArSession session) {
+      unsafe {
+        return Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(GetCameraId(session));
+      }
+    }
+
+    ArCameraConfig IConstructibleValueType<ArCameraConfig>.Create(ArSession session) => new(session);
+  }
+
+  partial struct ArCamera {
+    public Matrix4x4 GetViewMatrix(ArSession session) {
+      unsafe {
+        var m = stackalloc float[16];
+        GetViewMatrix(session, m);
+
+        return new Matrix4x4(
+          new(m[0], m[1], m[2], m[3]),
+          new(m[4], m[5], m[6], m[7]),
+          new(m[8], m[9], m[10], m[11]),
+          new(m[12], m[13], m[14], m[15])
+        );
+      }
+    }
+
+    public Matrix4x4 GetProjectionMatrix(ArSession session, float near, float far) {
+      unsafe {
+        var m = stackalloc float[16];
+        GetProjectionMatrix(session, near, far, m);
+        return new Matrix4x4(
+          new(m[0 ], m[1 ], m[2 ], m[3 ]),
+          new(m[4 ], m[5 ], m[6 ], m[7 ]),
+          new(m[8 ], m[9 ], m[10], m[11]),
+          new(m[12], m[13], m[14], m[15])
+        );
+      }
+    }
+  }
+
+  partial struct ArAugmentedImage {
+    public string GetName(ArSession session) {
+      unsafe {
+        return Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(AcquireName(session));
+      }
+    }
+  }
+
+  partial struct ArAugmentedImageDatabase {
+    public ArStatus AddImage(ArSession session, string imageName, ReadOnlySpan<byte> imageGrayscalePixels,
+      int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, out int outIndex) {
+      unsafe {
+        using var unmanagedImageName = new Unsafe.UnmanagedUTF8String(imageName);
+        fixed (byte* pixels = imageGrayscalePixels) {
+          return AddImage(session, unmanagedImageName.ToPointer(), pixels, imageWidthInPixels, imageHeightInPixels,
+            imageStrideInPixels, out outIndex);
+        }
+      }
+    }
+
+    public ArStatus AddImageWithPhysicalSize(ArSession session, string imageName, Span<byte> imageGrayscalePixels,
+      int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, float imageWidthInMeters,
+      out int outIndex) {
+      unsafe {
+        using var unmanagedImageName = new Unsafe.UnmanagedUTF8String(imageName);
+        fixed (byte* pixels = imageGrayscalePixels) {
+          return AddImageWithPhysicalSize(session, unmanagedImageName.ToPointer(), pixels, imageWidthInPixels,
+            imageHeightInPixels, imageStrideInPixels, imageWidthInMeters, out outIndex);
+        }
+      }
+    }
+
+    public static ArStatus Deserialize(ArSession session, Span<byte> databaseRawBytes, out ArAugmentedImageDatabase imageDatabase) {
+      unsafe {
+        fixed (byte* ptr = databaseRawBytes) {
+          return Deserialize(session, ptr, databaseRawBytes.Length, out imageDatabase);
+        }
+      }
+    }
+
+    public NativeArray<byte> Serialize(ArSession session, Allocator allocator) {
+      unsafe {
+        Serialize(session, out var bytes, out var size);
+        return Unsafe.ToNativeArrayAndReleaseUnmanagedMemory<byte>(bytes, size, allocator);
+      }
+    }
+
+    /// <summary>
+    /// Serializes the image database to an array of bytes.
+    /// </summary>
+    /// <param name="session">The <see cref="ArSession"/></param>
+    /// <returns>Returns a newly allocated span of bytes. You must free this memory using <see cref="Unsafe.ReleaseByteArray"/></returns>
+    public Span<byte> Serialize(ArSession session) {
+      unsafe {
+        Serialize(session, out var outImageDatabaseRawBytes, out var outImageDatabaseRawBytesSize);
+        return new(outImageDatabaseRawBytes, (int)outImageDatabaseRawBytesSize);
+      }
+    }
+  }
+
+  partial struct ArTrackable {
+    public T As<T>() where T : unmanaged, IArTrackable {
+      unsafe {
+        var self = _self;
+        return *(T*)&self;
+      }
+    }
+  }
+
+  public readonly struct ReferenceListEnumerable<TElement, TList> : IReadOnlyCollection<TElement>
+    where TElement : unmanaged, IReferenceType
+    where TList : unmanaged, IReferenceList<TElement> {
+    readonly ArSession _session;
+    readonly TList _list;
+
+    public ReferenceListEnumerable(ArSession session, TList list) {
+      _session = session;
+      _list = list;
+    }
+
+    public Enumerator GetEnumerator() => new(this);
+    IEnumerator<TElement> IEnumerable<TElement>.GetEnumerator() => GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public int Count => _list.GetSize(_session);
+
+    public struct Enumerator : IEnumerator<TElement> {
+      readonly ArSession _session;
+      readonly TList _list;
+      readonly int _count;
+      int _index;
+
+      public Enumerator(ReferenceListEnumerable<TElement, TList> enumerable) {
+        _session = enumerable._session;
+        _list = enumerable._list;
+        _count = enumerable.Count;
+        _index = -1;
+      }
+
+      void IDisposable.Dispose() { }
+      public bool MoveNext() => ++_index < _count;
+      public void Reset() => _index = -1;
+      public TElement Current => _list.AcquireItem(_session, _index);
+      object IEnumerator.Current => Current;
+    }
+  }
+
+  /// <summary>
+  /// Represents an enumerable list of value types. Used by ArXXXList collections that contain <see cref="IValueType"/>s.
+  /// </summary>
+  /// <typeparam name="TElement">The type of the element contained in the list.</typeparam>
+  /// <typeparam name="TList">The type of the containing list.</typeparam>
+  public readonly struct ValueListEnumerable<TElement, TList> : IReadOnlyCollection<TElement>
+    where TElement : unmanaged, IConstructibleValueType<TElement>
+    where TList : unmanaged, IValueList<TElement> {
+    readonly ArSession _session;
+    readonly TList _list;
+
+    public ValueListEnumerable(ArSession session, TList list) {
+      _session = session;
+      _list = list;
+    }
+
+    public Enumerator GetEnumerator() => new(this);
+    IEnumerator<TElement> IEnumerable<TElement>.GetEnumerator() => GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public int Count => _list.GetSize(_session);
+
+    public struct Enumerator : IEnumerator<TElement> {
+      readonly ArSession _session;
+      readonly TList _list;
+      readonly TElement _element;
+      readonly int _count;
+      int _index;
+
+      public Enumerator(ValueListEnumerable<TElement, TList> enumerable) {
+        _session = enumerable._session;
+        _list = enumerable._list;
+        _element = default(TElement).Create(_session);
+        _count = enumerable.Count;
+        _index = -1;
+      }
+
+      public void Dispose() => _element.Dispose();
+      public bool MoveNext() => ++_index < _count;
+      public void Reset() => _index = -1;
+
+      public TElement Current {
+        get {
+          _list.GetItem(_session, _index, _element);
+          return _element;
+        }
+      }
+
+      object IEnumerator.Current => Current;
+    }
+  }
+
+  partial struct ArAnchorList : IReferenceList<ArAnchor> {
+    public ReferenceListEnumerable<ArAnchor, ArAnchorList> ToEnumerable(ArSession session) => new(session, this);
+  }
+
+  partial struct ArTrackableList {
+    public Enumerable<T> ToEnumerable<T>(ArSession session) where T : unmanaged, IArTrackable => new(session, this);
+
+    public readonly struct Enumerable<T> : IReadOnlyCollection<T> where T : unmanaged, IArTrackable {
+      readonly ArSession _session;
+      readonly ArTrackableList _list;
+
+      public Enumerable(ArSession session, ArTrackableList list) {
+        _session = session;
+        _list = list;
+      }
+
+      public Enumerator GetEnumerator() => new(this);
+      IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
+      IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+      public int Count => _list.GetSize(_session);
+
+      public struct Enumerator : IEnumerator<T> {
+        readonly ArSession _session;
+        readonly ArTrackableList _list;
+        readonly int _count;
+        int _index;
+
+        public Enumerator(Enumerable<T> enumerable) {
+          _session = enumerable._session;
+          _list = enumerable._list;
+          _count = enumerable.Count;
+          _index = -1;
+        }
+
+        void IDisposable.Dispose() { }
+        public bool MoveNext() => ++_index < _count;
+        public void Reset() => _index = -1;
+        public T Current => _list.AcquireItem(_session, _index).As<T>();
+        object IEnumerator.Current => Current;
+      }
+    }
+  }
+
+  partial struct ArRecordingConfig {
+    [Obsolete]
+    public string GetMp4DatasetFilePathString(ArSession session) {
+      unsafe {
+        return Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(GetMp4DatasetFilePath(session));
+      }
+    }
+
+    public string GetMp4DatasetUriString(ArSession session) {
+      unsafe {
+        return Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(GetMp4DatasetUri(session));
+      }
+    }
+
+    [Obsolete]
+    public void SetMp4DatasetFilePath(ArSession session, string mp4DatasetFilePath) {
+      unsafe {
+        using var str = new Unsafe.UnmanagedUTF8String(mp4DatasetFilePath);
+        SetMp4DatasetFilePath(session, str.ToPointer());
+      }
+    }
+
+    public void SetMp4DatasetUri(ArSession session, string mp4DatasetUri) {
+      unsafe {
+        using var str = new Unsafe.UnmanagedUTF8String(mp4DatasetUri);
+        SetMp4DatasetUri(session, str.ToPointer());
+      }
+    }
+  }
+
+  partial struct ArTrack {
+    public void SetMetadata(ArSession session, Span<byte> trackMetadataBuffer) {
+      unsafe {
+        fixed (byte* ptr = trackMetadataBuffer) {
+          SetMetadata(session, ptr, (ulong)trackMetadataBuffer.Length);
+        }
+      }
+    }
+
+    public void SetMimeType(ArSession session, string mimeType) {
+      unsafe {
+        using var str = new Unsafe.UnmanagedUTF8String(mimeType);
+        SetMimeType(session, str.ToPointer());
+      }
+    }
+  }
+
+  partial struct ArLightEstimate {
+    public Vector3 GetEnvironmentalHdrMainLightDirection(ArSession session) {
+      unsafe {
+        var outDirection3 = stackalloc float[3];
+        ArLightEstimate_getEnvironmentalHdrMainLightDirection(session, this, outDirection3);
+        return new(outDirection3[0], outDirection3[1], -outDirection3[2]);
+      }
+    }
+
+    public Color GetEnvironmentalHdrMainLightIntensity(ArSession session) {
+      unsafe {
+        var outIntensity3 = stackalloc float[3];
+        ArLightEstimate_getEnvironmentalHdrMainLightIntensity(session, this, outIntensity3);
+        return new(outIntensity3[0], outIntensity3[1], outIntensity3[2]);
+      }
+    }
+
+    public void GetEnvironmentalHdrAmbientSphericalHarmonics(ArSession session, Span<float> outCoefficients27) {
+      if (outCoefficients27.Length != 27)
+        throw new ArgumentException($"Length of {nameof(outCoefficients27)} must be 27", nameof(outCoefficients27));
+
+      unsafe {
+        fixed (float* ptr = outCoefficients27) {
+          ArLightEstimate_getEnvironmentalHdrAmbientSphericalHarmonics(session, this, ptr);
+        }
+      }
+    }
+  }
+
+  partial struct ArImageCubemap {
+    public Enumerator GetEnumerator() => new(this);
+    IEnumerator<ArImage> IEnumerable<ArImage>.GetEnumerator() => GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public struct Enumerator : IEnumerator<ArImage> {
+      readonly ArImageCubemap _cubemap;
+      int _index;
+
+      public Enumerator(ArImageCubemap cubemap) {
+        _cubemap = cubemap;
+        _index = -1;
+      }
+
+      void IDisposable.Dispose() { }
+      public bool MoveNext() => ++_index < _cubemap.Count;
+      public void Reset() => _index = -1;
+      public ArImage Current => _cubemap[_index];
+      object IEnumerator.Current => Current;
+    }
+  }
+
+  partial struct ArHitResult : IConstructibleValueType<ArHitResult> {
+    ArHitResult IConstructibleValueType<ArHitResult>.Create(ArSession session) => new(session);
+  }
+
+  partial struct ArHitResultList : IValueList<ArHitResult> {
+    public ValueListEnumerable<ArHitResult, ArHitResultList> ToEnumerable(ArSession session) => new(session, this);
+  }
+
+  partial struct ArCameraConfigList : IValueList<ArCameraConfig> {
+    public ValueListEnumerable<ArCameraConfig, ArCameraConfigList> ToEnumerable(ArSession session) => new(session, this);
+  }
+
+  partial struct ArTrackDataList : IReferenceList<ArTrackData> {
+    public ReferenceListEnumerable<ArTrackData, ArTrackDataList> ToEnumerable(ArSession session) => new(session, this);
+  }
+
+  partial struct ArPointCloud {
+    public Span<float> GetDataSpan(ArSession session) {
+      unsafe {
+        return new(GetData(session), GetNumberOfPoints(session));
+      }
+    }
+
+    public Span<int> GetPointIdsSpan(ArSession session) {
+      unsafe {
+        return new(GetPointIds(session), GetNumberOfPoints(session));
+      }
+    }
+  }
+
+  partial struct ArImageMetadata {
+    public Span<uint> GetAllKeys(ArSession session) {
+      unsafe {
+        GetAllKeys(session, out var length, out var tags);
+        return new(tags, length);
+      }
+    }
+  }
+
+  partial struct ArAugmentedFace {
+    public Span<Vector3> GetMeshVertices(ArSession session) {
+      unsafe {
+        GetMeshVertices(session, out var vertices, out var length);
+        return new((Vector3*)vertices, length);
+      }
+    }
+
+    public Span<Vector3> GetMeshNormals(ArSession session) {
+      unsafe {
+        GetMeshNormals(session, out var normals, out var length);
+        return new((Vector3*)normals, length);
+      }
+    }
+
+    public Span<Vector2> GetMeshTextureCoordinates(ArSession session) {
+      unsafe {
+        GetMeshTextureCoordinates(session, out var coords, out var length);
+        return new((Vector2*)coords, length);
+      }
+    }
+
+    public Span<ushort> GetMeshTriangleIndices(ArSession session) {
+      unsafe {
+        GetMeshTriangleIndices(session, out var indices, out var length);
+        return new(indices, length * 3);
+      }
+    }
+  }
+}

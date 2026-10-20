@@ -1,0 +1,530 @@
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks.Dataflow;
+using Yarr.Utils;
+
+namespace Yarr.CSharp;
+
+[Flags]
+public enum Modifier : uint {
+  None = 0,
+  Public =    1 << 0,
+  Private =   1 << 1,
+  Protected = 1 << 2,
+  Internal =  1 << 3,
+  File =      1 << 4,
+  New =       1 << 5,
+  Abstract =  1 << 6,
+  Virtual =   1 << 7,
+  Override =  1 << 8,
+  Sealed =    1 << 9,
+  Static =    1 << 10,
+  Readonly =  1 << 11,
+  Unsafe =    1 << 12,
+  Volatile =  1 << 13,
+  Extern =    1 << 14,
+  Async =     1 << 15,
+  Required =  1 << 16,
+  Fixed =     1 << 17,
+  Partial =   1 << 18,
+  In =        1 << 19,
+  Ref =       1 << 20,
+  Out =       1 << 21,
+}
+
+public static class Extensions {
+  extension(Modifier value) {
+    public IEnumerable<string> ToKeywords() {
+      for (var bit = 0; bit <= 21; bit++) {
+        var testBit = (Modifier) (1 << bit);
+        if ((value & testBit) != 0) {
+          yield return testBit.ToString().ToLower();
+        }
+      }
+    }
+  }
+
+  extension(string str) {
+    public string PrefixIfNotEmpty(string prefix) => string.IsNullOrEmpty(str) ? "" : $"{prefix}{str}";
+    public string Indent(int count = 1) => str.PrefixIfNotEmpty(Constants.GetIndent(count));
+    public IEnumerable<string> IndentLines(int count = 1) => str.Split('\n').Indent();
+  }
+
+  extension(IEnumerable<string> lines) {
+    public IEnumerable<string> Indent(int count = 1) {
+      var indent = Constants.GetIndent(count);
+      foreach (var line in lines) {
+        yield return line.PrefixIfNotEmpty(indent);
+      }
+    }
+  }
+
+  public static IEnumerable<T> Filter<T>(this IEnumerable<T> collection, Func<T, bool> pred) {
+    foreach (var item in collection) {
+      if (pred(item)) {
+        yield return item;
+      }
+    }
+  }
+}
+
+public abstract class Member {
+  public Attribute[] Attributes = [];
+  public Modifier Modifiers;
+  public string Keywords => string.Join(' ', Modifiers.ToKeywords());
+  public required Type Type;
+
+  public string? Name;
+
+  public virtual string Decl =>
+    Modifiers
+      .ToKeywords()
+      .AppendNonNullOrEmpty(Type)
+      .Append(Name!)
+      .JoinNotNullOrEmpty(' ');
+
+  public abstract IEnumerable<string> GetDefinition();
+}
+
+public class Field : Member {
+  public string? Value;
+  public override IEnumerable<string> GetDefinition() {
+    if (Value != null) {
+      yield return $"{Decl} = {Value};";
+    } else {
+      yield return $"{Decl};";
+    }
+  }
+}
+
+public record Parameter {
+  // todo(tim): attributes?
+  public Modifier Modifiers;
+  public required Type Type;
+  public required string Name;
+
+  public override string ToString() =>
+    Modifiers
+      .ToKeywords()
+      .Concat([Type.ToString(), Name])
+    .JoinNotNullOrEmpty(' ');
+}
+
+public class Method : Member {
+  public Parameter[] Parameters = [];
+  public bool IsExpressionBodied;
+  public string? Body;
+
+  public bool IsCtor {
+    get => Type == null;
+    set => Type = null;
+  }
+
+  public override string Decl => $"{base.Decl}({string.Join(", ", Parameters)})";
+
+  public override IEnumerable<string> GetDefinition() {
+    if ((Modifiers & Modifier.Extern) != 0) {
+      yield return $"{Decl};";
+    } else if (Body == null) {
+      throw new InvalidOperationException("Non-extern methods must have a body");
+    } else if (IsExpressionBodied) {
+      foreach (var line in string.Join(' ', [Decl, "=>", $"{Body};"]).Split('\n')) {
+        yield return line;
+      }
+    } else {
+      yield return $"{Decl} {{";
+      foreach (var line in Body.IndentLines()) {
+        yield return line;
+      }
+      yield return "}";
+    }
+  }
+}
+
+public class Constructor : Method {
+  public override string Decl => $"{Modifiers.ToKeywords().Append(Type.ToString()).JoinNotNullOrEmpty(' ')}({string.Join(", ", Parameters)})";
+}
+
+public class Operator : Method {
+  public override string Decl =>
+    $"{((string[])[Keywords, Type.ToString(), "operator", Name]).JoinNotNullOrEmpty(' ')}({string.Join(", ", Parameters)})";
+}
+
+public class BracketOperator : Method {
+  public override string Decl =>
+    $"{((string[]) [
+      Keywords,
+      Type.ToString(),
+      $"this[{Parameters[0].Type} {Parameters[0].Name}]",
+    ]).JoinNotNullOrEmpty(' ')}";
+}
+
+public class ConversionOperator : Method {
+  public bool IsExplicit = false;
+  public override string Decl =>
+    $"{((string[]) [
+      Keywords,
+      IsExplicit ? "explicit" : "implicit",
+      "operator",
+      Type.ToString()
+    ]).JoinNotNullOrEmpty(' ')}({string.Join(", ", Parameters)})";
+}
+
+public enum PropertyKind {
+  Getter,
+  Setter,
+}
+
+public class PropertyMethod {
+  public Modifier Modifiers;
+  public bool IsExpressionBodied;
+  public required string Body;
+
+  public IEnumerable<string> GetDefinition(PropertyKind kind) {
+    if (IsExpressionBodied) {
+      yield return Modifiers.ToKeywords().Concat([kind.ToString(), "=>", Body + ";"]).JoinNotNullOrEmpty(' ');
+    } else {
+      yield return $"{(kind == PropertyKind.Getter ? "get" : "set")} {{";
+      foreach (var line in Body.IndentLines(1)) {
+        yield return line;
+      }
+
+      yield return "}";
+    }
+
+  }
+}
+
+public class Property : Member {
+  public PropertyMethod? Getter;
+  public PropertyMethod? Setter;
+  public override IEnumerable<string> GetDefinition() {
+    IEnumerable<string> Setger(PropertyMethod method, PropertyKind kind) {
+      if (method.IsExpressionBodied) {
+        yield return $"{Decl} => {method.Body};";
+      } else {
+        yield return $"{Decl} {{";
+        foreach (var line in method.GetDefinition(kind).Indent()) {
+          yield return line;
+        }
+        yield return "}";
+      }
+    }
+
+    if (Getter != null && Setter != null) {
+      yield return Decl;
+
+      foreach (var line in Getter.GetDefinition(PropertyKind.Getter).Indent()) {
+        yield return line;
+      }
+
+      foreach (var line in Setter.GetDefinition(PropertyKind.Setter).Indent()) {
+        yield return line;
+      }
+
+      yield return "}";
+    } else if (Getter != null) {
+      foreach (var line in Setger(Getter, PropertyKind.Getter)) {
+        yield return line;
+      }
+    } else if (Setter != null) {
+      foreach (var line in Setger(Setter, PropertyKind.Setter)) {
+        yield return line;
+      }
+    } else {
+      throw new InvalidOperationException("A property must have a getter or a setter");
+    }
+  }
+}
+
+public abstract class Type {
+  public Modifier Modifiers;
+  public string Namespace = "";
+  public abstract bool IsUnmanaged { get; }
+  public abstract IEnumerable<string> GetDefinition();
+  public override string ToString() => throw new NotImplementedException();
+}
+
+public abstract class NamedType : Type {
+  public required string Name;
+  public override string ToString() => Name;
+  public string FullQualifiedName => string.IsNullOrEmpty(Namespace) ? ToString() : $"{Namespace}.{this}";
+}
+
+public class Primitive : NamedType {
+  public override bool IsUnmanaged => true;
+
+  public static readonly Primitive Bool = new() {Name = "bool"};
+  public static readonly Primitive Int8 = new() {Name = "sbyte"};
+  public static readonly Primitive Int16 = new() {Name = "short"};
+  public static readonly Primitive Int32 = new() {Name = "int"};
+  public static readonly Primitive Int64 = new() {Name = "long"};
+  public static readonly Primitive UInt8 = new() {Name = "byte"};
+  public static readonly Primitive UInt16 = new() {Name = "ushort"};
+  public static readonly Primitive UInt32 = new() {Name = "uint"};
+  public static readonly Primitive UInt64 = new() {Name = "ulong"};
+  public static readonly Primitive Char = new() {Name = "char"};
+  public static readonly Primitive Float = new() {Name = "float"};
+  public static readonly Primitive Double = new() {Name = "double"};
+  public static readonly Primitive IntPtr = new() {Name = "nint"};
+  public static readonly Primitive UIntPtr = new() {Name = "nuint"};
+  public static readonly Primitive Void = new() {Name = "void"};
+
+  public override IEnumerable<string> GetDefinition() => throw new NotImplementedException();
+}
+
+public class Pointer : Type {
+  public required Type Pointee;
+  public static readonly Pointer Void = new() { Pointee = Primitive.Void };
+
+  public override string ToString() => $"{Pointee}*";
+  public override bool IsUnmanaged => true;
+  public override IEnumerable<string> GetDefinition() => throw new NotImplementedException();
+}
+
+public class Array : Type {
+  public required Type BaseType;
+  public override bool IsUnmanaged => false;
+  public override string ToString() => $"{BaseType}[]";
+  public override IEnumerable<string> GetDefinition() => throw new NotImplementedException();
+}
+
+public abstract class CompoundType : NamedType {
+  public Attribute[] Attributes = [];
+  public Type[] GenericParams = [];
+  public Type[] Implements = [];
+  public List<Member> Members = new();
+  public bool IsIncomplete;
+  public bool SeparateMembers;
+
+  public abstract string Keyword { get; }
+
+  public bool IsGeneric => GenericParams.Length > 0;
+
+  public override IEnumerable<string> GetDefinition() {
+    var decl = Modifiers.ToKeywords().Concat([Keyword, ToString()]);
+    if (Implements.Length > 0) {
+      decl = decl.Concat([":", string.Join(", ", Implements)]);
+    }
+
+    decl = decl.Concat(["{"]);
+
+    foreach (var attribute in Attributes) {
+      yield return attribute.ToString().Indent();
+    }
+
+    yield return string.Join(' ', decl);
+
+    IEnumerable<string> MemberCode(Member member) {
+      foreach (var attribute in member.Attributes.Select(a => a.ToString()).Indent()) {
+        yield return attribute;
+      }
+
+      foreach (var line in member.GetDefinition().Indent()) {
+        yield return line;
+      }
+    }
+
+    var first = true;
+    foreach (var member in Members) {
+      if (SeparateMembers) {
+        if (!first) yield return "";
+        first = false;
+      }
+
+      foreach (var attribute in member.Attributes.Select(a => a.ToString()).Indent()) {
+        yield return attribute;
+      }
+      foreach (var line in member.GetDefinition().Indent()) {
+        yield return line;
+      }
+    }
+
+    yield return "}";
+  }
+
+  public override string ToString() => GenericParams.Length == 0
+    ? Name
+    : $"{Name}<{string.Join(' ', GenericParams)}>";
+}
+
+public class Interface : CompoundType {
+  public override bool IsUnmanaged => false;
+  public override string Keyword => "interface";
+
+  public static readonly Interface Disposable = new() {Name = "IDisposable", Namespace = "System"};
+  public static Interface Equatable(Type type) => new() {Name = "IEquatable", GenericParams = [type], Namespace = "System"};
+  public static Interface ReadOnlyList(Type type) => new() {
+    Name = "IReadOnlyList",
+    GenericParams = [type],
+    Namespace = "System.Collections.Generic",
+  };
+}
+
+public class Struct : CompoundType {
+  public override bool IsUnmanaged => Members
+    .OfType<Field>()
+    .Select(f => f.Type)
+    .Where(t => t != this)
+    .All(t => t.IsUnmanaged);
+
+  public override string Keyword => "struct";
+
+  public static readonly Struct Guid = new() {Name = "Guid", Namespace = "System"};
+}
+
+public class Class : CompoundType {
+  public override bool IsUnmanaged => false;
+  public override string Keyword => "class";
+
+  public static readonly Class Object = new() {Name = "object"};
+}
+
+public class Attribute {
+  public required string Name;
+  public string Namespace = "";
+
+  protected virtual IEnumerable<string> Parameters() {
+    yield break;
+  }
+
+  public override string ToString() => Parameters().Any()
+    ? $"[{Name}({string.Join(", ", Parameters())})]"
+    : $"[{Name}]";
+
+  public static readonly Attribute Flags = new() {Name = "Flags"};
+}
+
+public class Obsolete : Attribute {
+  public string? Message;
+  public bool IsError;
+
+  [SetsRequiredMembers]
+  public Obsolete() {
+    Name = "Obsolete";
+    Namespace = "System";
+  }
+
+  protected override IEnumerable<string> Parameters() {
+    if (Message != null) {
+      yield return $"\"{Message}\"";
+      if (IsError) {
+        yield return "true";
+      }
+    }
+  }
+}
+
+public class DllImport : Attribute {
+  public required string DllName;
+  public CallingConvention? CallingConvention;
+  public string? EntryPoint;
+
+  public DllImport() {
+    Name = "DllImport";
+    Namespace = "System.Runtime.InteropServices";
+  }
+
+  [SetsRequiredMembers]
+  public DllImport(string dllName) : this() => DllName = dllName;
+
+  protected override IEnumerable<string> Parameters() {
+    yield return $"\"{DllName}\"";
+    if (CallingConvention != null) {
+      yield return $"CallingConvention = {nameof(System.Runtime.InteropServices.CallingConvention)}.{CallingConvention}";
+    }
+
+    if (EntryPoint != null) {
+      yield return $"EntryPoint = \"{EntryPoint}\"";
+    }
+  }
+}
+
+public record EnumConstant {
+  public Attribute[] Attributes = [];
+  public required string Name;
+  public string? Value;
+
+  public override string ToString() => Value != null ? $"{Name} = {Value}" : Name;
+}
+
+public class Enum : NamedType {
+  public EnumConstant[] Constants = [];
+  public Primitive UnderlyingStorage;
+  public override bool IsUnmanaged => true;
+
+  public override IEnumerable<string> GetDefinition() {
+    var decl = Modifiers.ToKeywords().Concat(["enum", Name]);
+    if (UnderlyingStorage != null) {
+      decl = decl.Concat([":", UnderlyingStorage.ToString()]);
+    }
+
+    decl = decl.Concat(["{"]);
+    yield return string.Join(' ', decl);
+
+    foreach (var constant in Constants) {
+      foreach (var attr in constant.Attributes) {
+        yield return attr.ToString().Indent();
+      }
+      yield return $"{constant.ToString().Indent()},";
+    }
+
+    yield return "}";
+  }
+}
+
+public class Flags : Enum {
+  public override IEnumerable<string> GetDefinition() => base.GetDefinition().Prepend("[Flags]");
+}
+
+public class File {
+  public IEnumerable<string> Namespaces {
+    get {
+      var set = new HashSet<string?>();
+      foreach (var type in Types) {
+        set.Add(type.Namespace);
+        if (type is CompoundType ctype) {
+          set.UnionWith(ctype.GenericParams.Select(p => p.Namespace));
+          set.UnionWith(ctype.Implements.Select(i => i.Namespace));
+          set.UnionWith(ctype.Members.Select(m => m.Type?.Namespace));
+          set.UnionWith(ctype.Members.SelectMany(m => m.Attributes).Select(a => a.Namespace));
+        }
+      }
+
+      set.Remove(Namespace);
+
+      return set
+        .Where(n => !string.IsNullOrEmpty(n))
+        .Select(n => n!);
+    }
+  }
+
+  public required string Namespace;
+  public string[] StaticUsings = [];
+
+  public Type[] Types = [];
+
+  public IEnumerable<string> GetLines() {
+    IEnumerable<string> Chunks() {
+      foreach (var type in Types) {
+        yield return string.Join('\n', type.GetDefinition().Indent());
+      }
+    }
+
+    foreach (var @namespace in Namespaces.Order()) {
+      yield return $"using {@namespace};";
+    }
+    if (Namespaces.Any()) yield return "";
+
+    foreach (var @namespace in StaticUsings) {
+      yield return $"using static {@namespace};";
+    }
+    if (StaticUsings.Any()) yield return "";
+
+    yield return $"namespace {Namespace} {{";
+    yield return string.Join("\n\n", Chunks());
+    yield return "}";
+  }
+
+  public override string ToString() => string.Join('\n', GetLines());
+}
