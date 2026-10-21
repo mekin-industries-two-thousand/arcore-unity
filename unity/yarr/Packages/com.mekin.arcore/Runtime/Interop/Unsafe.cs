@@ -5,6 +5,7 @@ using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Android;
+using static Mekin.ArCore.Interop.PInvoke;
 
 namespace Mekin.ArCore.Interop {
   public static unsafe class Unsafe {
@@ -50,13 +51,13 @@ namespace Mekin.ArCore.Interop {
       where T : unmanaged {
       var array = new NativeArray<T>((int) size / UnsafeUtility.SizeOf<T>(), allocator, NativeArrayOptions.UninitializedMemory);
       UnsafeUtility.MemCpy(array.GetUnsafePtr(), bytes, size);
-      CApi.ArByteArray_release(bytes);
+      ArByteArray_release(bytes);
       return array;
     }
 
     public static void ReleaseByteArray(Span<byte> memory) {
       fixed (byte* ptr = memory) {
-        CApi.ArByteArray_release(ptr);
+        ArByteArray_release(ptr);
       }
     }
 
@@ -78,7 +79,7 @@ namespace Mekin.ArCore.Interop {
 
     public static string PtrToStringUTF8AndReleaseUnmanagedMemory(sbyte* unmanagedString) {
       var str = Marshal.PtrToStringUTF8((nint)unmanagedString);
-      CApi.ArString_release(unmanagedString);
+      ArString_release(unmanagedString);
       return str;
     }
 

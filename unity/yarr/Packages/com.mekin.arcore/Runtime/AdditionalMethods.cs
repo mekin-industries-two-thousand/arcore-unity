@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Mekin.ArCore.Interop;
-using static Mekin.ArCore.Interop.CApi;
+using static Mekin.ArCore.Interop.PInvoke;
 using Unity.Collections;
 using UnityEngine;
 
@@ -43,11 +45,10 @@ namespace Mekin.ArCore {
       }
     }
 
-    public ArStatus ResolveAndAcquireNewCloudAnchor(string cloudAnchorId, out ArAnchor outCloudAnchor) {
-      unsafe {
-        using var str = new Unsafe.UnmanagedUTF8String(cloudAnchorId);
-        return ResolveAndAcquireNewCloudAnchor(str.ToPointer(), out outCloudAnchor);
-      }
+    public unsafe ArStatus ResolveCloudAnchorAsync(string cloudAnchorId, void* context,
+      ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture future) {
+      using var str = new Unsafe.UnmanagedUTF8String(cloudAnchorId);
+      return ResolveCloudAnchorAsync(str.ToPointer(), context, callback, out future);
     }
 
     [Obsolete]

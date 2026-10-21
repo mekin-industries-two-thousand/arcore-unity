@@ -1,5 +1,5 @@
 ﻿using Mekin.ArCore.Interop;
-using static Mekin.ArCore.Interop.CApi;
+using static Mekin.ArCore.Interop.PInvoke;
 
 namespace Mekin.ArCore {
   public static class ArCoreApk {

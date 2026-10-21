@@ -3,8 +3,8 @@ using System;
 namespace Mekin.ArCore {
 
   /// <summary>
-  ///   Value types are owned by application. They are created and
-  ///   destroyed using the @c create / @c destroy methods, and are populated by
+  ///   Value types are owned by application. They are created using a non-parameterless constructor and
+  ///   destroyed using `Dispose`. They are opaque objects whose data is populated by
   ///   ARCore using functions with "Get" in the method name.
   /// </summary>
   public interface IValueType : IDisposable {
@@ -16,8 +16,8 @@ namespace Mekin.ArCore {
   }
 
   /// <summary>
-  ///   Reference types are owned by ARCore. A reference is acquired by one
-  ///   of the `Acquire` functions. The application must call `Dispose` on
+  ///   Reference types are owned by ARCore. A reference is acquired by an
+  ///   `Acquire` function. The application must call `Dispose` on
   ///   each acquired object to release its reference.
   /// </summary>
   public interface IReferenceType : IDisposable {
@@ -54,4 +54,11 @@ namespace Mekin.ArCore {
     int GetSize(ArSession session);
     void GetItem(ArSession session, int index, T value);
   }
+
+  public interface IArFuture : ILongLived {
+    ArFutureState GetState(ArSession session);
+    bool Cancel(ArSession session);
+  }
+
+  // public interface IArFuture
 }
