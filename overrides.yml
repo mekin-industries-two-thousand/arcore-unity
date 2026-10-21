@@ -64,6 +64,11 @@ Functions:
     byte_array: array
   ArLightEstimate_acquireEnvironmentalHdrCubemap:
     out_textures_6: out
+  ArVpsAvailabilityFuture_getState: ignore
+  ArVpsAvailabilityFuture_cancel: ignore
+  ArVpsAvailabilityFuture_release: ignore
+  ArFuture_cancel:
+    out_was_cancelled: bool
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]

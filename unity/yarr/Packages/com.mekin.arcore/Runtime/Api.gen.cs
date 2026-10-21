@@ -1,7 +1,12 @@
+// Copyright 2026 Mekin Enterprises LLC
+// 
+// Licensed under some kind of MIT license or something.
+
+using Mekin.ArCore.Interop;
 using System;
 using System.Collections.Generic;
 
-using static Mekin.ArCore.Interop.CApi;
+using static Mekin.ArCore.Interop.PInvoke;
 
 namespace Mekin.ArCore {
   public enum ArTrackableType : int {
@@ -10,6 +15,8 @@ namespace Mekin.ArCore {
     Point = 1095893250,
     AugmentedImage = 1095893252,
     Face = 1095893253,
+    StreetscapeGeometry = 1095893251,
+    Earth = 1095893257,
     DepthPoint = 1095893265,
     InstantPlacementPoint = 1095893266,
     NotValid = 0,
@@ -43,6 +50,8 @@ namespace Mekin.ArCore {
     ErrorDataInvalidFormat = -18,
     ErrorDataUnsupportedVersion = -19,
     ErrorIllegalState = -20,
+    ErrorFineLocationPermissionNotGranted = -21,
+    ErrorGooglePlayServicesLocationLibraryNotLinked = -22,
     ErrorRecordingFailed = -23,
     ErrorPlaybackFailed = -24,
     ErrorSessionUnsupported = -25,
@@ -71,6 +80,7 @@ namespace Mekin.ArCore {
 
   public enum ArCloudAnchorState : int {
     None = 0,
+    [Obsolete("Not returned by async cloud anchor APIs - replaced by AR_FUTURE_STATE_PENDING.")]
     TaskInProgress = 1,
     Success = 2,
     ErrorInternal = -1,
@@ -159,10 +169,45 @@ namespace Mekin.ArCore {
     Auto = 1,
   }
 
+  public enum ArFlashMode : int {
+    Off = 0,
+    Torch = 2,
+  }
+
+  public enum ArImageStabilizationMode : int {
+    Off = 0,
+    Eis = 1,
+  }
+
   public enum ArDepthMode : int {
     Disabled = 0,
     Automatic = 1,
     RawDepthOnly = 3,
+  }
+
+  public enum ArTextureUpdateMode : int {
+    BindToTextureExternalOes = 0,
+    ExposeHardwareBuffer = 1,
+  }
+
+  public enum ArSemanticMode : int {
+    Disabled = 0,
+    Enabled = 1,
+  }
+
+  public enum ArSemanticLabel : int {
+    Unlabeled = 0,
+    Sky = 1,
+    Building = 2,
+    Tree = 3,
+    Road = 4,
+    Sidewalk = 5,
+    Terrain = 6,
+    Structure = 7,
+    Object = 8,
+    Vehicle = 9,
+    Person = 10,
+    Water = 11,
   }
 
   public enum ArPlaneType : int {
@@ -192,6 +237,28 @@ namespace Mekin.ArCore {
     Enabled = 1,
   }
 
+  public enum ArGeospatialMode : int {
+    Disabled = 0,
+    Enabled = 2,
+    Inertial = 3,
+  }
+
+  public enum ArStreetscapeGeometryMode : int {
+    Disabled = 0,
+    Enabled = 1,
+  }
+
+  public enum ArStreetscapeGeometryType : int {
+    Terrain = 0,
+    Building = 1,
+  }
+
+  public enum ArStreetscapeGeometryQuality : int {
+    None = 0,
+    BuildingLod1 = 1,
+    BuildingLod2 = 2,
+  }
+
   public enum ArInstantPlacementMode : int {
     Disabled = 0,
     LocalYUp = 2,
@@ -207,9 +274,35 @@ namespace Mekin.ArCore {
     ViewNormalized = 8,
   }
 
+  public enum ArCoordinates3dType : int {
+    EisTextureNormalized = 0,
+    EisNormalizedDeviceCoordinates = 1,
+  }
+
   public enum ArCameraConfigFacingDirection : int {
     Back = 0,
     Front = 1,
+  }
+
+  public enum ArFutureState : int {
+    Pending = 0,
+    Cancelled = 1,
+    Done = 2,
+  }
+
+  public enum ArGeospatialAnchorType : int {
+    Unknown = 0,
+    Wgs84 = 1,
+    Terrain = 2,
+    Rooftop = 3,
+  }
+
+  public enum ArGeospatialCreatorPlatform : int {
+    Unknown = 0,
+    Disabled = 1,
+    Other = 2,
+    ArcoreExtensionsUnity = 3,
+    AdobeAero = 4,
   }
 
   public enum ArCameraConfigTargetFps : int {
@@ -244,8 +337,47 @@ namespace Mekin.ArCore {
     Invalid = 0,
     Yuv420888 = 35,
     Depth16 = 1144402265,
+    D16 = 48,
+    DFp32 = 51,
     Y8 = 538982489,
     RgbaFp16 = 22,
+  }
+
+  public enum ArEarthState : int {
+    Enabled = 0,
+    ErrorInternal = -1,
+    ErrorGeospatialModeDisabled = -2,
+    ErrorNotAuthorized = -3,
+    ErrorResourceExhausted = -4,
+    ErrorApkVersionTooOld = -5,
+  }
+
+  public enum ArTerrainAnchorState : int {
+    None = 0,
+    [Obsolete("Not returned by async APIs - replaced by AR_FUTURE_STATE_PENDING.")]
+    TaskInProgress = 1,
+    Success = 2,
+    ErrorInternal = -1,
+    ErrorNotAuthorized = -2,
+    ErrorUnsupportedLocation = -3,
+  }
+
+  public enum ArRooftopAnchorState : int {
+    None = 0,
+    Success = 1,
+    ErrorInternal = -1,
+    ErrorNotAuthorized = -2,
+    ErrorUnsupportedLocation = -3,
+  }
+
+  public enum ArVpsAvailability : int {
+    Unknown = 0,
+    Available = 1,
+    Unavailable = 2,
+    ErrorInternal = -1,
+    ErrorNetworkConnection = -2,
+    ErrorNotAuthorized = -3,
+    ErrorResourceExhausted = -4,
   }
 
   public readonly partial struct ArConfig : IEquatable<ArConfig>, IValueType, IDisposable {
@@ -286,6 +418,11 @@ namespace Mekin.ArCore {
     public void SetCloudAnchorMode(ArSession session, ArCloudAnchorMode cloudAnchorMode) => ArConfig_setCloudAnchorMode(session, this, cloudAnchorMode);
     public void SetAugmentedImageDatabase(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase) => ArConfig_setAugmentedImageDatabase(session, this, augmentedImageDatabase);
     public void GetAugmentedImageDatabase(ArSession session, ArAugmentedImageDatabase outAugmentedImageDatabase) => ArConfig_getAugmentedImageDatabase(session, this, outAugmentedImageDatabase);
+    public ArTextureUpdateMode GetTextureUpdateMode(ArSession session) {
+      ArConfig_getTextureUpdateMode(session, this, out var outTextureUpdateMode);
+      return outTextureUpdateMode;
+    }
+    public void SetTextureUpdateMode(ArSession session, ArTextureUpdateMode textureUpdateMode) => ArConfig_setTextureUpdateMode(session, this, textureUpdateMode);
     public ArAugmentedFaceMode GetAugmentedFaceMode(ArSession session) {
       ArConfig_getAugmentedFaceMode(session, this, out var augmentedFaceMode);
       return augmentedFaceMode;
@@ -296,11 +433,36 @@ namespace Mekin.ArCore {
       ArConfig_getFocusMode(session, this, out var focusMode);
       return focusMode;
     }
+    public ArFlashMode GetFlashMode(ArSession session) {
+      ArConfig_getFlashMode(session, this, out var outFlashMode);
+      return outFlashMode;
+    }
+    public void SetFlashMode(ArSession session, ArFlashMode flashMode) => ArConfig_setFlashMode(session, this, flashMode);
+    public ArImageStabilizationMode GetImageStabilizationMode(ArSession session) {
+      ArConfig_getImageStabilizationMode(session, this, out var outImageStabilizationMode);
+      return outImageStabilizationMode;
+    }
+    public void SetImageStabilizationMode(ArSession session, ArImageStabilizationMode imageStabilizationMode) => ArConfig_setImageStabilizationMode(session, this, imageStabilizationMode);
+    public void SetGeospatialMode(ArSession session, ArGeospatialMode geospatialMode) => ArConfig_setGeospatialMode(session, this, geospatialMode);
+    public ArGeospatialMode GetGeospatialMode(ArSession session) {
+      ArConfig_getGeospatialMode(session, this, out var outGeospatialMode);
+      return outGeospatialMode;
+    }
+    public void SetStreetscapeGeometryMode(ArSession session, ArStreetscapeGeometryMode streetscapeGeometryMode) => ArConfig_setStreetscapeGeometryMode(session, this, streetscapeGeometryMode);
+    public ArStreetscapeGeometryMode GetStreetscapeGeometryMode(ArSession session) {
+      ArConfig_getStreetscapeGeometryMode(session, this, out var outStreetscapeGeometryMode);
+      return outStreetscapeGeometryMode;
+    }
     public ArDepthMode GetDepthMode(ArSession session) {
       ArConfig_getDepthMode(session, this, out var outDepthMode);
       return outDepthMode;
     }
+    public ArSemanticMode GetSemanticMode(ArSession session) {
+      ArConfig_getSemanticMode(session, this, out var outSemanticMode);
+      return outSemanticMode;
+    }
     public void SetDepthMode(ArSession session, ArDepthMode mode) => ArConfig_setDepthMode(session, this, mode);
+    public void SetSemanticMode(ArSession session, ArSemanticMode semanticMode) => ArConfig_setSemanticMode(session, this, semanticMode);
     public void SetInstantPlacementMode(ArSession session, ArInstantPlacementMode instantPlacementMode) => ArConfig_setInstantPlacementMode(session, this, instantPlacementMode);
     public ArInstantPlacementMode GetInstantPlacementMode(ArSession session) {
       ArConfig_getInstantPlacementMode(session, this, out var instantPlacementMode);
@@ -499,14 +661,23 @@ namespace Mekin.ArCore {
     public void GetAllAnchors(ArAnchorList outAnchorList) => ArSession_getAllAnchors(this, outAnchorList);
     public void GetAllTrackables(ArTrackableType filterType, ArTrackableList outTrackableList) => ArSession_getAllTrackables(this, filterType, outTrackableList);
     public ArStatus EstimateFeatureMapQualityForHosting(ArPose pose, out ArFeatureMapQuality outFeatureMapQuality) => ArSession_estimateFeatureMapQualityForHosting(this, pose, out outFeatureMapQuality);
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public ArStatus HostAndAcquireNewCloudAnchor(ArAnchor anchor, out ArAnchor outCloudAnchor) => ArSession_hostAndAcquireNewCloudAnchor(this, anchor, out outCloudAnchor);
+    [Obsolete("Use @c ::ArSession_resolveCloudAnchorAsync instead.")]
     public unsafe ArStatus ResolveAndAcquireNewCloudAnchor(sbyte* cloudAnchorId, out ArAnchor outCloudAnchor) => ArSession_resolveAndAcquireNewCloudAnchor(this, cloudAnchorId, out outCloudAnchor);
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public ArStatus HostAndAcquireNewCloudAnchorWithTtl(ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) => ArSession_hostAndAcquireNewCloudAnchorWithTtl(this, anchor, ttlDays, out outCloudAnchor);
+    public unsafe ArStatus HostCloudAnchorAsync(ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) => ArSession_hostCloudAnchorAsync(this, anchor, ttlDays, context, callback, out outFuture);
+    public unsafe ArStatus ResolveCloudAnchorAsync(sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) => ArSession_resolveCloudAnchorAsync(this, cloudAnchorId, context, callback, out outFuture);
     [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     public void GetSupportedCameraConfigs(ArCameraConfigList list) => ArSession_getSupportedCameraConfigs(this, list);
     public ArStatus SetCameraConfig(ArCameraConfig cameraConfig) => ArSession_setCameraConfig(this, cameraConfig);
     public void GetCameraConfig(ArCameraConfig outCameraConfig) => ArSession_getCameraConfig(this, outCameraConfig);
     public void GetSupportedCameraConfigsWithFilter(ArCameraConfigFilter filter, ArCameraConfigList list) => ArSession_getSupportedCameraConfigsWithFilter(this, filter, list);
+    public ArEarth AcquireEarth() {
+      ArSession_acquireEarth(this, out var outEarth);
+      return outEarth;
+    }
     [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public unsafe ArStatus SetPlaybackDataset(sbyte* mp4DatasetFilePath) => ArSession_setPlaybackDataset(this, mp4DatasetFilePath);
     public unsafe ArStatus SetPlaybackDatasetUri(sbyte* mp4DatasetUri) => ArSession_setPlaybackDatasetUri(this, mp4DatasetUri);
@@ -528,6 +699,19 @@ namespace Mekin.ArCore {
       ArSession_isDepthModeSupported(this, depthMode, out var outIsSupported);
       return outIsSupported != 0;
     }
+    public int IsImageStabilizationModeSupported(ArImageStabilizationMode imageStabilizationMode) {
+      ArSession_isImageStabilizationModeSupported(this, imageStabilizationMode, out var outIsSupported);
+      return outIsSupported;
+    }
+    public int IsSemanticModeSupported(ArSemanticMode semanticMode) {
+      ArSession_isSemanticModeSupported(this, semanticMode, out var outIsSupported);
+      return outIsSupported;
+    }
+    public int IsGeospatialModeSupported(ArGeospatialMode geospatialMode) {
+      ArSession_isGeospatialModeSupported(this, geospatialMode, out var outIsSupported);
+      return outIsSupported;
+    }
+    public unsafe ArStatus CheckVpsAvailabilityAsync(double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) => ArSession_checkVpsAvailabilityAsync(this, latitudeDegrees, longitudeDegrees, context, callback, out outFuture);
   }
 
   public readonly partial struct ArPose : IEquatable<ArPose>, IValueType, IDisposable {
@@ -631,6 +815,10 @@ namespace Mekin.ArCore {
     [Obsolete("Deprecated in release 1.7.0. Please see function documentation.")]
     public unsafe void TransformDisplayUvCoords(ArSession session, int numElements, float* uvsIn, float* uvsOut) => ArFrame_transformDisplayUvCoords(session, this, numElements, uvsIn, uvsOut);
     public unsafe void TransformCoordinates2d(ArSession session, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d) => ArFrame_transformCoordinates2d(session, this, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, outVertices2d);
+    public float TransformCoordinates3d(ArSession session, ArCoordinates2dType inputCoordinates, int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates) {
+      ArFrame_transformCoordinates3d(session, this, inputCoordinates, numberOfVertices, in vertices2d, outputCoordinates, out var outVertices3d);
+      return outVertices3d;
+    }
     public void HitTest(ArSession session, float pixelX, float pixelY, ArHitResultList hitResultList) => ArFrame_hitTest(session, this, pixelX, pixelY, hitResultList);
     public void HitTestInstantPlacement(ArSession session, float pixelX, float pixelY, float approximateDistanceMeters, ArHitResultList hitResultList) => ArFrame_hitTestInstantPlacement(session, this, pixelX, pixelY, approximateDistanceMeters, hitResultList);
     public unsafe void HitTestRay(ArSession session, float* rayOrigin3, float* rayDirection3, ArHitResultList hitResultList) => ArFrame_hitTestRay(session, this, rayOrigin3, rayDirection3, hitResultList);
@@ -645,9 +833,19 @@ namespace Mekin.ArCore {
     public void GetUpdatedAnchors(ArSession session, ArAnchorList outAnchorList) => ArFrame_getUpdatedAnchors(session, this, outAnchorList);
     public void GetUpdatedTrackables(ArSession session, ArTrackableType filterType, ArTrackableList outTrackableList) => ArFrame_getUpdatedTrackables(session, this, filterType, outTrackableList);
     public void GetUpdatedTrackData(ArSession session, in Guid trackIdUuid16, ArTrackDataList outTrackDataList) => ArFrame_getUpdatedTrackData(session, this, in trackIdUuid16, outTrackDataList);
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public ArStatus AcquireDepthImage(ArSession session, out ArImage outDepthImage) => ArFrame_acquireDepthImage(session, this, out outDepthImage);
+    public ArStatus AcquireDepthImage16Bits(ArSession session, out ArImage outDepthImage) => ArFrame_acquireDepthImage16Bits(session, this, out outDepthImage);
+    public ArStatus AcquireDepthImageMeters(ArSession session, out ArImage outDepthImage) => ArFrame_acquireDepthImageMeters(session, this, out outDepthImage);
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireRawDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireRawDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public ArStatus AcquireRawDepthImage(ArSession session, out ArImage outDepthImage) => ArFrame_acquireRawDepthImage(session, this, out outDepthImage);
+    public ArStatus AcquireRawDepthImage16Bits(ArSession session, out ArImage outDepthImage) => ArFrame_acquireRawDepthImage16Bits(session, this, out outDepthImage);
+    public ArStatus AcquireRawDepthImageMeters(ArSession session, out ArImage outDepthImage) => ArFrame_acquireRawDepthImageMeters(session, this, out outDepthImage);
     public ArStatus AcquireRawDepthConfidenceImage(ArSession session, out ArImage outConfidenceImage) => ArFrame_acquireRawDepthConfidenceImage(session, this, out outConfidenceImage);
+    public ArStatus AcquireSemanticImage(ArSession session, out ArImage outSemanticImage) => ArFrame_acquireSemanticImage(session, this, out outSemanticImage);
+    public ArStatus AcquireSemanticConfidenceImage(ArSession session, out ArImage outSemanticConfidenceImage) => ArFrame_acquireSemanticConfidenceImage(session, this, out outSemanticConfidenceImage);
+    public ArStatus GetSemanticLabelFraction(ArSession session, ArSemanticLabel queryLabel, out float outFraction) => ArFrame_getSemanticLabelFraction(session, this, queryLabel, out outFraction);
+    public unsafe ArStatus GetHardwareBuffer(ArSession session, out void* outHardwareBuffer) => ArFrame_getHardwareBuffer(session, this, out outHardwareBuffer);
     public uint GetCameraTextureName(ArSession session) {
       ArFrame_getCameraTextureName(session, this, out var outTextureId);
       return outTextureId;
@@ -1078,6 +1276,120 @@ namespace Mekin.ArCore {
     public void GetCenterPose(ArSession session, ArPose outPose) => ArAugmentedFace_getCenterPose(session, this, outPose);
   }
 
+  public readonly partial struct ArStreetscapeGeometry : IEquatable<ArStreetscapeGeometry>, IReferenceType, IDisposable, ILongLived, IArTrackable {
+    readonly nint _self;
+    ArStreetscapeGeometry(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArStreetscapeGeometry FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArStreetscapeGeometry other && this == other;
+    public static implicit operator bool(ArStreetscapeGeometry value) => value._self != 0;
+    public static readonly ArStreetscapeGeometry Null = new(0);
+    public bool Equals(ArStreetscapeGeometry other) => _self == other._self;
+    public static bool operator ==(ArStreetscapeGeometry lhs, ArStreetscapeGeometry rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArStreetscapeGeometry lhs, ArStreetscapeGeometry rhs) => lhs._self != rhs._self;
+    public static readonly ArTrackableType TrackableType = ArTrackableType.StreetscapeGeometry;
+    ArTrackableType IArTrackable.TrackableTypeInternal => ArTrackableType.StreetscapeGeometry;
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArTrackable_release(this);
+    public static implicit operator ArTrackable(ArStreetscapeGeometry obj) => ArTrackable.FromIntPtr(obj._self);
+    public void GetMeshPose(ArSession session, ArPose outPose) => ArStreetscapeGeometry_getMeshPose(session, this, outPose);
+    public ArStreetscapeGeometryType GetType(ArSession session) {
+      ArStreetscapeGeometry_getType(session, this, out var outType);
+      return outType;
+    }
+    public ArStreetscapeGeometryQuality GetQuality(ArSession session) {
+      ArStreetscapeGeometry_getQuality(session, this, out var outQuality);
+      return outQuality;
+    }
+    public ArMesh AcquireMesh(ArSession session) {
+      ArStreetscapeGeometry_acquireMesh(session, this, out var outMesh);
+      return outMesh;
+    }
+  }
+
+  public readonly partial struct ArEarth : IEquatable<ArEarth>, IReferenceType, IDisposable, ILongLived, IArTrackable {
+    readonly nint _self;
+    ArEarth(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArEarth FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArEarth other && this == other;
+    public static implicit operator bool(ArEarth value) => value._self != 0;
+    public static readonly ArEarth Null = new(0);
+    public bool Equals(ArEarth other) => _self == other._self;
+    public static bool operator ==(ArEarth lhs, ArEarth rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArEarth lhs, ArEarth rhs) => lhs._self != rhs._self;
+    public static readonly ArTrackableType TrackableType = ArTrackableType.Earth;
+    ArTrackableType IArTrackable.TrackableTypeInternal => ArTrackableType.Earth;
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArTrackable_release(this);
+    public static implicit operator ArTrackable(ArEarth obj) => ArTrackable.FromIntPtr(obj._self);
+    public ArEarthState GetEarthState(ArSession session) {
+      ArEarth_getEarthState(session, this, out var outState);
+      return outState;
+    }
+    public void GetCameraGeospatialPose(ArSession session, ArGeospatialPose outCameraGeospatialPose) => ArEarth_getCameraGeospatialPose(session, this, outCameraGeospatialPose);
+    public ArStatus GetGeospatialPose(ArSession session, ArPose pose, ArGeospatialPose outGeospatialPose) => ArEarth_getGeospatialPose(session, this, pose, outGeospatialPose);
+    public ArStatus GetPose(ArSession session, double latitude, double longitude, double altitude, in float eusQuaternion4, ArPose outPose) => ArEarth_getPose(session, this, latitude, longitude, altitude, in eusQuaternion4, outPose);
+    public ArStatus AcquireNewAnchor(ArSession session, double latitude, double longitude, double altitude, in float eusQuaternion4, out ArAnchor outAnchor) => ArEarth_acquireNewAnchor(session, this, latitude, longitude, altitude, in eusQuaternion4, out outAnchor);
+    [Obsolete("Use ArEarth_resolveAnchorOnTerrainAsync instead.")]
+    public ArStatus ResolveAndAcquireNewAnchorOnTerrain(ArSession session, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, out ArAnchor outAnchor) => ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, this, latitude, longitude, altitudeAboveTerrain, in eusQuaternion4, out outAnchor);
+    public unsafe ArStatus ResolveAnchorOnTerrainAsync(ArSession session, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => ArEarth_resolveAnchorOnTerrainAsync(session, this, latitude, longitude, altitudeAboveTerrain, in eusQuaternion4, context, callback, out outFuture);
+    public unsafe ArStatus ResolveAnchorOnRooftopAsync(ArSession session, double latitude, double longitude, double altitudeAboveRooftop, in float eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => ArEarth_resolveAnchorOnRooftopAsync(session, this, latitude, longitude, altitudeAboveRooftop, in eusQuaternion4, context, callback, out outFuture);
+  }
+
+  public readonly partial struct ArGeospatialPose : IEquatable<ArGeospatialPose>, IValueType, IDisposable {
+    readonly nint _self;
+    ArGeospatialPose(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArGeospatialPose FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArGeospatialPose other && this == other;
+    public static implicit operator bool(ArGeospatialPose value) => value._self != 0;
+    public static readonly ArGeospatialPose Null = new(0);
+    public bool Equals(ArGeospatialPose other) => _self == other._self;
+    public static bool operator ==(ArGeospatialPose lhs, ArGeospatialPose rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArGeospatialPose lhs, ArGeospatialPose rhs) => lhs._self != rhs._self;
+    public ArGeospatialPose(ArSession session) => ArGeospatialPose_create(session, out this);
+    void IValueType.Destroy() => Dispose();
+    public void Dispose() => ArGeospatialPose_destroy(this);
+    public void GetLatitudeLongitude(ArSession session, out double outLatitudeDegrees, out double outLongitudeDegrees) => ArGeospatialPose_getLatitudeLongitude(session, this, out outLatitudeDegrees, out outLongitudeDegrees);
+    public double GetHorizontalAccuracy(ArSession session) {
+      ArGeospatialPose_getHorizontalAccuracy(session, this, out var outHorizontalAccuracyMeters);
+      return outHorizontalAccuracyMeters;
+    }
+    public double GetAltitude(ArSession session) {
+      ArGeospatialPose_getAltitude(session, this, out var outAltitudeMeters);
+      return outAltitudeMeters;
+    }
+    public double GetVerticalAccuracy(ArSession session) {
+      ArGeospatialPose_getVerticalAccuracy(session, this, out var outVerticalAccuracyMeters);
+      return outVerticalAccuracyMeters;
+    }
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getEastUpSouthQuaternion instead.")]
+    public double GetHeading(ArSession session) {
+      ArGeospatialPose_getHeading(session, this, out var outHeadingDegrees);
+      return outHeadingDegrees;
+    }
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getOrientationYawAccuracy instead.")]
+    public double GetHeadingAccuracy(ArSession session) {
+      ArGeospatialPose_getHeadingAccuracy(session, this, out var outHeadingAccuracyDegrees);
+      return outHeadingAccuracyDegrees;
+    }
+    public float GetEastUpSouthQuaternion(ArSession session) {
+      ArGeospatialPose_getEastUpSouthQuaternion(session, this, out var outQuaternion4);
+      return outQuaternion4;
+    }
+    public double GetOrientationYawAccuracy(ArSession session) {
+      ArGeospatialPose_getOrientationYawAccuracy(session, this, out var outOrientationYawAccuracyDegrees);
+      return outOrientationYawAccuracyDegrees;
+    }
+  }
+
   public readonly partial struct ArAugmentedImageDatabase : IEquatable<ArAugmentedImageDatabase>, IValueType, IDisposable {
     readonly nint _self;
     ArAugmentedImageDatabase(nint value) => _self = value;
@@ -1125,12 +1437,19 @@ namespace Mekin.ArCore {
     public void Detach(ArSession session) => ArAnchor_detach(session, this);
     void IReferenceType.Release() => Dispose();
     public void Dispose() => ArAnchor_release(this);
+    [Obsolete("For anchors hosted using ArSession_hostCloudAnchorAsync, the cloud anchor ID can be obtained from the callback or future object. This function will always return the empty string except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public unsafe sbyte* AcquireCloudAnchorId(ArSession session) {
       ArAnchor_acquireCloudAnchorId(session, this, out var outCloudAnchorId);
       return outCloudAnchorId;
     }
+    [Obsolete("For anchors hosted or resolved using async cloud anchor APIs, the state can be obtained from the callback or future object. This function will always return AR_CLOUD_ANCHOR_STATE_NONE except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public ArCloudAnchorState GetCloudAnchorState(ArSession session) {
       ArAnchor_getCloudAnchorState(session, this, out var outState);
+      return outState;
+    }
+    [Obsolete("For anchors resolved using async terrain anchor APIs, the state can be obtained from the callback or future object.")]
+    public ArTerrainAnchorState GetTerrainAnchorState(ArSession session) {
+      ArAnchor_getTerrainAnchorState(session, this, out var outState);
       return outState;
     }
   }
@@ -1158,6 +1477,39 @@ namespace Mekin.ArCore {
     public ArAnchor AcquireItem(ArSession session, int index) {
       ArAnchorList_acquireItem(session, this, index, out var outAnchor);
       return outAnchor;
+    }
+  }
+
+  public readonly partial struct ArMesh : IEquatable<ArMesh>, IReferenceType, IDisposable, ITransientLargeData {
+    readonly nint _self;
+    ArMesh(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArMesh FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArMesh other && this == other;
+    public static implicit operator bool(ArMesh value) => value._self != 0;
+    public static readonly ArMesh Null = new(0);
+    public bool Equals(ArMesh other) => _self == other._self;
+    public static bool operator ==(ArMesh lhs, ArMesh rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArMesh lhs, ArMesh rhs) => lhs._self != rhs._self;
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArMesh_release(this);
+    public int GetVertexListSize(ArSession session) {
+      ArMesh_getVertexListSize(session, this, out var outNumVertices);
+      return outNumVertices;
+    }
+    public unsafe float* GetVertexList(ArSession session) {
+      ArMesh_getVertexList(session, this, out var outVertexPositionsXyz);
+      return outVertexPositionsXyz;
+    }
+    public int GetIndexListSize(ArSession session) {
+      ArMesh_getIndexListSize(session, this, out var outNumIndices);
+      return outNumIndices;
+    }
+    public unsafe uint* GetIndexList(ArSession session) {
+      ArMesh_getIndexList(session, this, out var outIndices);
+      return outIndices;
     }
   }
 
@@ -1210,6 +1562,167 @@ namespace Mekin.ArCore {
       return outSize;
     }
     public void GetItem(ArSession session, int index, ArHitResult outHitResult) => ArHitResultList_getItem(session, this, index, outHitResult);
+  }
+
+  public readonly partial struct ArFuture : IEquatable<ArFuture>, IReferenceType, IDisposable, ILongLived {
+    readonly nint _self;
+    ArFuture(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArFuture FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArFuture other && this == other;
+    public static implicit operator bool(ArFuture value) => value._self != 0;
+    public static readonly ArFuture Null = new(0);
+    public bool Equals(ArFuture other) => _self == other._self;
+    public static bool operator ==(ArFuture lhs, ArFuture rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArFuture lhs, ArFuture rhs) => lhs._self != rhs._self;
+    public ArFutureState GetState(ArSession session) {
+      ArFuture_getState(session, this, out var outState);
+      return outState;
+    }
+    public bool Cancel(ArSession session) {
+      ArFuture_cancel(session, this, out var outWasCancelled);
+      return outWasCancelled != 0;
+    }
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArFuture_release(this);
+  }
+
+  public readonly partial struct ArHostCloudAnchorFuture : IEquatable<ArHostCloudAnchorFuture>, IReferenceType, IDisposable, ILongLived, IArFuture {
+    readonly nint _self;
+    ArHostCloudAnchorFuture(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArHostCloudAnchorFuture FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArHostCloudAnchorFuture other && this == other;
+    public static implicit operator bool(ArHostCloudAnchorFuture value) => value._self != 0;
+    public static readonly ArHostCloudAnchorFuture Null = new(0);
+    public bool Equals(ArHostCloudAnchorFuture other) => _self == other._self;
+    public static bool operator ==(ArHostCloudAnchorFuture lhs, ArHostCloudAnchorFuture rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArHostCloudAnchorFuture lhs, ArHostCloudAnchorFuture rhs) => lhs._self != rhs._self;
+    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
+    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArFuture_release(this);
+    public static implicit operator ArFuture(ArHostCloudAnchorFuture future) => ArFuture.FromIntPtr(future._self);
+    public unsafe sbyte* AcquireResultCloudAnchorId(ArSession session) {
+      ArHostCloudAnchorFuture_acquireResultCloudAnchorId(session, this, out var outCloudAnchorId);
+      return outCloudAnchorId;
+    }
+    public ArCloudAnchorState GetResultCloudAnchorState(ArSession session) {
+      ArHostCloudAnchorFuture_getResultCloudAnchorState(session, this, out var outCloudAnchorState);
+      return outCloudAnchorState;
+    }
+  }
+
+  public readonly partial struct ArResolveCloudAnchorFuture : IEquatable<ArResolveCloudAnchorFuture>, IReferenceType, IDisposable, ILongLived, IArFuture {
+    readonly nint _self;
+    ArResolveCloudAnchorFuture(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArResolveCloudAnchorFuture FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArResolveCloudAnchorFuture other && this == other;
+    public static implicit operator bool(ArResolveCloudAnchorFuture value) => value._self != 0;
+    public static readonly ArResolveCloudAnchorFuture Null = new(0);
+    public bool Equals(ArResolveCloudAnchorFuture other) => _self == other._self;
+    public static bool operator ==(ArResolveCloudAnchorFuture lhs, ArResolveCloudAnchorFuture rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArResolveCloudAnchorFuture lhs, ArResolveCloudAnchorFuture rhs) => lhs._self != rhs._self;
+    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
+    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArFuture_release(this);
+    public static implicit operator ArFuture(ArResolveCloudAnchorFuture future) => ArFuture.FromIntPtr(future._self);
+    public ArAnchor AcquireResultAnchor(ArSession session) {
+      ArResolveCloudAnchorFuture_acquireResultAnchor(session, this, out var outAnchor);
+      return outAnchor;
+    }
+    public ArCloudAnchorState GetResultCloudAnchorState(ArSession session) {
+      ArResolveCloudAnchorFuture_getResultCloudAnchorState(session, this, out var outCloudAnchorState);
+      return outCloudAnchorState;
+    }
+  }
+
+  public readonly partial struct ArResolveAnchorOnTerrainFuture : IEquatable<ArResolveAnchorOnTerrainFuture>, IReferenceType, IDisposable, ILongLived, IArFuture {
+    readonly nint _self;
+    ArResolveAnchorOnTerrainFuture(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArResolveAnchorOnTerrainFuture FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArResolveAnchorOnTerrainFuture other && this == other;
+    public static implicit operator bool(ArResolveAnchorOnTerrainFuture value) => value._self != 0;
+    public static readonly ArResolveAnchorOnTerrainFuture Null = new(0);
+    public bool Equals(ArResolveAnchorOnTerrainFuture other) => _self == other._self;
+    public static bool operator ==(ArResolveAnchorOnTerrainFuture lhs, ArResolveAnchorOnTerrainFuture rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArResolveAnchorOnTerrainFuture lhs, ArResolveAnchorOnTerrainFuture rhs) => lhs._self != rhs._self;
+    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
+    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArFuture_release(this);
+    public static implicit operator ArFuture(ArResolveAnchorOnTerrainFuture future) => ArFuture.FromIntPtr(future._self);
+    public ArAnchor AcquireResultAnchor(ArSession session) {
+      ArResolveAnchorOnTerrainFuture_acquireResultAnchor(session, this, out var outAnchor);
+      return outAnchor;
+    }
+    public ArTerrainAnchorState GetResultTerrainAnchorState(ArSession session) {
+      ArResolveAnchorOnTerrainFuture_getResultTerrainAnchorState(session, this, out var outTerrainAnchorState);
+      return outTerrainAnchorState;
+    }
+  }
+
+  public readonly partial struct ArResolveAnchorOnRooftopFuture : IEquatable<ArResolveAnchorOnRooftopFuture>, IReferenceType, IDisposable, ILongLived, IArFuture {
+    readonly nint _self;
+    ArResolveAnchorOnRooftopFuture(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArResolveAnchorOnRooftopFuture FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArResolveAnchorOnRooftopFuture other && this == other;
+    public static implicit operator bool(ArResolveAnchorOnRooftopFuture value) => value._self != 0;
+    public static readonly ArResolveAnchorOnRooftopFuture Null = new(0);
+    public bool Equals(ArResolveAnchorOnRooftopFuture other) => _self == other._self;
+    public static bool operator ==(ArResolveAnchorOnRooftopFuture lhs, ArResolveAnchorOnRooftopFuture rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArResolveAnchorOnRooftopFuture lhs, ArResolveAnchorOnRooftopFuture rhs) => lhs._self != rhs._self;
+    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
+    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArFuture_release(this);
+    public static implicit operator ArFuture(ArResolveAnchorOnRooftopFuture future) => ArFuture.FromIntPtr(future._self);
+    public ArAnchor AcquireResultAnchor(ArSession session) {
+      ArResolveAnchorOnRooftopFuture_acquireResultAnchor(session, this, out var outAnchor);
+      return outAnchor;
+    }
+    public ArRooftopAnchorState GetResultRooftopAnchorState(ArSession session) {
+      ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState(session, this, out var outRooftopAnchorState);
+      return outRooftopAnchorState;
+    }
+  }
+
+  public readonly partial struct ArVpsAvailabilityFuture : IEquatable<ArVpsAvailabilityFuture>, IReferenceType, IDisposable, ILongLived, IArFuture {
+    readonly nint _self;
+    ArVpsAvailabilityFuture(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ArVpsAvailabilityFuture FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ArVpsAvailabilityFuture other && this == other;
+    public static implicit operator bool(ArVpsAvailabilityFuture value) => value._self != 0;
+    public static readonly ArVpsAvailabilityFuture Null = new(0);
+    public bool Equals(ArVpsAvailabilityFuture other) => _self == other._self;
+    public static bool operator ==(ArVpsAvailabilityFuture lhs, ArVpsAvailabilityFuture rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ArVpsAvailabilityFuture lhs, ArVpsAvailabilityFuture rhs) => lhs._self != rhs._self;
+    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
+    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
+    void IReferenceType.Release() => Dispose();
+    public void Dispose() => ArFuture_release(this);
+    public static implicit operator ArFuture(ArVpsAvailabilityFuture future) => ArFuture.FromIntPtr(future._self);
+    public ArVpsAvailability GetResult(ArSession session) {
+      ArVpsAvailabilityFuture_getResult(session, this, out var outResultAvailability);
+      return outResultAvailability;
+    }
   }
 
   public readonly partial struct ArImageCubemap : IDisposable, IReadOnlyList<ArImage> {

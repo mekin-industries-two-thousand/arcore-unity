@@ -16,11 +16,14 @@ public static class Extensions {
       : str;
   }
 
+  extension(IEnumerable<object?> objs) {
+    public string JoinNotNullOrEmpty(char separator) => string.Join(separator, objs.Where(obj => !string.IsNullOrEmpty(obj?.ToString())));
+    public string JoinNotNullOrEmpty(string separator) => string.Join(separator, objs.Where(obj => !string.IsNullOrEmpty(obj?.ToString())));
+  }
+
   extension(IEnumerable<string> strings) {
     public string Join(char c, Func<string, bool> pred) => string.Join(c, strings.Where(pred));
     public string Join(string str, Func<string, bool> pred) => string.Join(str, strings.Where(pred));
-    public string JoinNotNullOrEmpty(char separator) => strings.Join(separator, s => !string.IsNullOrEmpty(s));
-    public string JoinNotNullOrEmpty(string separator) => strings.Join(separator, s => !string.IsNullOrEmpty(s));
   }
 
   extension<T>(IEnumerable<T> source) where T : class {

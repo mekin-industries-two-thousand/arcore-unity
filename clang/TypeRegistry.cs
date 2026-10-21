@@ -1,9 +1,11 @@
 ﻿using System.Diagnostics;
 using ClangSharp;
 using ClangSharp.Interop;
+using Microsoft.CodeAnalysis;
 using Yarr.CSharp;
 using Yarr.Utils;
 using Attribute = Yarr.CSharp.Attribute;
+using Delegate = Yarr.CSharp.Delegate;
 
 namespace Yarr.Clang;
 
@@ -13,6 +15,7 @@ public class TypeRegistry {
   Dictionary<ClangSharp.Type, CSharp.Type> _cache = new();
   Dictionary<ClangSharp.Type, CSharp.Type> _arcoreObjects = new();
   List<CSharp.Enum> _arcoreEnums = new();
+  List<Delegate> _arcoreDelegates = new();
   Dictionary<string, CSharp.Type> _typesByName = new();
 
   public CSharp.Type? Get(string typename) => _typesByName.GetValueOrDefault(typename);
@@ -60,13 +63,14 @@ public class TypeRegistry {
   }
 
   public void RegisterARCoreObject(TypedefDecl typedefDecl, Overrides.ObjectOverride? @override) {
-    var name = typedefDecl.ToString();
+    var metadata = new ARCoreObjectMetadata {
+      Name = typedefDecl.ToString(),
+    };
 
-    Ownership ownership = 0;
     var brief = typedefDecl.Handle.RawCommentText.ToString();
 
     if (@override?.Ownership != null) {
-      ownership = @override!.Ownership;
+      metadata.Ownership = @override!.Ownership;
     } else {
       if (!string.IsNullOrEmpty(brief)) {
         var ownershipIndex = brief.IndexOf("@ref ownership", StringComparison.Ordinal);
@@ -75,29 +79,28 @@ public class TypeRegistry {
           if (startQuote != -1) {
             var endQuote = brief.IndexOf('\"', startQuote + 1);
             if (endQuote != -1) {
-              ownership = brief[(startQuote + 1) .. endQuote]
+              metadata.Ownership = brief[(startQuote + 1) .. endQuote]
                 .Split(',')
                 .Select(s => s.Trim().RemovePrefix("///").Trim()).ToOwnershipFlags();
             }
           }
-        } else if (brief.Contains($"{name}_create") && brief.Contains($"{name}_destroy")) {
-          ownership = Ownership.ValueType;
+        } else if (brief.Contains($"{metadata.Name}_create") && brief.Contains($"{metadata.Name}_destroy")) {
+          metadata.Ownership = Ownership.ValueType;
           Console.WriteLine(
-            $"{typedefDecl} missing ownership tags; inferred {ownership} from create/destroy semantics.");
-        } else if (brief.Contains("_acquire") && brief.Contains($"{name}_release")) {
-          ownership = Ownership.ReferenceType | Ownership.LongLived;
+            $"{typedefDecl} missing ownership tags; inferred {metadata.Ownership} from create/destroy semantics.");
+        } else if (brief.Contains("_acquire") && brief.Contains($"{metadata.Name}_release")) {
+          metadata.Ownership = Ownership.ReferenceType | Ownership.LongLived;
           Console.WriteLine(
-            $"{typedefDecl} missing ownership tags; inferred {ownership} from acquire/release semantics.");
+            $"{typedefDecl} missing ownership tags; inferred {metadata.Ownership} from acquire/release semantics.");
         }
       }
 
-      if (ownership == 0) {
-        ownership = Ownership.ValueType;
-        Console.WriteLine($"{typedefDecl} missing ownership tags; inferred {ownership} by default.");
+      if (metadata.Ownership == 0) {
+        metadata.Ownership = Ownership.ValueType;
+        Console.WriteLine($"{typedefDecl} missing ownership tags; inferred {metadata.Ownership} by default.");
       }
     }
 
-    var trackableType = "";
     if (!string.IsNullOrEmpty(brief)) {
       const string trackableTypePrefix = "- Trackable type: @c #";
       var startIndex = brief.IndexOf(trackableTypePrefix, StringComparison.Ordinal);
@@ -107,36 +110,48 @@ public class TypeRegistry {
           endIndex = brief.IndexOf("\n", startIndex + 1, StringComparison.Ordinal);
         }
         if (endIndex != -1) {
-          trackableType = brief[(startIndex + trackableTypePrefix.Length) .. endIndex];
+          metadata.ArTrackableType = brief[(startIndex + trackableTypePrefix.Length) .. endIndex];
         }
       }
     }
 
+    if (!string.IsNullOrEmpty(brief)) {
+      metadata.IsArFuture = brief.Contains("Release with @c ::ArFuture_release");
+    }
+
     var record = (RecordType)typedefDecl.UnderlyingType.CanonicalType;
-    var artype = CreateARCoreObject(name, ownership, trackableType, record);
+    var artype = CreateARCoreObject(metadata, record);
     _cache.Add(record, artype);
-    _typesByName.Add(name, artype);
+    _typesByName.Add(metadata.Name, artype);
+  }
+
+  record ARCoreObjectMetadata {
+    public string Name;
+    public bool IsArFuture;
+    public string ArTrackableType = "";
+    public Ownership Ownership;
   }
 
   public IEnumerable<CSharp.Type> RegisteredTypes => _cache.Values;
   public IEnumerable<CSharp.Type> ARCoreObjects => _arcoreObjects.Values;
   public IEnumerable<CSharp.Type> ARCoreEnums => _arcoreEnums;
+  public IEnumerable<CSharp.Type> ARCoreDelegates => _arcoreDelegates;
 
   CSharp.Type GetARCoreObject(RecordType record) {
     if (_arcoreObjects.TryGetValue(record, out var type)) return type;
     throw new NotSupportedException();
   }
 
-  CSharp.Type CreateARCoreObject(string name, Ownership ownership, string trackableType, RecordType record) {
-    var @struct = new Struct {
+  CSharp.Type CreateARCoreObject(ARCoreObjectMetadata metadata, RecordType record) {
+    var thisType = new Struct {
       Modifiers = Modifier.Public | Modifier.Readonly | Modifier.Partial,
-      Name = name,
+      Name = metadata.Name,
     };
 
-    _arcoreObjects.Add(record, @struct);
+    _arcoreObjects.Add(record, thisType);
 
     var implements = new List<CSharp.Type>();
-    implements.Add(Interface.Equatable(@struct));
+    implements.Add(Interface.Equatable(thisType));
 
     var members = new List<Member>();
     members.Add(new Field {
@@ -146,7 +161,7 @@ public class TypeRegistry {
     });
 
     members.Add(new Constructor {
-      Type = @struct,
+      Type = thisType,
       Parameters = [
         new Parameter {
           Type = Primitive.IntPtr,
@@ -178,7 +193,7 @@ public class TypeRegistry {
 
     members.Add(new Method {
       Modifiers = Modifier.Public | Modifier.Static,
-      Type = @struct,
+      Type = thisType,
       IsExpressionBodied = true,
       Name = "FromIntPtr",
       Parameters = [
@@ -208,7 +223,7 @@ public class TypeRegistry {
           Name = "obj",
         }
       ],
-      Body = $"obj is {@struct} other && this == other",
+      Body = $"obj is {thisType} other && this == other",
       IsExpressionBodied = true,
     });
 
@@ -219,7 +234,7 @@ public class TypeRegistry {
       Parameters = [
         new Parameter {
           Name = "value",
-          Type = @struct,
+          Type = thisType,
         }
       ],
       Body = "value._self != 0",
@@ -228,7 +243,7 @@ public class TypeRegistry {
 
     members.Add(new Field {
       Modifiers = Modifier.Public | Modifier.Static | Modifier.Readonly,
-      Type = @struct,
+      Type = thisType,
       Name = "Null",
       Value = "new(0)"
     });
@@ -239,7 +254,7 @@ public class TypeRegistry {
       Name = "Equals",
       Parameters = [
         new Parameter {
-          Type = @struct,
+          Type = thisType,
           Name = "other",
         }
       ],
@@ -253,11 +268,11 @@ public class TypeRegistry {
       Name = "==",
       Parameters = [
         new Parameter {
-          Type = @struct,
+          Type = thisType,
           Name = "lhs",
         },
         new Parameter {
-          Type = @struct,
+          Type = thisType,
           Name = "rhs",
         }
       ],
@@ -271,11 +286,11 @@ public class TypeRegistry {
       Name = "!=",
       Parameters = [
         new Parameter {
-          Type = @struct,
+          Type = thisType,
           Name = "lhs",
         },
         new Parameter {
-          Type = @struct,
+          Type = thisType,
           Name = "rhs",
         }
       ],
@@ -283,25 +298,80 @@ public class TypeRegistry {
       Body = "lhs._self != rhs._self",
     });
 
-    if ((ownership & Ownership.ValueType) != 0) {
+    if ((metadata.Ownership & Ownership.ValueType) != 0) {
       implements.Add(ARCore.Interfaces.ValueType);
       implements.Add(Interface.Disposable);
     }
 
-    if ((ownership & Ownership.ReferenceType) != 0) {
+    if ((metadata.Ownership & Ownership.ReferenceType) != 0) {
       implements.Add(ARCore.Interfaces.ReferenceType);
       implements.Add(Interface.Disposable);
 
-      if ((ownership & Ownership.LongLived) != 0) {
+      if ((metadata.Ownership & Ownership.LongLived) != 0) {
         implements.Add(ARCore.Interfaces.LongLived);
       }
 
-      if ((ownership & Ownership.TransientLargeData) != 0) {
+      if ((metadata.Ownership & Ownership.TransientLargeData) != 0) {
         implements.Add(ARCore.Interfaces.TransientLargeData);
       }
     }
 
-    if (!string.IsNullOrEmpty(trackableType)) {
+    if (metadata.IsArFuture) {
+      implements.Add(ARCore.Interfaces.IArFuture);
+      members.Add(new Method {
+        Modifiers = Modifier.Public,
+        Name = "GetState",
+        Type = _typesByName["ArFutureState"],
+        Parameters = [new Parameter {
+          Name = "session",
+          Type = _typesByName["ArSession"],
+        }],
+        IsExpressionBodied = true,
+        Body = "((ArFuture)this).GetState(session)"
+      });
+
+      members.Add(new Method {
+        Modifiers = Modifier.Public,
+        Name = "Cancel",
+        Type = Primitive.Bool,
+        Parameters = [
+          new Parameter {
+            Name = "session",
+            Type = _typesByName["ArSession"],
+          }
+        ],
+        IsExpressionBodied = true,
+        Body = "((ArFuture)this).Cancel(session)",
+      });
+
+      members.Add(new Method {
+        Name = $"{ARCore.Interfaces.ReferenceType}.Release",
+        Type = Primitive.Void,
+        IsExpressionBodied = true,
+        Body = "Dispose()",
+      });
+
+      members.Add(new Method {
+        Modifiers = Modifier.Public,
+        Name = "Dispose",
+        Type = Primitive.Void,
+        IsExpressionBodied = true,
+        Body = "ArFuture_release(this)",
+      });
+
+      members.Add(new ConversionOperator {
+        Modifiers = Modifier.Public | Modifier.Static,
+        Type = _typesByName["ArFuture"],
+        IsExpressionBodied = true,
+        Parameters = [new Parameter {
+          Name = "future",
+          Type = thisType,
+        }],
+        Body = "ArFuture.FromIntPtr(future._self)",
+      });
+    }
+
+    if (!string.IsNullOrEmpty(metadata.ArTrackableType)) {
       implements.Add(ARCore.Interfaces.ArTrackable);
       var arTrackableType = _arcoreEnums.First(e => e.Name == "ArTrackableType");
       var arTrackable = _typesByName["ArTrackable"] as Struct;
@@ -310,7 +380,7 @@ public class TypeRegistry {
         Modifiers = Modifier.Public | Modifier.Static | Modifier.Readonly,
         Name = "TrackableType",
         Type = arTrackableType,
-        Value = $"{arTrackableType.Name}.{trackableType.RemovePrefix("AR_TRACKABLE_").SnakeCaseToPascalCase()}",
+        Value = $"{arTrackableType.Name}.{metadata.ArTrackableType.RemovePrefix("AR_TRACKABLE_").SnakeCaseToPascalCase()}",
       };
       members.Add(trackableTypeField);
 
@@ -345,17 +415,17 @@ public class TypeRegistry {
         Parameters = [
           new Parameter {
             Name = "obj",
-            Type = @struct,
+            Type = thisType,
           }
         ],
         Body = $"{arTrackable}.FromIntPtr(obj._self)",
       });
     }
 
-    @struct.Members = members;
-    @struct.Implements = implements.ToArray();
+    thisType.Members = members;
+    thisType.Implements = implements.ToArray();
 
-    return @struct;
+    return thisType;
   }
 
   CSharp.Type Resolve(ClangSharp.Type clangType) {
@@ -383,7 +453,7 @@ public class TypeRegistry {
             Modifiers = Modifier.Partial | Modifier.Public | Modifier.Readonly,
             Name = typedef.ToString(),
             Members = Enumerable
-              .Range(0, (int)arrayType.Size)
+              .Range(0, (int) arrayType.Size)
               .Select(i => new Field {
                 Modifiers = Modifier.Readonly,
                 Name = $"_item{i}",
@@ -402,14 +472,15 @@ public class TypeRegistry {
               .Append(new BracketOperator {
                 Modifiers = Modifier.Public,
                 Type = elementType,
-                Parameters = [new Parameter {
+                Parameters = [
+                  new Parameter {
                     Name = "index",
                     Type = Primitive.Int32,
                   }
                 ],
                 IsExpressionBodied = true,
                 Body = Enumerable
-                  .Range(0, (int)arrayType.Size)
+                  .Range(0, (int) arrayType.Size)
                   .Select(i => $"{i} => _item{i},".Indent())
                   .Append("_ => throw new IndexOutOfRangeException()".Indent())
                   .Append("}")
@@ -421,7 +492,7 @@ public class TypeRegistry {
                 Name = "Dispose",
                 Type = Primitive.Void,
                 Body = Enumerable
-                  .Range(0, (int)arrayType.Size)
+                  .Range(0, (int) arrayType.Size)
                   .Select(i => $"_item{i}.Dispose();")
                   .JoinNotNullOrEmpty('\n')
               })
@@ -434,6 +505,26 @@ public class TypeRegistry {
 
           _arcoreObjects.Add(arrayType, s);
           return s;
+        } else if (typedef.PointeeType is FunctionProtoType functionPrototype) {
+          var @delegate = new Delegate {
+            Name = typedef.ToString(),
+            Attributes = [new UnmanagedFunctionPointer()],
+            Parameters = typedef.Decl.CursorChildren
+              .OfType<ParmVarDecl>()
+              .Select((p, i) => new Parameter {
+                Type = ResolveCSharpType(p.Type),
+                Name = p.Name.SnakeCaseToCamelCase(),
+              }).ToArray(),
+            ReturnType = ResolveCSharpType(functionPrototype.ReturnType),
+            Modifiers = Modifier.Public,
+          };
+
+          if (@delegate.Parameters.Any(p => p.Type is Pointer)) {
+            @delegate.Modifiers |= Modifier.Unsafe;
+          }
+
+          _arcoreDelegates.Add(@delegate);
+          return @delegate;
         } else {
           return ResolveCSharpType(typedef.UnqualifiedDesugaredType);
         }
@@ -464,7 +555,6 @@ public class TypeRegistry {
         return artype;
       }
       return new Pointer {
-        // Todo(tim): this should pick up pointers to opaque types but doesn't seem to (e.g., ArSession**)
         Pointee = ResolveCSharpType(clangType.PointeeType),
       };
     }

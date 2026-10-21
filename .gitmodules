@@ -1,3 +1,4 @@
 [submodule "arcore"]
 	path = arcore
 	url = https://github.com/google-ar/arcore-android-sdk
+	branch = main

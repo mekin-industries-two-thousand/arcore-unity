@@ -18,6 +18,7 @@ public class Overrides {
   }
 
   public class FunctionOverride {
+    public bool Ignore;
     public Dictionary<string, ParamKind> Parameters = new();
     public Dictionary<string, string> ParameterTypenames = new();
     public ParamKind? GetArgumentOverride(string name) => Parameters.GetValueOrDefault(name);
@@ -42,20 +43,27 @@ public class Overrides {
     if (_root.TryGetValue("Functions", out var functions)) {
       foreach (var (function, args) in (Dictionary<object, object>) functions) {
         var @override = new FunctionOverride();
-        foreach (var kvp in (Dictionary<object, object>) args) {
-          var paramName = (string) kvp.Key;
-          var kind = kvp.Value switch {
-            "array" => ParamKind.Array,
-            "bool" => ParamKind.Bool,
-            "uuid" => ParamKind.Uuid,
-            "not-self" => ParamKind.NotSelf,
-            "out" => ParamKind.Out,
-            _ => ParamKind.Other,
-          };
+        if (args is string command) {
+          switch (command) {
+            case "ignore": @override.Ignore = true; break;
+            default: throw new NotSupportedException(command);
+          }
+        } else if (args is Dictionary<object, object> dict) {
+          foreach (var kvp in dict) {
+            var paramName = (string) kvp.Key;
+            var kind = kvp.Value switch {
+              "array" => ParamKind.Array,
+              "bool" => ParamKind.Bool,
+              "uuid" => ParamKind.Uuid,
+              "not-self" => ParamKind.NotSelf,
+              "out" => ParamKind.Out,
+              _ => ParamKind.Other,
+            };
 
-          @override.Parameters.Add(paramName, kind);
-          if (kind == ParamKind.Other) {
-            @override.ParameterTypenames.Add(paramName, (string) kvp.Value);
+            @override.Parameters.Add(paramName, kind);
+            if (kind == ParamKind.Other) {
+              @override.ParameterTypenames.Add(paramName, (string) kvp.Value);
+            }
           }
         }
 

@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks.Dataflow;
 using Yarr.Utils;
 
 namespace Yarr.CSharp;
@@ -248,7 +247,7 @@ public abstract class Type {
 public abstract class NamedType : Type {
   public required string Name;
   public override string ToString() => Name;
-  public string FullQualifiedName => string.IsNullOrEmpty(Namespace) ? ToString() : $"{Namespace}.{this}";
+  public string FullyQualifiedName => string.IsNullOrEmpty(Namespace) ? ToString() : $"{Namespace}.{this}";
 }
 
 public class Primitive : NamedType {
@@ -395,6 +394,21 @@ public class Attribute {
   public static readonly Attribute Flags = new() {Name = "Flags"};
 }
 
+public class UnmanagedFunctionPointer : Attribute {
+  public required CallingConvention CallingConvention;
+
+  protected override IEnumerable<string> Parameters() {
+    yield return $"{nameof(System.Runtime.InteropServices.CallingConvention)}.{CallingConvention}";
+  }
+
+  [SetsRequiredMembers]
+  public UnmanagedFunctionPointer(CallingConvention callingConvention = CallingConvention.Cdecl) {
+    Name = "UnmanagedFunctionPointer";
+    Namespace = "System.Runtime.InteropServices";
+    CallingConvention = callingConvention;
+  }
+}
+
 public class Obsolete : Attribute {
   public string? Message;
   public bool IsError;
@@ -477,8 +491,30 @@ public class Flags : Enum {
   public override IEnumerable<string> GetDefinition() => base.GetDefinition().Prepend("[Flags]");
 }
 
+public class Delegate : NamedType {
+  public Attribute[] Attributes = [];
+  public Parameter[] Parameters = [];
+  public required Type ReturnType;
+  public override bool IsUnmanaged => false;
+
+  public override IEnumerable<string> GetDefinition() {
+    foreach (var attr in Attributes) {
+      yield return attr.ToString();
+    }
+
+    var decl =
+      Modifiers.ToKeywords()
+        .Concat(["delegate", ReturnType.ToString(), Name])
+        .JoinNotNullOrEmpty(' ');
+
+    yield return $"{decl}({string.Join(", ", Parameters.Select(p => $"{p.Type} {p.Name}"))});";
+  }
+}
+
 public class File {
-  public IEnumerable<string> Namespaces {
+  public string[] Comments = [];
+  public string[] AdditionalNamespaces = [];
+  public IEnumerable<string> ComputedNamespaces {
     get {
       var set = new HashSet<string?>();
       foreach (var type in Types) {
@@ -491,6 +527,7 @@ public class File {
         }
       }
 
+      set.UnionWith(AdditionalNamespaces);
       set.Remove(Namespace);
 
       return set
@@ -511,10 +548,15 @@ public class File {
       }
     }
 
-    foreach (var @namespace in Namespaces.Order()) {
+    if (Comments.Length > 0) {
+      yield return string.Join("\n//\n", Comments);
+      yield return "";
+    }
+
+    foreach (var @namespace in ComputedNamespaces.Order()) {
       yield return $"using {@namespace};";
     }
-    if (Namespaces.Any()) yield return "";
+    if (ComputedNamespaces.Any()) yield return "";
 
     foreach (var @namespace in StaticUsings) {
       yield return $"using static {@namespace};";

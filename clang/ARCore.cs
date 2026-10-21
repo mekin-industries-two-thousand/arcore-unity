@@ -39,9 +39,15 @@ public static class ARCore {
       Implements = [ReferenceType],
       Namespace = Namespace,
     };
+
+    public static readonly Interface IArFuture = new() {
+      Name = "IArFuture",
+      Implements = [LongLived],
+      Namespace = Namespace,
+    };
   }
 
-  public static void CreateMethodFromPInvoke(Struct s, Method pinvoke, Overrides.FunctionOverride? @override) {
+  public static void AddMethodsFromPInvoke(Struct s, Method pinvoke, Overrides.FunctionOverride? @override) {
     var method = new Method {
       Modifiers = Modifier.Public,
       Name = string.Join("", pinvoke.Name.Split('_').Skip(1)).Capitalize(),
