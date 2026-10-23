@@ -14,7 +14,7 @@ public class Overrides {
     Uuid,
     NotSelf,
     Out,
-    Other,
+    Custom,
   }
 
   public class FunctionOverride {
@@ -57,11 +57,11 @@ public class Overrides {
               "uuid" => ParamKind.Uuid,
               "not-self" => ParamKind.NotSelf,
               "out" => ParamKind.Out,
-              _ => ParamKind.Other,
+              _ => ParamKind.Custom,
             };
 
             @override.Parameters.Add(paramName, kind);
-            if (kind == ParamKind.Other) {
+            if (kind == ParamKind.Custom) {
               @override.ParameterTypenames.Add(paramName, (string) kvp.Value);
             }
           }

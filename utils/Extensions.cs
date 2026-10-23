@@ -14,6 +14,10 @@ public static class Extensions {
     public string Capitalize() => str.Length > 0
       ? str[0].ToString().ToUpper() + str[1..]
       : str;
+
+    public string ToCamelCase() => str.Length > 0
+      ? str[0].ToString().ToLower() + str[1..]
+      : str;
   }
 
   extension(IEnumerable<object?> objs) {

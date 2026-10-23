@@ -1,7 +1,7 @@
 {
   "name": "com.mekin.arcore",
   "version": "1.0.0",
-  "displayName": "ARCore Integration",
+  "displayName": "ARCore",
   "description": "A comprehensive description of what this custom package does.",
   "unity": "6000.6",
   "author": {

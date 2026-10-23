@@ -1,16 +1,54 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Mekin.ArCore.Interop;
 using static Mekin.ArCore.Interop.PInvoke;
 using Unity.Collections;
 using UnityEngine;
 
 namespace Mekin.ArCore {
+  /// <summary>
+  /// Android surface rotations.
+  /// </summary>
+  /// <remarks>
+  /// These are the values accepted by <see cref="ArSession.SetDisplayGeometry"/> and can be mapped to
+  /// <see cref="UnityEngine.ScreenOrientation"/>.
+  ///
+  /// See also
+  /// https://developer.android.com/reference/android/view/Surface#ROTATION_0
+  /// </remarks>
+  /// <seealso cref="Extensions.ToASurfaceRotation"/>
+  public enum ASurfaceRotation : int {
+    Rotation0 = 0,
+    Rotation90 = 1,
+    Rotation180 = 2,
+    Rotation270 = 3,
+  }
+
+  static partial class Extensions {
+    /// <summary>
+    /// Maps <see cref="UnityEngine.ScreenOrientation"/> to Android's Surface rotation constants. Use in conjunction
+    /// with <see cref="ArSession.SetDisplayGeometry(ASurfaceRotation,int,int)"/>.
+    /// </summary>
+    /// <param name="screenOrientation">The screen orientation available from <see cref="Screen.orientation"/>.</param>
+    /// <returns>Returns the <paramref name="screenOrientation"/> as an Android surface rotation.</returns>
+    public static ASurfaceRotation ToASurfaceRotation(this ScreenOrientation screenOrientation) => screenOrientation switch {
+      ScreenOrientation.Portrait => ASurfaceRotation.Rotation0,
+      ScreenOrientation.PortraitUpsideDown => ASurfaceRotation.Rotation180,
+      ScreenOrientation.LandscapeLeft => ASurfaceRotation.Rotation90,
+      ScreenOrientation.LandscapeRight => ASurfaceRotation.Rotation270,
+      _ => ASurfaceRotation.Rotation0,
+    };
+  }
+
   partial struct ArSession {
-    public ArStatus Create(out ArSession session) {
+    public void SetDisplayGeometry(ASurfaceRotation rotation, int width, int height) =>
+      SetDisplayGeometry((int) rotation, width, height);
+
+    public void SetDisplayGeometry(ScreenOrientation screenOrientation, int width, int height) =>
+      SetDisplayGeometry(screenOrientation.ToASurfaceRotation(), width, height);
+
+    public static ArStatus Create(out ArSession session) {
       unsafe {
         return Create(Unsafe.GetJavaEnv().ToPointer(), Unsafe.GetJavaContext().ToPointer(), out session);
       }
@@ -34,7 +72,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public void GetAllTrackables<T>(ArTrackableList outTrackableList) where T : struct, IArTrackable
+    public void GetAllTrackables<T>(ArTrackableList outTrackableList) where T : struct, ITrackable
       => GetAllTrackables(default(T).TrackableTypeInternal, outTrackableList);
 
     public void SetCameraTextureNames(Span<uint> textureIds) {
@@ -42,6 +80,18 @@ namespace Mekin.ArCore {
         fixed (uint* ptr = textureIds) {
           SetCameraTextureNames(textureIds.Length, ptr);
         }
+      }
+    }
+
+    public void SetCameraTextures(Texture2D[] textures) {
+      unsafe {
+        var names = stackalloc uint[textures.Length];
+        for (var i = 0; i < textures.Length; i++) {
+          names[i] = (uint)textures[i].GetNativeTexturePtr();
+          Debug.Log($"SetCameraTexture: {names[i]}");
+        }
+
+        SetCameraTextureNames(textures.Length, names);
       }
     }
 
@@ -135,8 +185,23 @@ namespace Mekin.ArCore {
       }
     }
 
-    public void GetUpdatedTrackables<T>(ArSession session, ArTrackableList trackableList) where T : struct, IArTrackable {
+    public void GetUpdatedTrackables<T>(ArSession session, ArTrackableList trackableList) where T : struct, ITrackable {
       GetUpdatedTrackables(session, default(T).TrackableTypeInternal, trackableList);
+    }
+
+    public void TransformCoordinates2d(ArSession session, ArCoordinates2dType inputCoordinates,
+      ReadOnlySpan<Vector2> verticesIn, ArCoordinates2dType outputCoordinates, Span<Vector2> verticesOut) {
+      if (verticesIn.Length > verticesOut.Length)
+        throw new ArgumentException($"{nameof(verticesOut)} must be at least the same length as {nameof(verticesIn)}");
+
+      unsafe {
+        fixed (Vector2* vin = verticesIn) {
+          fixed (Vector2* vout = verticesOut) {
+            TransformCoordinates2d(session, inputCoordinates, verticesIn.Length, (float*) vin, outputCoordinates,
+              (float*) vout);
+          }
+        }
+      }
     }
   }
 
@@ -172,7 +237,7 @@ namespace Mekin.ArCore {
         return new Matrix4x4(
           new(m[0 ], m[1 ], m[2 ], m[3 ]),
           new(m[4 ], m[5 ], m[6 ], m[7 ]),
-          new(m[8 ], m[9 ], m[10], m[11]),
+          new(-m[8 ], -m[9 ], -m[10], -m[11]),
           new(m[12], m[13], m[14], m[15])
         );
       }
@@ -240,11 +305,8 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArTrackable {
-    public T As<T>() where T : unmanaged, IArTrackable {
-      unsafe {
-        var self = _self;
-        return *(T*)&self;
-      }
+    public T As<T>() where T : struct, ITrackable, IPointerConstructible<T> {
+      return default(T).FromIntPtrInternal(_self);
     }
   }
 
@@ -343,9 +405,10 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArTrackableList {
-    public Enumerable<T> ToEnumerable<T>(ArSession session) where T : unmanaged, IArTrackable => new(session, this);
+    public Enumerable<T> ToEnumerable<T>(ArSession session) where T : struct, ITrackable, IPointerConstructible<T>
+      => new(session, this);
 
-    public readonly struct Enumerable<T> : IReadOnlyCollection<T> where T : unmanaged, IArTrackable {
+    public readonly struct Enumerable<T> : IReadOnlyCollection<T> where T : struct, ITrackable, IPointerConstructible<T> {
       readonly ArSession _session;
       readonly ArTrackableList _list;
 
@@ -546,6 +609,26 @@ namespace Mekin.ArCore {
         GetMeshTriangleIndices(session, out var indices, out var length);
         return new(indices, length * 3);
       }
+    }
+  }
+
+  partial struct ArPlane {
+    public Vector2[] GetPolygon(ArSession session) {
+      var numberOfFloats = GetPolygonSize(session);
+      var polygon = new Vector2[numberOfFloats / 2];
+
+      unsafe {
+        fixed (Vector2* ptr = polygon) {
+          GetPolygon(session, (float*) ptr);
+        }
+      }
+
+      // Flip "z"
+      for (int i = 0; i < polygon.Length; i++) {
+        polygon[i].y = -polygon[i].y;
+      }
+
+      return polygon;
     }
   }
 }

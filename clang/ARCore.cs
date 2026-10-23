@@ -34,17 +34,55 @@ public static class ARCore {
       Namespace = Namespace,
     };
 
-    public static readonly Interface ArTrackable = new() {
-      Name = "IArTrackable",
+    public static Interface PointerConstructible(CSharp.Type typeParam) => new() {
+      Name = "IPointerConstructible",
+      Namespace = Namespace,
+      TypeParameters = [typeParam],
+    };
+
+    public static readonly Interface Trackable = new() {
+      Name = "ITrackable",
       Implements = [ReferenceType],
       Namespace = Namespace,
     };
 
-    public static readonly Interface IArFuture = new() {
-      Name = "IArFuture",
+    public static readonly Interface Future = new() {
+      Name = "IFuture",
       Implements = [LongLived],
       Namespace = Namespace,
     };
+  }
+
+  public static void AddStaticMethodsFromPInvoke(Class @class, Method pinvoke, Overrides.FunctionOverride? @override) {
+    IEnumerable<string> Arguments(IEnumerable<Parameter> parameters) {
+      foreach (var @param in @parameters) {
+        yield return
+          @param.Modifiers.ToKeywords()
+            .Append(@param.Name)
+            .JoinNotNullOrEmpty(' ');
+      }
+    }
+
+    IEnumerable<Parameter> Parameters(IEnumerable<Parameter> parameters) {
+      foreach (var @param in @parameters) {
+        yield return @param;
+      }
+    }
+
+    var method = new Method {
+      Modifiers = Modifier.Public | Modifier.Static,
+      Name = string.Join("", pinvoke.Name.Split('_').Skip(1)).Capitalize(),
+      Type = pinvoke.Type,
+      Parameters = [.. Parameters(pinvoke.Parameters)],
+      IsExpressionBodied = true,
+      Body = $"{pinvoke.Name}({string.Join(", ", Arguments(pinvoke.Parameters))})"
+    };
+
+    if (method.Parameters.Any(p => p.Type is Pointer)) {
+      method.Modifiers |= Modifier.Unsafe;
+    }
+
+    @class.Members.Add(method);
   }
 
   public static void AddMethodsFromPInvoke(Struct s, Method pinvoke, Overrides.FunctionOverride? @override) {
@@ -158,16 +196,16 @@ public static class ARCore {
           }
           method.Type = Primitive.Bool;
           returnExpression = $"{returnedOutParameter.Name} != 0";
-        } else if (paramOverride?.Value == Overrides.ParamKind.Other) {
+        } else if (paramOverride?.Value == Overrides.ParamKind.Custom) {
           var type = TypeRegistry.Instance.Get(@override!.ParameterTypenames[paramOverride?.Key])!;
           method.Type = type;
           returnExpression = $"({type}){returnedOutParameter.Name}";
         }
 
-        method.Body = string.Join("\n",
-          $"{pinvoke.Name}({string.Join(", ", GetInvocationArguments())});",
-          $"return {returnExpression};"
-        );
+        method.Body = $"""
+                      {pinvoke.Name}({string.Join(", ", GetInvocationArguments())});
+                      return {returnExpression};
+                      """;
       }
     } else {
       method.Body = $"{pinvoke.Name}({string.Join(", ", GetInvocationArguments())})";
@@ -175,6 +213,7 @@ public static class ARCore {
     }
 
     if (method.Type != Primitive.Void && method.Parameters.Length == 0 && !method.IsCtor && method.Name.StartsWith("Get")) {
+      // Convert method to a property
       s.Members.Add(new Property {
         Modifiers = method.Modifiers,
         Name = method.Name.RemovePrefix("Get"),
@@ -193,6 +232,7 @@ public static class ARCore {
         method.Modifiers |= Modifier.Unsafe;
       }
 
+      // Copy obsolete attribute from pinvoke
       var obsolete = pinvoke.Attributes.OfType<Obsolete>().FirstOrDefault();
       if (obsolete != null) {
         method.Attributes = [obsolete];

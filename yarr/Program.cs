@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using ClangSharp;
 using ClangSharp.Interop;
-using Microsoft.VisualBasic;
 using Yarr.Clang;
 using Yarr.CSharp;
 using File = System.IO.File;
@@ -16,10 +15,26 @@ static class Program {
   const string _packagePath = "unity/yarr/Packages/com.mekin.arcore";
 
   static readonly string _license = """
-// Copyright 2026 Mekin Enterprises LLC
-// 
-// Licensed under some kind of MIT license or something.
-""".Trim();
+                                    // Copyright (c) 2026 Mekin Enterprises, LLC
+                                    // 
+                                    // Permission is hereby granted, free of charge, to any person obtaining a copy
+                                    // of this software and associated documentation files (the "Software"), to deal
+                                    // in the Software without restriction, including without limitation the rights
+                                    // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+                                    // copies of the Software, and to permit persons to whom the Software is
+                                    // furnished to do so, subject to the following conditions:
+                                    // 
+                                    // The above copyright notice and this permission notice shall be included in all
+                                    // copies or substantial portions of the Software.
+                                    // 
+                                    // THE SOFTWARE IS PROVIDED "AS-IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+                                    // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+                                    // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+                                    // AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+                                    // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+                                    // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+                                    // SOFTWARE.
+                                    """;
 
   static void Main() {
 
@@ -57,7 +72,7 @@ static class Program {
                .Where(cursor => cursor.Spelling.StartsWith("Ar"))) {
       var typename = func.Spelling.Before('_');
       if (!opaqueTypes.Keys.Contains(typename)) {
-        Console.WriteLine($"Warning: {func} implies it operates on '{typename}' but this is not a known type.");
+        TypeRegistry.Instance.RegisterARCoreStaticClass(typename);
       }
 
       if (!functions.ContainsKey(typename)) {
@@ -69,9 +84,9 @@ static class Program {
 
     var typeRegistry = TypeRegistry.Instance;
     var pinvokeMethods = new List<Method>();
-    var dllimport = new DllImport("arcore_c_api");
+    var dllimport = new DllImport("arcore_sdk_c");
     foreach (var (typename, functionDecls) in functions) {
-      var artype = TypeRegistry.Instance.Get(typename) as Struct;
+      var artype = TypeRegistry.Instance.Get(typename) as CompoundType;
       foreach (var functionDecl in functionDecls) {
         var functionOverride = overrides.GetFunctionOverride(functionDecl.ToString());
         var pinvokeMethod = new Method {
@@ -144,11 +159,19 @@ static class Program {
         pinvokeMethods.Add(pinvokeMethod);
 
         // Now process 'object' it goes with
-        if (artype != null && functionOverride is not {Ignore: true}) {
-          ARCore.AddMethodsFromPInvoke(artype, pinvokeMethod, functionOverride);
+        if (functionOverride is not {Ignore: true}) {
+          if (artype is Struct @struct) {
+            ARCore.AddMethodsFromPInvoke(@struct, pinvokeMethod, functionOverride);
+          } else if (artype is Class @class) {
+            ARCore.AddStaticMethodsFromPInvoke(@class, pinvokeMethod, functionOverride);
+          }
         }
       }
     }
+
+    // Add conversion operators for "polymorphic" types liike ArTrackable and ArFutures
+    TypeRegistry.Instance.AddSubTypeConversions("ArTrackable", ARCore.Interfaces.Trackable);
+    TypeRegistry.Instance.AddSubTypeConversions("ArFuture", ARCore.Interfaces.Future);
 
     var pinvokes = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
@@ -163,9 +186,11 @@ static class Program {
       Namespace = "Mekin.ArCore",
       AdditionalNamespaces = [pinvokes.Namespace],
       StaticUsings = [pinvokes.FullyQualifiedName],
-      Types = TypeRegistry.Instance.ARCoreEnums
-        .Concat(TypeRegistry.Instance.ARCoreObjects)
-        .ToArray(),
+      Types = [
+        .. TypeRegistry.Instance.ARCoreEnums,
+        .. TypeRegistry.Instance.ARCoreObjects,
+        .. TypeRegistry.Instance.ARCoreStatics,
+      ],
     }, Path.Combine(_packagePath, "Runtime", "Api.gen.cs"));
 
     WriteFile(new CSharp.File {

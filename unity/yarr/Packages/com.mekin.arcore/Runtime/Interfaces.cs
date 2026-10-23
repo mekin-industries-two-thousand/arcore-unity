@@ -11,7 +11,7 @@ namespace Mekin.ArCore {
     void Destroy();
   }
 
-  public interface IConstructibleValueType<T> : IValueType where T : unmanaged {
+  public interface IConstructibleValueType<T> : IValueType {
     T Create(ArSession session);
   }
 
@@ -41,24 +41,26 @@ namespace Mekin.ArCore {
   /// </summary>
   public interface ITransientLargeData : IReferenceType { }
 
-  public interface IArTrackable : IReferenceType {
+  public interface ITrackable : IReferenceType {
     internal ArTrackableType TrackableTypeInternal { get; }
   }
 
-  public interface IReferenceList<T> where T : unmanaged, IReferenceType {
+  public interface IPointerConstructible<T> where T : IPointerConstructible<T> {
+    T FromIntPtrInternal(nint ptr);
+  }
+
+  public interface IReferenceList<T> where T : IReferenceType {
     int GetSize(ArSession session);
     T AcquireItem(ArSession session, int index);
   }
 
-  public interface IValueList<T> where T : unmanaged, IValueType {
+  public interface IValueList<T> where T : IValueType {
     int GetSize(ArSession session);
     void GetItem(ArSession session, int index, T value);
   }
 
-  public interface IArFuture : ILongLived {
+  public interface IFuture : ILongLived {
     ArFutureState GetState(ArSession session);
     bool Cancel(ArSession session);
   }
-
-  // public interface IArFuture
 }

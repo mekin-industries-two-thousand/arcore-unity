@@ -69,6 +69,8 @@ Functions:
   ArVpsAvailabilityFuture_release: ignore
   ArFuture_cancel:
     out_was_cancelled: bool
+  ArSession_setDisplayGeometry:
+    rotation: ASurfaceRotation
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]

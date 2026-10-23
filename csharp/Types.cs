@@ -290,7 +290,7 @@ public class Array : Type {
 
 public abstract class CompoundType : NamedType {
   public Attribute[] Attributes = [];
-  public Type[] GenericParams = [];
+  public Type[] TypeParameters = [];
   public Type[] Implements = [];
   public List<Member> Members = new();
   public bool IsIncomplete;
@@ -298,7 +298,7 @@ public abstract class CompoundType : NamedType {
 
   public abstract string Keyword { get; }
 
-  public bool IsGeneric => GenericParams.Length > 0;
+  public bool IsGeneric => TypeParameters.Length > 0;
 
   public override IEnumerable<string> GetDefinition() {
     var decl = Modifiers.ToKeywords().Concat([Keyword, ToString()]);
@@ -342,9 +342,9 @@ public abstract class CompoundType : NamedType {
     yield return "}";
   }
 
-  public override string ToString() => GenericParams.Length == 0
+  public override string ToString() => TypeParameters.Length == 0
     ? Name
-    : $"{Name}<{string.Join(' ', GenericParams)}>";
+    : $"{Name}<{string.Join(' ', TypeParameters)}>";
 }
 
 public class Interface : CompoundType {
@@ -352,10 +352,10 @@ public class Interface : CompoundType {
   public override string Keyword => "interface";
 
   public static readonly Interface Disposable = new() {Name = "IDisposable", Namespace = "System"};
-  public static Interface Equatable(Type type) => new() {Name = "IEquatable", GenericParams = [type], Namespace = "System"};
+  public static Interface Equatable(Type type) => new() {Name = "IEquatable", TypeParameters = [type], Namespace = "System"};
   public static Interface ReadOnlyList(Type type) => new() {
     Name = "IReadOnlyList",
-    GenericParams = [type],
+    TypeParameters = [type],
     Namespace = "System.Collections.Generic",
   };
 }
@@ -520,7 +520,7 @@ public class File {
       foreach (var type in Types) {
         set.Add(type.Namespace);
         if (type is CompoundType ctype) {
-          set.UnionWith(ctype.GenericParams.Select(p => p.Namespace));
+          set.UnionWith(ctype.TypeParameters.Select(p => p.Namespace));
           set.UnionWith(ctype.Implements.Select(i => i.Namespace));
           set.UnionWith(ctype.Members.Select(m => m.Type?.Namespace));
           set.UnionWith(ctype.Members.SelectMany(m => m.Attributes).Select(a => a.Namespace));

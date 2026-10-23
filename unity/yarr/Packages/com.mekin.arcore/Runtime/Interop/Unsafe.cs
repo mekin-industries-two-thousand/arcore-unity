@@ -33,9 +33,7 @@ namespace Mekin.ArCore.Interop {
 
         if (result == JniResult.Ok) {
           return envPtr;
-        }
-
-        if (result == JniResult.EDetatched) {
+        } else if (result == JniResult.EDetatched) {
           // Attach and try again
           AndroidJNI.AttachCurrentThread();
           if (getEnv(javaVM, out envPtr, version_1_6) == JniResult.Ok) {

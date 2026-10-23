@@ -16,6 +16,7 @@ public class TypeRegistry {
   Dictionary<ClangSharp.Type, CSharp.Type> _arcoreObjects = new();
   List<CSharp.Enum> _arcoreEnums = new();
   List<Delegate> _arcoreDelegates = new();
+  List<Class> _arcoreStatics = new();
   Dictionary<string, CSharp.Type> _typesByName = new();
 
   public CSharp.Type? Get(string typename) => _typesByName.GetValueOrDefault(typename);
@@ -60,6 +61,18 @@ public class TypeRegistry {
     _typesByName.Add(enumName, @enum);
     _cache.Add(typedefDecl.TypeForDecl, @enum);
     _arcoreEnums.Add(@enum);
+  }
+
+  public void RegisterARCoreStaticClass(string name) {
+    if (_typesByName.ContainsKey(name)) return;
+
+    var @class = new Class {
+      Modifiers = Modifier.Public | Modifier.Static | Modifier.Partial,
+      Name = name,
+    };
+
+    _arcoreStatics.Add(@class);
+    _typesByName.Add(name, @class);
   }
 
   public void RegisterARCoreObject(TypedefDecl typedefDecl, Overrides.ObjectOverride? @override) {
@@ -136,6 +149,7 @@ public class TypeRegistry {
   public IEnumerable<CSharp.Type> ARCoreObjects => _arcoreObjects.Values;
   public IEnumerable<CSharp.Type> ARCoreEnums => _arcoreEnums;
   public IEnumerable<CSharp.Type> ARCoreDelegates => _arcoreDelegates;
+  public IEnumerable<CSharp.Type> ARCoreStatics => _arcoreStatics;
 
   CSharp.Type GetARCoreObject(RecordType record) {
     if (_arcoreObjects.TryGetValue(record, out var type)) return type;
@@ -317,7 +331,7 @@ public class TypeRegistry {
     }
 
     if (metadata.IsArFuture) {
-      implements.Add(ARCore.Interfaces.IArFuture);
+      implements.Add(ARCore.Interfaces.Future);
       members.Add(new Method {
         Modifiers = Modifier.Public,
         Name = "GetState",
@@ -372,7 +386,7 @@ public class TypeRegistry {
     }
 
     if (!string.IsNullOrEmpty(metadata.ArTrackableType)) {
-      implements.Add(ARCore.Interfaces.ArTrackable);
+      implements.Add(ARCore.Interfaces.Trackable);
       var arTrackableType = _arcoreEnums.First(e => e.Name == "ArTrackableType");
       var arTrackable = _typesByName["ArTrackable"] as Struct;
 
@@ -385,7 +399,7 @@ public class TypeRegistry {
       members.Add(trackableTypeField);
 
       members.Add(new Property {
-        Name = $"{ARCore.Interfaces.ArTrackable.Name}.TrackableTypeInternal",
+        Name = $"{ARCore.Interfaces.Trackable.Name}.TrackableTypeInternal",
         Type = arTrackableType,
         Getter = new PropertyMethod {
           IsExpressionBodied = true,
@@ -421,6 +435,19 @@ public class TypeRegistry {
         Body = $"{arTrackable}.FromIntPtr(obj._self)",
       });
     }
+
+    var pointerConstructible = ARCore.Interfaces.PointerConstructible(thisType);
+    implements.Add(pointerConstructible);
+    members.Add(new Method {
+      Name = $"{pointerConstructible}.FromIntPtrInternal",
+      Type = thisType,
+      Parameters = [new Parameter {
+        Name = "ptr",
+        Type = Primitive.IntPtr,
+      }],
+      IsExpressionBodied = true,
+      Body = "new(ptr)"
+    });
 
     thisType.Members = members;
     thisType.Implements = implements.ToArray();
@@ -570,5 +597,27 @@ public class TypeRegistry {
     }
 
     return csharpType;
+  }
+
+  public void AddSubTypeConversions(string baseTypename, Interface @interface) {
+    var paramName = baseTypename.RemovePrefix("Ar").ToCamelCase();
+    var baseType = (Struct) Get(baseTypename)!;
+    foreach (var subType in ARCoreObjects
+               .OfType<Struct>()
+               .Where(s => s.Implements.Contains(@interface))) {
+      baseType.Members.Add(new ConversionOperator {
+        Modifiers = Modifier.Public | Modifier.Static,
+        IsExplicit = true,
+        Type = subType,
+        Parameters = [
+          new Parameter {
+            Name = paramName,
+            Type = baseType,
+          }
+        ],
+        IsExpressionBodied = true,
+        Body = $"{subType}.FromIntPtr({paramName}._self)",
+      });
+    }
   }
 }
