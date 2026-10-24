@@ -95,7 +95,9 @@ namespace ArCore {
           s_frame = _arManager.Frame;
 
           var (session, list) = (_arManager.Session, _arManager.TrackableList);
+          Profiler.BeginSample("SetDisplayGeometry");
           session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
+          Profiler.EndSample();
 
           if (_renderFeature) {
             Profiler.BeginSample("Render Params");
@@ -122,6 +124,8 @@ namespace ArCore {
 
           // Update camera properties
           if (_camera) {
+            Profiler.BeginSample("Camera Params");
+
             using var arCamera = s_frame.AcquireCamera(session);
 
             arCamera.GetDisplayOrientedPose(session, arPose);
@@ -130,9 +134,12 @@ namespace ArCore {
 
             var matrix = arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
             _camera.projectionMatrix = GL.GetGPUProjectionMatrix(matrix, renderIntoTexture: false);
+
+            Profiler.EndSample();
           }
 
           // See if we detected any planes
+          Profiler.BeginSample("Update Planes");
           s_frame.GetUpdatedTrackables<ArPlane>(session, list);
           foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
             // The enumerator acquires a strong reference to each plane
@@ -148,12 +155,15 @@ namespace ArCore {
               }
             }
           }
+          Profiler.EndSample();
 
           // Do a raycast
           var hitSomething = false;
           if (Touchscreen.current != null) {
             var touch = Touchscreen.current.primaryTouch;
             if (touch is {isInProgress: true}) {
+              Profiler.BeginSample("Raycast");
+
               using var rayHitList = new ArHitResultList(session);
               s_frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
 
@@ -166,6 +176,8 @@ namespace ArCore {
                   _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
                 }
               }
+
+              Profiler.EndSample();
             }
           }
 
