@@ -132,7 +132,8 @@ namespace Mekin.ArCore {
         context.cmd.SetGlobalMatrix(s_DisplayTransform, data.DisplayTransform);
         context.cmd.SetGlobalFloat(s_Value, data.Value);
         // context.cmd.IssuePluginEventAndData(Marshal.GetFunctionPointerForDelegate(_renderingCallback), 1, (nint)data.TextureName);
-        context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3);
+        // context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3);
+        Blitter.BlitTexture(context.cmd, new(1, 1), data.PassthroughMaterial, pass: 0);
       }
 
       // RecordRenderGraph is where the RenderGraph handle can be accessed, through which render passes can be added to the graph.
