@@ -16,7 +16,7 @@ namespace Mekin.ArCore {
           session,
           ArCoordinates2dType.OpenglNormalizedDeviceCoordinates,
           new(ndcBasis, 3),
-          ArCoordinates2dType.extureNormalized,
+          ArCoordinates2dType.TextureNormalized,
           new(affine, 3));
 
         var uv = affine[0];

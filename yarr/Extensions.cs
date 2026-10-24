@@ -11,11 +11,5 @@ public static class Extensions {
       var index = str.IndexOf(c);
       return index == -1 ? str : str[..index];
     }
-
-    public string ToPascalCase() {
-      if (string.IsNullOrEmpty(str)) return str;
-      if (str.Length == 1) return str.ToUpper();
-      return char.ToUpper(str[0]) + str[1..];
-    }
   }
 }

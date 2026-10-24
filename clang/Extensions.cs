@@ -27,6 +27,44 @@ public static class Extensions {
 
       return str[index ..];
     }
+
+    public IEnumerable<string> SplitOnCase() {
+      var sb = new StringBuilder();
+      var previousWasSplit = false;
+      foreach (var c in str) {
+        var isSplitChar = (c is >= 'A' and <= 'Z') || (c is >= '0' and <= '9');
+        if (isSplitChar && previousWasSplit) {
+          yield return sb.ToString();
+          sb.Clear();
+          sb.Append(c);
+        } else {
+          sb.Append(c.ToString().ToUpper()[0]);
+        }
+
+        previousWasSplit = !isSplitChar;
+      }
+
+      if (sb.Length > 0) {
+        yield return sb.ToString();
+      }
+    }
+  }
+
+  extension(IEnumerable<string> source) {
+    public int CountMatches(IEnumerable<string> other) {
+      var matchCount = 0;
+      using var a = source.GetEnumerator();
+      using var b = other.GetEnumerator();
+      while (a.MoveNext() && b.MoveNext()) {
+        if (a.Current == b.Current) {
+          matchCount++;
+        } else {
+          break;
+        }
+      }
+
+      return matchCount;
+    }
   }
 
   extension(Attr attr) {

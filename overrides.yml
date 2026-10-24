@@ -76,6 +76,4 @@ Objects:
     ownership: [reference type, long-lived]
 Enums:
   ArCameraConfigTargetFps:
-    removePrefix: AR_CAMERA_CONFIG_TARGET_
-  ArStatus:
-    removePrefix: AR_
+    removePrefix: AR_CAMERA_CONFIG_TARGET

@@ -18,6 +18,12 @@ public static class Extensions {
     public string ToCamelCase() => str.Length > 0
       ? str[0].ToString().ToLower() + str[1..]
       : str;
+
+    public string ToPascalCase() {
+      if (string.IsNullOrEmpty(str)) return str;
+      if (str.Length == 1) return str.ToUpper();
+      return char.ToUpper(str[0]) + str[1..].ToLower();
+    }
   }
 
   extension(IEnumerable<object?> objs) {

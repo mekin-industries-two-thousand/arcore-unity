@@ -23,6 +23,9 @@ public class TypeRegistry {
 
   string ConvertCEnumConstantNameToCSharpName(string enumName, string cName, Overrides.EnumOverride? @override) {
     if (@override != null) {
+      var snakeParts = cName.Split('_');
+      var camelParts = enumName.SplitOnCase();
+
       return Utils.Extensions.JoinNotNullOrEmpty([
         @override.AddPrefix,
         cName.RemovePrefix(@override.RemovePrefix).SnakeCaseToPascalCase()
@@ -45,12 +48,27 @@ public class TypeRegistry {
     // The AST doesn't express a relationship between _type and the enum, so we must rely on the lexical
     // relationship (i.e., the enum declaration immediately follows the typedef).
     var enumName = typedefDecl.Name;
+    var enumParts = enumName.SplitOnCase().ToArray();
+    var overallMatchCount = enumParts.Length;
+
+    if (@override != null) {
+      if (@override.RemovePrefix != null) {
+        overallMatchCount = @override.RemovePrefix.Split('_').CountMatches(enumParts);
+      }
+    } else {
+      overallMatchCount = enumDecl.Enumerators
+        .Select(c => c.Name)
+        .Select(constantName => constantName.Split('_').CountMatches(enumParts))
+        .Prepend(overallMatchCount)
+        .Min();
+    }
+
     var @enum = new CSharp.Enum {
       Name = enumName,
       Modifiers = Modifier.Public,
       UnderlyingStorage = (Primitive)ResolveCSharpType(typedefDecl.UnderlyingType.CanonicalType),
       Constants = enumDecl.Enumerators.Select(constant => new EnumConstant {
-        Name = ConvertCEnumConstantNameToCSharpName(enumName, constant.Name, @override),
+        Name = string.Join("", constant.Name.Split('_').Skip(overallMatchCount).Select(Utils.Extensions.ToPascalCase)),
         Value = constant.InitVal.ToString(),
         Attributes = constant.IsDeprecated
           ? [new Obsolete {Message = constant.GetDeprecationMessage()}]

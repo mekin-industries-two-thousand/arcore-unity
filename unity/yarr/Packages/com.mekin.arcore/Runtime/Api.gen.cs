@@ -281,8 +281,8 @@ namespace Mekin.ArCore {
   }
 
   public enum ArCoordinates2dType : int {
-    extureTexels = 0,
-    extureNormalized = 1,
+    TextureTexels = 0,
+    TextureNormalized = 1,
     ImagePixels = 2,
     ImageNormalized = 3,
     OpenglNormalizedDeviceCoordinates = 6,
