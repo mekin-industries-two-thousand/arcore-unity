@@ -6,6 +6,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Rendering.RenderGraphModule;
 using AOT;
 using Mekin.ArCore.Interop;
+using UnityEngine.Rendering.RenderGraphModule.Util;
 
 namespace Mekin.ArCore {
   public class ARCoreRenderFeature : ScriptableRendererFeature {
@@ -33,6 +34,7 @@ namespace Mekin.ArCore {
       }
 
       if (_scriptablePass != null) {
+        _scriptablePass.CameraTexture = _cameraTexture;
         _scriptablePass.TextureName = textureName;
         _scriptablePass.DisplayTransform = displayTransform;
       }
@@ -71,8 +73,9 @@ namespace Mekin.ArCore {
 
     class RenderPass : ScriptableRenderPass {
       Material _passthroughMaterial;
+      float _startTime;
 
-      //public Texture2D CameraTexture;
+      public Texture2D CameraTexture;
       public uint TextureName;
 
       public Matrix4x4 DisplayTransform;
@@ -88,6 +91,7 @@ namespace Mekin.ArCore {
       // It is passed as a parameter to the delegate function that executes the RenderGraph pass.
       class PassData {
         public Material PassthroughMaterial;
+        public Texture2D CameraTexture;
         public Matrix4x4 DisplayTransform;
         public uint TextureName;
         public float Value;
@@ -124,9 +128,10 @@ namespace Mekin.ArCore {
       // This static method is passed as the RenderFunc delegate to the RenderGraph render pass.
       // It is used to execute draw commands.
       static void ExecutePass(PassData data, RasterGraphContext context) {
+        // data.PassthroughMaterial.SetTexture("_ARCameraTex", data.CameraTexture);
         context.cmd.SetGlobalMatrix(s_DisplayTransform, data.DisplayTransform);
         context.cmd.SetGlobalFloat(s_Value, data.Value);
-        context.cmd.IssuePluginEventAndData(Marshal.GetFunctionPointerForDelegate(_renderingCallback), 1, (nint)data.TextureName);
+        // context.cmd.IssuePluginEventAndData(Marshal.GetFunctionPointerForDelegate(_renderingCallback), 1, (nint)data.TextureName);
         context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3);
       }
 
@@ -136,6 +141,7 @@ namespace Mekin.ArCore {
         const string passName = "AR Passthrough Blit";
 
         if (TextureName == 0) return;
+        _startTime = Time.time;
 
         var resourceData = frameData.Get<UniversalResourceData>();
 
@@ -144,9 +150,11 @@ namespace Mekin.ArCore {
           passData.PassthroughMaterial = _passthroughMaterial;
           passData.DisplayTransform = DisplayTransform;
           passData.TextureName = TextureName;
-          passData.Value = Mathf.Pow(Mathf.Sin(Time.time), 2);
+          passData.Value = Mathf.Min(1, Time.time - _startTime);
+          passData.CameraTexture = CameraTexture;
 
           builder.SetRenderAttachment(resourceData.cameraColor, index: 0, AccessFlags.Write);
+          builder.AllowPassCulling(false);
           builder.SetRenderFunc((PassData data, RasterGraphContext context) => ExecutePass(data, context));
         }
       }
