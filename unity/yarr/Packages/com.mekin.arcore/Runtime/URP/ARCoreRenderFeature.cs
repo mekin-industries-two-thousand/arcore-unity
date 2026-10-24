@@ -4,12 +4,14 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Rendering.RenderGraphModule;
+using AOT;
+using Mekin.ArCore.Interop;
 
 namespace Mekin.ArCore {
   public class ARCoreRenderFeature : ScriptableRendererFeature {
-    static readonly int s_displayTransformMatrix = Shader.PropertyToID("_DisplayTransform");
-    static readonly int s_blitTexture = Shader.PropertyToID("_BlitTexture");
-    static readonly int s_arCameraTex = Shader.PropertyToID("_ARCameraTex");
+    static readonly int s_DisplayTransform = Shader.PropertyToID("_DisplayTransform");
+    static readonly int s_BlitTexture = Shader.PropertyToID("_BlitTexture");
+    static readonly int s_ARCameraTex = Shader.PropertyToID("_ARCameraTex");
     static readonly int s_Value = Shader.PropertyToID("_Value");
 
     [SerializeField] Settings _settings;
@@ -23,7 +25,10 @@ namespace Mekin.ArCore {
             _scriptablePass.CameraTexture.width != width ||
             _scriptablePass.CameraTexture.height != height) {
           _scriptablePass.CameraTexture =
-            Texture2D.CreateExternalTexture(width, height, TextureFormat.RGB24, mipChain: false, linear: false, (nint)textureName);
+            Texture2D.CreateExternalTexture(width, height, TextureFormat.RGBA32, mipChain: false, linear: false, (nint)textureName);
+          _scriptablePass.CameraTexture.wrapMode = TextureWrapMode.Clamp;
+          _scriptablePass.CameraTexture.filterMode = FilterMode.Bilinear;
+          _scriptablePass.CameraTexture.hideFlags = HideFlags.HideAndDontSave;
         } else {
           _scriptablePass.CameraTexture.UpdateExternalTexture((nint)textureName);
         }
@@ -83,7 +88,8 @@ namespace Mekin.ArCore {
       // It is passed as a parameter to the delegate function that executes the RenderGraph pass.
       class PassData {
         public Material PassthroughMaterial;
-        public TextureHandle TextureHandle;
+        public TextureHandle RegTextureHandle;
+        public TextureHandle ExtTextureHandle;
         public Matrix4x4 DisplayTransform;
         public uint TextureName;
         public float Value;
@@ -95,23 +101,42 @@ namespace Mekin.ArCore {
       [DllImport("GLESv3", EntryPoint = "glBindTexture")]
       public static extern void glBindTexture(int target, uint texture);
 
+      [DllImport("GLESv2", EntryPoint = "glGetError")]
+      public static extern uint glGetError();
+
+      delegate void UnityRenderingEventWithDataCallback(int eventId, nint data);
+
+      static UnityRenderingEventWithDataCallback _renderingCallback = BindGlTexture;
+
+      [MonoPInvokeCallback(typeof(UnityRenderingEventWithDataCallback))]
+      static void BindGlTexture(int slot, nint texture) {
+        const int GL_TEXTURE0 = 0x84C0;
+        const int GL_TEXTURE_2D = 0x0DE1;
+        const int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
+
+        OpenGL.LogErrors("existing");
+
+        glActiveTexture(GL_TEXTURE0 + slot);
+        OpenGL.LogErrors("glActiveTexture");
+
+        glBindTexture(GL_TEXTURE_2D, 0);
+        OpenGL.LogErrors("glBindTexture_0");
+
+        glBindTexture(GL_TEXTURE_EXTERNAL_OES, (uint)texture);
+        OpenGL.LogErrors("glBindTexture_oes");
+      }
+
       // This static method is passed as the RenderFunc delegate to the RenderGraph render pass.
       // It is used to execute draw commands.
       static void ExecutePass(PassData data, RasterGraphContext context) {
-        const int GL_TEXTURE0 = 0x84C0;
-        const int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
-
-        glActiveTexture(GL_TEXTURE0 + 1);
-        glBindTexture(GL_TEXTURE_EXTERNAL_OES, data.TextureName);
-
-        data.PassthroughMaterial.SetMatrix(s_displayTransformMatrix, data.DisplayTransform);
-        data.PassthroughMaterial.SetFloat(s_Value, data.Value);
-        data.PassthroughMaterial.SetTexture("_BlitTexture", data.TextureHandle);
-        data.PassthroughMaterial.SetTexture(s_arCameraTex, data.TextureHandle);
-        context.cmd.SetGlobalTexture("_BlitTexture", data.TextureHandle);
-        context.cmd.SetGlobalTexture(s_arCameraTex, data.TextureHandle);
-        Blitter.BlitTexture(context.cmd, data.TextureHandle, new Vector4(1, 1), data.PassthroughMaterial, pass: 0);
+        context.cmd.SetGlobalMatrix(s_DisplayTransform, data.DisplayTransform);
+        context.cmd.SetGlobalFloat(s_Value, data.Value);
+        context.cmd.IssuePluginEventAndData(Marshal.GetFunctionPointerForDelegate(_renderingCallback), 1, (nint)data.TextureName);
+        context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3);
       }
+
+      RTHandle _texture0;
+      RTHandle _texture1;
 
       // RecordRenderGraph is where the RenderGraph handle can be accessed, through which render passes can be added to the graph.
       // FrameData is a context container through which URP resources can be accessed and managed.
@@ -122,17 +147,27 @@ namespace Mekin.ArCore {
 
         var resourceData = frameData.Get<UniversalResourceData>();
 
+        if (_texture0 == null) {
+          _texture0 = RTHandles.Alloc(_testTexture);
+        }
+
+        if (_texture1 == null) {
+          _texture1 = RTHandles.Alloc(CameraTexture);
+        }
+
         // This adds a raster render pass to the graph, specifying the name and the data type that will be passed to the ExecutePass function.
         using (var builder = renderGraph.AddRasterRenderPass<PassData>(passName, out var passData)) {
           passData.PassthroughMaterial = _passthroughMaterial;
           passData.DisplayTransform = DisplayTransform;
-          passData.TextureHandle = renderGraph.ImportTexture(RTHandles.Alloc(CameraTexture));
+          passData.RegTextureHandle = renderGraph.ImportTexture(_texture0);
+          //passData.ExtTextureHandle = renderGraph.ImportTexture(_texture1);
           passData.TextureName = (uint)CameraTexture.GetNativeTexturePtr();
-          Debug.Log($"textureName = {passData.TextureName}");
+          //Debug.Log($"textureName = {passData.TextureName}");
           //passData.TextureName = (uint)_testTexture.GetNativeTexturePtr();
           passData.Value = Mathf.Pow(Mathf.Sin(Time.time), 2);
 
-          builder.UseTexture(passData.TextureHandle, AccessFlags.Read);
+          builder.UseTexture(passData.RegTextureHandle, AccessFlags.Read);
+          //builder.UseTexture(passData.ExtTextureHandle, AccessFlags.Read);
           builder.SetRenderAttachment(resourceData.cameraColor, index: 0, AccessFlags.Write);
 
           // Assigns the ExecutePass function to the render pass delegate. This will be called by the render graph when executing the pass.

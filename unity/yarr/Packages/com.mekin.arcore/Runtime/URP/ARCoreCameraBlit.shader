@@ -61,7 +61,8 @@ Shader "Mekin/ARCore Camera Passthrough"
     Properties
     {
         // URP 6 framework expects the source buffer to be linked as _BlitTexture
-        [HideInInspector] _BlitTexture("Source Texture", 2D) = "white" {}
+        [HideInInspector] _BlitTexture("Blit Texture", 2D) = "white" {}
+        [HideInInspector] _ARCameraTex("Camera Texture", 2D) = "white" {}
     }
 
     SubShader
@@ -72,11 +73,8 @@ Shader "Mekin/ARCore Camera Passthrough"
 //        ENDHLSL
 
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
-        LOD 100
         ZWrite Off
         Cull Off
-        Lighting Off
-        ZTest Always
 
         Pass
         {
@@ -86,7 +84,6 @@ Shader "Mekin/ARCore Camera Passthrough"
 
             uniform mat4 _DisplayTransform;
             uniform float _Value;
-            uniform samplerExternalOES _BlitTexture;
 
 //            #pragma vertex Vert
 //            #pragma fragment Frag
@@ -148,6 +145,7 @@ Shader "Mekin/ARCore Camera Passthrough"
             in vec2 vs_TexCoord;
             // Output render target slot
             layout(location = 0) out vec4 fragColor;
+            layout(binding = 0) uniform sampler2D _BlitTexture;
             layout(binding = 1) uniform samplerExternalOES _ARCameraTex;
 
             void main()
@@ -156,8 +154,8 @@ Shader "Mekin/ARCore Camera Passthrough"
                 vec2 correctedUV = (_DisplayTransform * vec4(vs_TexCoord, 0.0, 1.0)).xy;
 
                 // Sample using native hardware GLSL texture operations
-                fragColor = texture(_ARCameraTex, vs_TexCoord);
-                //fragColor = fragColor + vec4(vs_TexCoord, 0.0, _Value);
+                vec4 arcore = texture(_ARCameraTex, correctedUV);
+                fragColor = mix(arcore, vec4(correctedUV, 0.0, 1.0), _Value);
             }
             #endif
 

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Mekin.ArCore.Interop;
 using static Mekin.ArCore.Interop.PInvoke;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace Mekin.ArCore {
@@ -80,6 +81,12 @@ namespace Mekin.ArCore {
         fixed (uint* ptr = textureIds) {
           SetCameraTextureNames(textureIds.Length, ptr);
         }
+      }
+    }
+
+    public void SetCameraTextures(NativeArray<uint> textures) {
+      unsafe {
+        SetCameraTextureNames(textures.Length, (uint*)textures.GetUnsafeReadOnlyPtr());
       }
     }
 

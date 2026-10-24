@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using AOT;
 using Mekin.ArCore;
+using Mekin.ArCore.Interop;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
@@ -26,7 +27,6 @@ namespace ArCore {
       public ArSession Session;
       public ArFrame Frame;
       public ArTrackableList TrackableList;
-      public Texture2D[] Textures;
     }
 
     ArManager _arManager;
@@ -36,12 +36,12 @@ namespace ArCore {
     static object _mutex = new();
 
     delegate void RenderPluginCallback(int eventId);
+    delegate void RenderPluginAndDataCallback(int eventId, nint data);
 
     [MonoPInvokeCallback(typeof(RenderPluginCallback))]
     static void OnRenderEvent(int eventId) {
       Profiler.BeginSample("ARCore Update");
 
-      // Debug.Log($"OnRenderEvent {eventId}");
       Profiler.BeginSample("acquire mutex");
       lock (_mutex) {
         Profiler.EndSample();
@@ -208,26 +208,18 @@ namespace ArCore {
 
             Debug.Log($"graphicsDeviceType={SystemInfo.graphicsDeviceType}");
 
-            Texture2D[] textures = null;
             switch (SystemInfo.graphicsDeviceType) {
               case GraphicsDeviceType.OpenGLES3: {
-                // Bind to OpenGL textures
+                // Use OpenGL
                 config.SetTextureUpdateMode(session, ArTextureUpdateMode.BindToTextureExternalOes);
 
                 // Create textures for ARCore to use. Multithreaded requires at least 2.
-                var textureCount = SystemInfo.graphicsMultiThreaded ? 2 : 1;
-                textures = new Texture2D[textureCount];
-                for (var i = 0; i < textureCount; i++) {
-                  textures[i] = new Texture2D(1, 1);
-                  textures[i].Apply(false, false); // Forces unity to create the OpenGL texture
-                  textures[i].hideFlags = HideFlags.DontSave;
-                }
+                Debug.Log("Waiting for textures to be created on the render thread");
+                var textures = await OpenGL.GenTexturesAsync(SystemInfo.graphicsMultiThreaded ? 2 : 1);
+                Debug.Log($"{textures.Length} textures created: [{string.Join(", ", textures)}]");
 
-                // Wait a frame for Unity to create the textures
-                await Awaitable.NextFrameAsync();
-
-                session.SetCameraTextures(textures);
-              } break;
+                session.SetCameraTextureNames(textures);
+            } break;
               case GraphicsDeviceType.Vulkan: {
                 config.SetTextureUpdateMode(session, ArTextureUpdateMode.ExposeHardwareBuffer);
               } break;
@@ -247,7 +239,6 @@ namespace ArCore {
                 _arManager = new() {
                   Session = session,
                   TrackableList = new ArTrackableList(session),
-                  Textures = textures, // keep a reference to them
                   Frame = new ArFrame(session)
                 };
               }
