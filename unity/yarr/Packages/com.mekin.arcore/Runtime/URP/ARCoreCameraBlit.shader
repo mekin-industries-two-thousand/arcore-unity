@@ -157,7 +157,7 @@ Shader "Mekin/ARCore Camera Passthrough"
                 vec4 arcore = texture(_ARCameraTex, correctedUV);
                 vec4 uvcolor = vec4(correctedUV, 0.0, 1.0);
                 fragColor = mix(vec4(0.0, 0.0, 0.0, 1.0), arcore, _Value);
-                fragColor = arcore;
+                //fragColor = arcore;
             }
             #endif
 

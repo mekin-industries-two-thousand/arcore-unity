@@ -73,7 +73,7 @@ namespace Mekin.ArCore {
 
     class RenderPass : ScriptableRenderPass {
       Material _passthroughMaterial;
-      float _startTime;
+      float? _startTime;
 
       public Texture2D CameraTexture;
       public uint TextureName;
@@ -131,6 +131,7 @@ namespace Mekin.ArCore {
         // data.PassthroughMaterial.SetTexture("_ARCameraTex", data.CameraTexture);
         context.cmd.SetGlobalMatrix(s_DisplayTransform, data.DisplayTransform);
         context.cmd.SetGlobalFloat(s_Value, data.Value);
+
         // context.cmd.IssuePluginEventAndData(Marshal.GetFunctionPointerForDelegate(_renderingCallback), 1, (nint)data.TextureName);
         // context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3);
         Blitter.BlitTexture(context.cmd, new(1, 1), data.PassthroughMaterial, pass: 0);
@@ -142,7 +143,9 @@ namespace Mekin.ArCore {
         const string passName = "AR Passthrough Blit";
 
         if (TextureName == 0) return;
-        _startTime = Time.time;
+        if (_startTime == null) {
+          _startTime = Time.time;
+        }
 
         var resourceData = frameData.Get<UniversalResourceData>();
 
@@ -151,7 +154,7 @@ namespace Mekin.ArCore {
           passData.PassthroughMaterial = _passthroughMaterial;
           passData.DisplayTransform = DisplayTransform;
           passData.TextureName = TextureName;
-          passData.Value = Mathf.Min(1, Time.time - _startTime);
+          passData.Value = Mathf.Min(2f, Time.time - _startTime.Value) / 2f;
           passData.CameraTexture = CameraTexture;
 
           builder.SetRenderAttachment(resourceData.cameraColor, index: 0, AccessFlags.Write);
