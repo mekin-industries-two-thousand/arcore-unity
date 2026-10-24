@@ -156,6 +156,7 @@ Shader "Mekin/ARCore Camera Passthrough"
                 // Sample using native hardware GLSL texture operations
                 vec4 arcore = texture(_ARCameraTex, correctedUV);
                 vec4 uvcolor = vec4(correctedUV, 0.0, 1.0);
+                //arcore.rgb = pow(arcore.rgb, vec3(2.2));
                 fragColor = mix(vec4(0.0, 0.0, 0.0, 1.0), arcore, _Value);
                 //fragColor = arcore;
             }
