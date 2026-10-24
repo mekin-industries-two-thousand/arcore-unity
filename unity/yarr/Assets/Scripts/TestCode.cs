@@ -133,7 +133,8 @@ namespace ArCore {
             _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
 
             var matrix = arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
-            _camera.projectionMatrix = GL.GetGPUProjectionMatrix(matrix, renderIntoTexture: false);
+            // todo(tim): fix projection matrix
+            // _camera.projectionMatrix = GL.GetGPUProjectionMatrix(matrix, renderIntoTexture: false);
 
             Profiler.EndSample();
           }
