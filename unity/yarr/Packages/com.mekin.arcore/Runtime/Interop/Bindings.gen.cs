@@ -90,7 +90,7 @@ namespace Mekin.ArCore.Interop {
     public static extern void ArSession_setCameraTextureName(ArSession session, uint textureId);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArSession_setDisplayGeometry(ArSession session, int rotation, int width, int height);
+    public static extern void ArSession_setDisplayGeometry(ArSession session, ASurfaceRotation rotation, int width, int height);
 
     [DllImport("arcore_sdk_c")]
     public static extern ArStatus ArSession_update(ArSession session, ArFrame outFrame);
@@ -308,7 +308,7 @@ namespace Mekin.ArCore.Interop {
     public static extern void ArCameraConfig_getFpsRange(ArSession session, ArCameraConfig cameraConfig, out int outMinFps, out int outMaxFps);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArCameraConfig_getDepthSensorUsage(ArSession session, ArCameraConfig cameraConfig, out uint outDepthSensorUsage);
+    public static extern void ArCameraConfig_getDepthSensorUsage(ArSession session, ArCameraConfig cameraConfig, out ArCameraConfigDepthSensorUsage outDepthSensorUsage);
 
     [DllImport("arcore_sdk_c")]
     public static unsafe extern void ArCameraConfig_getCameraId(ArSession session, ArCameraConfig cameraConfig, out sbyte* outCameraId);
@@ -326,22 +326,22 @@ namespace Mekin.ArCore.Interop {
     public static extern void ArCameraConfigFilter_destroy(ArCameraConfigFilter filter);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArCameraConfigFilter_setTargetFps(ArSession session, ArCameraConfigFilter filter, uint fpsFilters);
+    public static extern void ArCameraConfigFilter_setTargetFps(ArSession session, ArCameraConfigFilter filter, ArCameraConfigTargetFps fpsFilters);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArCameraConfigFilter_getTargetFps(ArSession session, ArCameraConfigFilter filter, out uint outFpsFilters);
+    public static extern void ArCameraConfigFilter_getTargetFps(ArSession session, ArCameraConfigFilter filter, out ArCameraConfigTargetFps outFpsFilters);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArCameraConfigFilter_setDepthSensorUsage(ArSession session, ArCameraConfigFilter filter, uint depthSensorUsageFilters);
+    public static extern void ArCameraConfigFilter_setDepthSensorUsage(ArSession session, ArCameraConfigFilter filter, ArCameraConfigDepthSensorUsage depthSensorUsageFilters);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArCameraConfigFilter_getDepthSensorUsage(ArSession session, ArCameraConfigFilter filter, out uint outDepthSensorUsage);
+    public static extern void ArCameraConfigFilter_getDepthSensorUsage(ArSession session, ArCameraConfigFilter filter, out ArCameraConfigDepthSensorUsage outDepthSensorUsage);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArCameraConfigFilter_setStereoCameraUsage(ArSession session, ArCameraConfigFilter filter, uint stereoCameraUsageFilters);
+    public static extern void ArCameraConfigFilter_setStereoCameraUsage(ArSession session, ArCameraConfigFilter filter, ArCameraConfigStereoCameraUsage stereoCameraUsageFilters);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArCameraConfigFilter_getStereoCameraUsage(ArSession session, ArCameraConfigFilter filter, out uint outStereoCameraUsage);
+    public static extern void ArCameraConfigFilter_getStereoCameraUsage(ArSession session, ArCameraConfigFilter filter, out ArCameraConfigStereoCameraUsage outStereoCameraUsage);
 
     [DllImport("arcore_sdk_c")]
     public static extern void ArCameraConfigFilter_setFacingDirection(ArSession session, ArCameraConfigFilter filter, ArCameraConfigFacingDirection facingDirectionFilter);

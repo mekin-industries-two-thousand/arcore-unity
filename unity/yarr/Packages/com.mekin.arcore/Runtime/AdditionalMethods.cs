@@ -43,9 +43,6 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArSession {
-    public void SetDisplayGeometry(ASurfaceRotation rotation, int width, int height) =>
-      SetDisplayGeometry((int) rotation, width, height);
-
     public void SetDisplayGeometry(ScreenOrientation screenOrientation, int width, int height) =>
       SetDisplayGeometry(screenOrientation.ToASurfaceRotation(), width, height);
 

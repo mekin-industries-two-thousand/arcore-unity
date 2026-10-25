@@ -1,10 +1,8 @@
-﻿using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
-using ClangSharp;
+﻿using ClangSharp;
 using ClangSharp.Interop;
 using Yarr.Clang;
 using Yarr.CSharp;
+using Enum = Yarr.CSharp.Enum;
 using File = System.IO.File;
 
 namespace Yarr;
@@ -120,6 +118,20 @@ static class Program {
                 } else {
                   type = pointer.Pointee;
                 }
+              }
+            }
+
+            if (functionOverride?.GetArgumentOverride(p.Name) == Overrides.ParamKind.Custom) {
+              var typeOverride = TypeRegistry.Instance.Get(functionOverride.ParameterTypenames[p.Name]);
+              if (typeOverride is Enum @enum) {
+                if (type is Primitive originalParamType) {
+                  if (@enum.UnderlyingStorage != originalParamType) {
+                    throw new InvalidOperationException(
+                      $"Passing an enum with incompatible underlying storage. {originalParamType} replaced with {@enum}");
+                  }
+                }
+
+                type = typeOverride;
               }
             }
 

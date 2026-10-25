@@ -1,40 +1,38 @@
-﻿using System.Diagnostics;
-using ClangSharp;
+﻿using ClangSharp;
 using ClangSharp.Interop;
-using Microsoft.CodeAnalysis;
 using Yarr.CSharp;
 using Yarr.Utils;
 using Attribute = Yarr.CSharp.Attribute;
 using Delegate = Yarr.CSharp.Delegate;
+using Enum = Yarr.CSharp.Enum;
 
 namespace Yarr.Clang;
 
 public class TypeRegistry {
   public static TypeRegistry Instance { get; } = new();
 
+  public TypeRegistry() {
+    AddCustomType(new Enum {
+      Name = "ASurfaceRotation",
+      UnderlyingStorage = Primitive.Int32,
+    });
+  }
+
   Dictionary<ClangSharp.Type, CSharp.Type> _cache = new();
   Dictionary<ClangSharp.Type, CSharp.Type> _arcoreObjects = new();
-  List<CSharp.Enum> _arcoreEnums = new();
+  List<Enum> _arcoreEnums = new();
   List<Delegate> _arcoreDelegates = new();
   List<Class> _arcoreStatics = new();
   Dictionary<string, CSharp.Type> _typesByName = new();
 
   public CSharp.Type? Get(string typename) => _typesByName.GetValueOrDefault(typename);
 
-  string ConvertCEnumConstantNameToCSharpName(string enumName, string cName, Overrides.EnumOverride? @override) {
-    if (@override != null) {
-      var snakeParts = cName.Split('_');
-      var camelParts = enumName.SplitOnCase();
-
-      return Utils.Extensions.JoinNotNullOrEmpty([
-        @override.AddPrefix,
-        cName.RemovePrefix(@override.RemovePrefix).SnakeCaseToPascalCase()
-      ], "");
-    }
-
-    return cName
-      .SnakeCaseToPascalCase()
-      .RemovePrefix(enumName);
+  /// <summary>
+  /// Useful for adding types that are defined outside the ARCore header
+  /// </summary>
+  /// <param name="type"></param>
+  public void AddCustomType(NamedType type) {
+    _typesByName.Add(type.Name, type);
   }
 
   public void RegisterARCoreEnum(TypedefDecl typedefDecl, EnumDecl enumDecl, Overrides.EnumOverride? @override) {
@@ -51,10 +49,8 @@ public class TypeRegistry {
     var enumParts = enumName.SplitOnCase().ToArray();
     var overallMatchCount = enumParts.Length;
 
-    if (@override != null) {
-      if (@override.RemovePrefix != null) {
-        overallMatchCount = @override.RemovePrefix.Split('_').CountMatches(enumParts);
-      }
+    if (@override?.RemovePrefix != null) {
+      overallMatchCount = @override.RemovePrefix.Split('_').CountMatches(enumParts);
     } else {
       overallMatchCount = enumDecl.Enumerators
         .Select(c => c.Name)
@@ -75,6 +71,14 @@ public class TypeRegistry {
           : []
       }).ToArray(),
     };
+
+    if (@override?.IsFlags != null) {
+      @enum.Attributes = [.. @enum.Attributes, Attribute.Flags,];
+    }
+
+    if (@override?.UnderlyingType != null) {
+      @enum.UnderlyingStorage = Primitive.GetByCName(@override.UnderlyingType);
+    }
 
     _typesByName.Add(enumName, @enum);
     _cache.Add(typedefDecl.TypeForDecl, @enum);

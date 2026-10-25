@@ -1,7 +1,4 @@
-﻿using System.Diagnostics;
-using ClangSharp;
-using YamlDotNet.Core.Tokens;
-using Yarr.CSharp;
+﻿using Yarr.CSharp;
 using Yarr.Utils;
 
 namespace Yarr.Clang;
@@ -131,21 +128,21 @@ public static class ARCore {
     }
 
     if (pinvoke.Type == Primitive.Void) {
-      var count = 0;
+      var convertToReturnCount = 0;
       foreach (var param in pinvoke.Parameters) {
         if ((param.Modifiers & Modifier.Out) != 0) {
-          var mayConvertToThis = @override?.Parameters
+          var mayConvertToReturn = @override?.Parameters
                                      .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == param.Name).Value !=
                                    Overrides.ParamKind.NotSelf;
 
-          if (mayConvertToThis) {
+          if (mayConvertToReturn) {
             returnedOutParameter = param;
-            count++;
+            convertToReturnCount++;
           }
         }
       }
 
-      if (count > 1) {
+      if (convertToReturnCount > 1) {
         returnedOutParameter = null;
       }
 
@@ -196,10 +193,6 @@ public static class ARCore {
           }
           method.Type = Primitive.Bool;
           returnExpression = $"{returnedOutParameter.Name} != 0";
-        } else if (paramOverride?.Value == Overrides.ParamKind.Custom) {
-          var type = TypeRegistry.Instance.Get(@override!.ParameterTypenames[paramOverride?.Key])!;
-          method.Type = type;
-          returnExpression = $"({type}){returnedOutParameter.Name}";
         }
 
         method.Body = $"""

@@ -7,8 +7,6 @@ Functions:
     out_matrix_col_major_4x4: array
   ArSession_setCameraTextureNames:
     texture_ids: array
-  ArCameraConfig_getDepthSensorUsage:
-    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage
   ArFrame_hitTestRay:
     ray_origin_3: array
     ray_direction_3: array
@@ -71,9 +69,31 @@ Functions:
     out_was_cancelled: bool
   ArSession_setDisplayGeometry:
     rotation: ASurfaceRotation
+  ArCameraConfigFilter_setTargetFps:
+    fps_filters: ArCameraConfigTargetFps
+  ArCameraConfigFilter_getTargetFps:
+    out_fps_filters: ArCameraConfigTargetFps
+  ArCameraConfigFilter_setDepthSensorUsage:
+    depth_sensor_usage_filters: ArCameraConfigDepthSensorUsage
+  ArCameraConfigFilter_getDepthSensorUsage:
+    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage
+  ArCameraConfigFilter_setStereoCameraUsage:
+    stereo_camera_usage_filters: ArCameraConfigStereoCameraUsage
+  ArCameraConfigFilter_getStereoCameraUsage:
+    out_stereo_camera_usage: ArCameraConfigStereoCameraUsage
+  ArCameraConfig_getDepthSensorUsage:
+    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]
 Enums:
   ArCameraConfigTargetFps:
     removePrefix: AR_CAMERA_CONFIG_TARGET
+    flags: true
+    underlyingType: uint32_t
+  ArCameraConfigDepthSensorUsage:
+    flags: true
+    underlyingType: uint32_t
+  ArCameraConfigStereoCameraUsage:
+    flags: true
+    underlyingType: uint32_t

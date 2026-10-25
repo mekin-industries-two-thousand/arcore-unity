@@ -27,6 +27,8 @@ public class Overrides {
   public class EnumOverride {
     public string? RemovePrefix;
     public string? AddPrefix;
+    public bool? IsFlags;
+    public string? UnderlyingType;
   }
 
   public class ObjectOverride {
@@ -75,8 +77,10 @@ public class Overrides {
           var @override = new EnumOverride();
           foreach (var kvp in (Dictionary<object, object>) dict) {
             switch (kvp.Key) {
-              case "removePrefix": @override.RemovePrefix = (string) kvp.Value; break;
-              case "addPrefix": @override.AddPrefix = (string) kvp.Value; break;
+              case "removePrefix": @override.RemovePrefix = kvp.Value as string; break;
+              case "addPrefix": @override.AddPrefix = kvp.Value as string; break;
+              case "flags": @override.IsFlags = string.CompareOrdinal((string) kvp.Value, "true") == 0; break;
+              case "underlyingType": @override.UnderlyingType = kvp.Value as string; break;
               default: throw new NotSupportedException(kvp.Key.ToString());
             }
           }

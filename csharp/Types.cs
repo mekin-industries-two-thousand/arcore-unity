@@ -269,6 +269,22 @@ public class Primitive : NamedType {
   public static readonly Primitive UIntPtr = new() {Name = "nuint"};
   public static readonly Primitive Void = new() {Name = "void"};
 
+  public static Primitive GetByCName(string typename) => typename switch {
+    "uint8_t" => UInt8,
+    "unsigned char" => UInt8,
+    "int8_t" => Int8,
+    "char" => Int8,
+    "int16_t" => Int16,
+    "uint16_t" => UInt16,
+    "int" => Int32,
+    "int32_t" => Int32,
+    "uint32_t" => UInt32,
+    "unsigned" => UInt32,
+    "unsigned int" => UInt32,
+    "int64_t" => Int64,
+    "uint64_t" => UInt64,
+  };
+
   public override IEnumerable<string> GetDefinition() => throw new NotImplementedException();
 }
 
@@ -313,16 +329,6 @@ public abstract class CompoundType : NamedType {
     }
 
     yield return string.Join(' ', decl);
-
-    IEnumerable<string> MemberCode(Member member) {
-      foreach (var attribute in member.Attributes.Select(a => a.ToString()).Indent()) {
-        yield return attribute;
-      }
-
-      foreach (var line in member.GetDefinition().Indent()) {
-        yield return line;
-      }
-    }
 
     var first = true;
     foreach (var member in Members) {
@@ -463,11 +469,16 @@ public record EnumConstant {
 }
 
 public class Enum : NamedType {
+  public Attribute[] Attributes = [];
   public EnumConstant[] Constants = [];
-  public Primitive UnderlyingStorage;
+  public Primitive? UnderlyingStorage;
   public override bool IsUnmanaged => true;
 
   public override IEnumerable<string> GetDefinition() {
+    foreach (var attr in Attributes) {
+      yield return attr.ToString();
+    }
+
     var decl = Modifiers.ToKeywords().Concat(["enum", Name]);
     if (UnderlyingStorage != null) {
       decl = decl.Concat([":", UnderlyingStorage.ToString()]);
@@ -485,10 +496,6 @@ public class Enum : NamedType {
 
     yield return "}";
   }
-}
-
-public class Flags : Enum {
-  public override IEnumerable<string> GetDefinition() => base.GetDefinition().Prepend("[Flags]");
 }
 
 public class Delegate : NamedType {
