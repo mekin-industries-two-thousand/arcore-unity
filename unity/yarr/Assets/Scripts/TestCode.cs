@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using AOT;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
@@ -23,40 +24,66 @@ namespace ArCore {
 
     readonly HashSet<ArPlane> _planes = new();
 
-    class ArManager {
-      public ArSession Session;
-      public ArFrame Frame;
-      public ArTrackableList TrackableList;
-    }
+    class ARCoreManager : IDisposable {
+      public readonly ArSession Session;
+      public readonly ArFrame Frame;
+      public readonly CommandBuffer Cmd = new();
+      public readonly object Mutex = new();
+      GCHandle _gcHandle;
 
-    ArManager _arManager;
+      public ARCoreManager(ArSession session) {
+        Session = session;
+        Frame = new ArFrame(session);
+        _gcHandle = GCHandle.Alloc(this);
+      }
 
-    static ArSession s_session;
-    static ArFrame s_frame;
-    static object _mutex = new();
+      public void Dispose() {
+        lock (Mutex) {
+          _gcHandle.Free();
+          Session.Pause();
+          Session.Dispose();
+          Frame.Dispose();
+          Cmd.Dispose();
+        }
+      }
 
-    delegate void RenderPluginCallback(int eventId);
-    delegate void RenderPluginAndDataCallback(int eventId, nint data);
+      public void EnqueueUpdate() {
+        Cmd.Clear();
+        Cmd.IssuePluginEventAndData(
+          Marshal.GetFunctionPointerForDelegate(s_onRenderEvent),
+          Time.frameCount,
+          GCHandle.ToIntPtr(_gcHandle));
+        Graphics.ExecuteCommandBuffer(Cmd);
+      }
 
-    [MonoPInvokeCallback(typeof(RenderPluginCallback))]
-    static void OnRenderEvent(int eventId) {
-      Profiler.BeginSample("ARCore Update");
+      delegate void RenderPluginCallback(int eventId);
+      delegate void RenderPluginAndDataCallback(int eventId, nint data);
 
-      Profiler.BeginSample("acquire mutex");
-      lock (_mutex) {
-        Profiler.EndSample();
-        if (!s_session.IsNull) {
-          var status = s_session.Update(s_frame);
+      // This must be called on the render thread
+      void UpdateARCore() {
+        Profiler.BeginSample("ARCore Update");
+
+        Profiler.BeginSample("acquire mutex");
+        lock (Mutex) {
+          Profiler.EndSample();
+          var status = Session.Update(Frame);
           if (status != ArStatus.Success) {
             Debug.LogError($"ArSession_update => {status}");
           }
         }
+
+        Profiler.EndSample();
       }
 
-      Profiler.EndSample();
+      [MonoPInvokeCallback(typeof(RenderPluginAndDataCallback))]
+      static void OnRenderEvent(int eventId, nint data) {
+        ((ARCoreManager)GCHandle.FromIntPtr(data).Target).UpdateARCore();
+      }
+
+      static RenderPluginAndDataCallback s_onRenderEvent = OnRenderEvent;
     }
 
-    static RenderPluginCallback s_onRenderEvent = OnRenderEvent;
+    ARCoreManager _arCoreManager;
 
     void Start() {
       if (_hitTestObject) {
@@ -75,26 +102,21 @@ namespace ArCore {
     }
 
     void OnDestroy() {
-      if (_arManager != null) {
-        _arManager.Session.Pause();
-        _arManager.TrackableList.Dispose();
-        _arManager.Session.Dispose();
-        _arManager.Frame.Dispose();
+      if (_arCoreManager != null) {
+        _arCoreManager.Dispose();
       }
     }
 
     void Update() {
-      if (_arManager != null) {
+      if (_arCoreManager != null) {
         // Ask to be called back on the render thread
-        GL.IssuePluginEvent(Marshal.GetFunctionPointerForDelegate(s_onRenderEvent), Time.frameCount);
+        _arCoreManager.EnqueueUpdate();
 
-        Profiler.BeginSample("acquire mutex");
-        lock (_mutex) {
+        Profiler.BeginSample("Acquire Mutex");
+        lock (_arCoreManager.Mutex) {
           Profiler.EndSample();
-          s_session = _arManager.Session;
-          s_frame = _arManager.Frame;
 
-          var (session, list) = (_arManager.Session, _arManager.TrackableList);
+          var (session, frame) = (_arCoreManager.Session, _arCoreManager.Frame);
           Profiler.BeginSample("SetDisplayGeometry");
           session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
           Profiler.EndSample();
@@ -102,11 +124,11 @@ namespace ArCore {
           if (_renderFeature) {
             Profiler.BeginSample("Render Params");
 
-            var cameraName = s_frame.GetCameraTextureName(session);
+            var cameraName = frame.GetCameraTextureName(session);
             if (cameraName != 0) {
-              var displayTransform = Util.ComputeDisplayTransform(session, s_frame);
+              var displayTransform = Util.ComputeDisplayTransform(session, frame);
 
-              using var camera = s_frame.AcquireCamera(session);
+              using var camera = frame.AcquireCamera(session);
               using var intrinsics = new ArCameraIntrinsics(session);
               camera.GetTextureIntrinsics(session, intrinsics);
               intrinsics.GetImageDimensions(session, out var width, out var height);
@@ -126,7 +148,7 @@ namespace ArCore {
           if (_camera) {
             Profiler.BeginSample("Camera Params");
 
-            using var arCamera = s_frame.AcquireCamera(session);
+            using var arCamera = frame.AcquireCamera(session);
 
             arCamera.GetDisplayOrientedPose(session, arPose);
             var cameraPose = arPose.GetPose(session);
@@ -141,18 +163,21 @@ namespace ArCore {
 
           // See if we detected any planes
           Profiler.BeginSample("Update Planes");
-          s_frame.GetUpdatedTrackables<ArPlane>(session, list);
-          foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-            // The enumerator acquires a strong reference to each plane
-            using (plane) {
-              plane.GetCenterPose(session, arPose);
-              var pose = arPose.GetPose(session);
-              var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
-              var polygon = plane.GetPolygon(session);
-              var type = plane.GetType(session);
+          using (var list = new ArTrackableList(session)) {
+            frame.GetUpdatedTrackables<ArPlane>(session, list);
+            foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
+              // The enumerator acquires a strong reference to each plane
+              using (plane) {
+                plane.GetCenterPose(session, arPose);
+                var pose = arPose.GetPose(session);
+                var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
+                var polygon = plane.GetPolygon(session);
+                var type = plane.GetType(session);
 
-              if (_planes.Add(plane)) {
-                Debug.Log($"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}, [{string.Join(", ", polygon)}]");
+                if (_planes.Add(plane)) {
+                  Debug.Log(
+                    $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}, [{string.Join(", ", polygon)}]");
+                }
               }
             }
           }
@@ -166,7 +191,7 @@ namespace ArCore {
               Profiler.BeginSample("Raycast");
 
               using var rayHitList = new ArHitResultList(session);
-              s_frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
+              frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
 
               hitSomething = rayHitList.GetSize(session) > 0;
 
@@ -249,11 +274,7 @@ namespace ArCore {
               Debug.Log($"ArSession_resume: {status}");
 
               if (status == ArStatus.Success) {
-                _arManager = new() {
-                  Session = session,
-                  TrackableList = new ArTrackableList(session),
-                  Frame = new ArFrame(session)
-                };
+                _arCoreManager = new(session);
               }
             }
           }
