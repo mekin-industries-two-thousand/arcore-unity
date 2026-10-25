@@ -70,4 +70,4 @@ MonoBehaviour:
   m_Active: 1
   _settings:
     PassthroughMaterial: {fileID: 2100000, guid: 8bb0ae92ab63e614fa26a3b603891527, type: 2}
-    TestTexture: {fileID: 10309, guid: 0000000000000000f000000000000000, type: 0}
+    FadeInSeconds: 1

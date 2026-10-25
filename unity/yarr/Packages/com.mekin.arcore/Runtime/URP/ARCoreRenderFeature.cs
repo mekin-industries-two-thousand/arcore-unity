@@ -6,12 +6,11 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Rendering.RenderGraphModule;
 using AOT;
 using Mekin.ArCore.Interop;
-using UnityEngine.Rendering.RenderGraphModule.Util;
 
 namespace Mekin.ArCore {
   public class ARCoreRenderFeature : ScriptableRendererFeature {
     static readonly int s_DisplayTransform = Shader.PropertyToID("_DisplayTransform");
-    static readonly int s_Value = Shader.PropertyToID("_Value");
+    static readonly int s_CrossFade = Shader.PropertyToID("_CrossFade");
 
     [SerializeField] Settings _settings;
 
@@ -34,7 +33,6 @@ namespace Mekin.ArCore {
       }
 
       if (_scriptablePass != null) {
-        _scriptablePass.CameraTexture = _cameraTexture;
         _scriptablePass.TextureName = textureName;
         _scriptablePass.DisplayTransform = displayTransform;
       }
@@ -68,14 +66,12 @@ namespace Mekin.ArCore {
     [Serializable]
     public class Settings {
       public Material PassthroughMaterial;
-      public Texture2D TestTexture;
+      public float FadeInSeconds;
     }
 
     class RenderPass : ScriptableRenderPass {
-      Material _passthroughMaterial;
       float? _startTime;
 
-      public Texture2D CameraTexture;
       public uint TextureName;
 
       public Matrix4x4 DisplayTransform;
@@ -84,17 +80,15 @@ namespace Mekin.ArCore {
 
       public RenderPass(Settings settings) {
         _settings = settings;
-        _passthroughMaterial = settings.PassthroughMaterial;
       }
 
       // This class stores the data needed by the RenderGraph pass.
       // It is passed as a parameter to the delegate function that executes the RenderGraph pass.
       class PassData {
         public Material PassthroughMaterial;
-        public Texture2D CameraTexture;
         public Matrix4x4 DisplayTransform;
         public uint TextureName;
-        public float Value;
+        public float CrossFade;
       }
 
       [DllImport("GLESv3", EntryPoint = "glActiveTexture")]
@@ -128,19 +122,15 @@ namespace Mekin.ArCore {
       // This static method is passed as the RenderFunc delegate to the RenderGraph render pass.
       // It is used to execute draw commands.
       static void ExecutePass(PassData data, RasterGraphContext context) {
-        // data.PassthroughMaterial.SetTexture("_ARCameraTex", data.CameraTexture);
         context.cmd.SetGlobalMatrix(s_DisplayTransform, data.DisplayTransform);
-        context.cmd.SetGlobalFloat(s_Value, data.Value);
-
-        // context.cmd.IssuePluginEventAndData(Marshal.GetFunctionPointerForDelegate(_renderingCallback), 1, (nint)data.TextureName);
-        // context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3);
+        context.cmd.SetGlobalFloat(s_CrossFade, data.CrossFade);
         Blitter.BlitTexture(context.cmd, new(1, 1), data.PassthroughMaterial, pass: 0);
       }
 
       // RecordRenderGraph is where the RenderGraph handle can be accessed, through which render passes can be added to the graph.
       // FrameData is a context container through which URP resources can be accessed and managed.
       public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData) {
-        const string passName = "AR Passthrough Blit";
+        const string passName = "CameraBlitPass";
 
         if (TextureName == 0) return;
         if (_startTime == null) {
@@ -151,11 +141,16 @@ namespace Mekin.ArCore {
 
         // This adds a raster render pass to the graph, specifying the name and the data type that will be passed to the ExecutePass function.
         using (var builder = renderGraph.AddRasterRenderPass<PassData>(passName, out var passData)) {
-          passData.PassthroughMaterial = _passthroughMaterial;
+          passData.PassthroughMaterial = _settings.PassthroughMaterial;
           passData.DisplayTransform = DisplayTransform;
           passData.TextureName = TextureName;
-          passData.Value = Mathf.Min(2f, Time.time - _startTime.Value) / 2f;
-          passData.CameraTexture = CameraTexture;
+
+          if (_settings.FadeInSeconds > 0) {
+            passData.CrossFade = Mathf.Min(_settings.FadeInSeconds, Time.time - _startTime.Value) /
+                                 _settings.FadeInSeconds;
+          } else {
+            passData.CrossFade = 1;
+          }
 
           builder.SetRenderAttachment(resourceData.cameraColor, index: 0, AccessFlags.Write);
           builder.AllowPassCulling(false);
