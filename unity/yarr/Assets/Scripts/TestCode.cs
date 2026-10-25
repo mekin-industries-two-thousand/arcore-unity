@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using AOT;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
@@ -26,15 +27,18 @@ namespace ArCore {
 
     class ARCoreManager : IDisposable {
       public readonly ArSession Session;
-      public readonly ArFrame Frame;
-      public readonly CommandBuffer Cmd = new();
       public readonly object Mutex = new();
+      public bool UpdatePending => !_frame.IsNull;
+
+      ArFrame _frame;
       GCHandle _gcHandle;
+      AwaitableCompletionSource<ArStatus> _acs = new();
+      readonly CommandBuffer _commandBuffer = new();
 
       public ARCoreManager(ArSession session) {
         Session = session;
-        Frame = new ArFrame(session);
         _gcHandle = GCHandle.Alloc(this);
+        _commandBuffer.name = "ARCore Update";
       }
 
       public void Dispose() {
@@ -42,18 +46,32 @@ namespace ArCore {
           _gcHandle.Free();
           Session.Pause();
           Session.Dispose();
-          Frame.Dispose();
-          Cmd.Dispose();
+          _commandBuffer.Dispose();
         }
       }
 
-      public void EnqueueUpdate() {
-        Cmd.Clear();
-        Cmd.IssuePluginEventAndData(
+      void EnqueueUpdate() {
+        _commandBuffer.Clear();
+        _commandBuffer.IssuePluginEventAndData(
           Marshal.GetFunctionPointerForDelegate(s_onRenderEvent),
           Time.frameCount,
           GCHandle.ToIntPtr(_gcHandle));
-        Graphics.ExecuteCommandBuffer(Cmd);
+        Graphics.ExecuteCommandBuffer(_commandBuffer);
+      }
+
+      public Awaitable<ArStatus> UpdateAsync(ArFrame frame) {
+        if (frame.IsNull) {
+          throw new ArgumentException($"The ArFrame must not be null.", nameof(frame));
+        }
+
+        if (UpdatePending) {
+          throw new InvalidOperationException("There is already an update pending.");
+        }
+
+        _acs.Reset();
+        _frame = frame;
+        EnqueueUpdate();
+        return _acs.Awaitable;
       }
 
       delegate void RenderPluginCallback(int eventId);
@@ -61,18 +79,19 @@ namespace ArCore {
 
       // This must be called on the render thread
       void UpdateARCore() {
-        Profiler.BeginSample("ARCore Update");
-
-        Profiler.BeginSample("acquire mutex");
+        Profiler.BeginSample("Acquire mutex");
         lock (Mutex) {
           Profiler.EndSample();
-          var status = Session.Update(Frame);
-          if (status != ArStatus.Success) {
-            Debug.LogError($"ArSession_update => {status}");
+          try {
+            Profiler.BeginSample("ArSession_update");
+            var status = Session.Update(_frame);
+            Profiler.EndSample();
+
+            _acs.SetResult(status);
+          } finally {
+            _frame = ArFrame.Null;
           }
         }
-
-        Profiler.EndSample();
       }
 
       [MonoPInvokeCallback(typeof(RenderPluginAndDataCallback))]
@@ -107,111 +126,149 @@ namespace ArCore {
       }
     }
 
-    void Update() {
+    ArFrame _frame;
+
+    void OnEndFrameRendering(ScriptableRenderContext context, Camera[] cameras) {
+      StartNextARCoreFrame();
+    }
+
+    async Task StartNextARCoreFrame() {
       if (_arCoreManager != null) {
-        // Ask to be called back on the render thread
-        _arCoreManager.EnqueueUpdate();
+        if (_frame.IsNull) {
+          _frame = new ArFrame(_arCoreManager.Session);
+        }
 
-        Profiler.BeginSample("Acquire Mutex");
         lock (_arCoreManager.Mutex) {
-          Profiler.EndSample();
+          // Make sure we aren't in the middle of a frame update
+        }
 
-          var (session, frame) = (_arCoreManager.Session, _arCoreManager.Frame);
-          Profiler.BeginSample("SetDisplayGeometry");
-          session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
-          Profiler.EndSample();
+        // Call update on the render thread and wait for the result
+        var status = await _arCoreManager.UpdateAsync(_frame);
+        if (status != ArStatus.Success) {
+          Debug.LogError($"ARCore update => {status}");
+        }
+      }
+    }
 
-          if (_renderFeature) {
-            Profiler.BeginSample("Render Params");
+    void Update() {
+      var frameCount = Time.frameCount;
+      if (_arCoreManager != null) {
+        // if (_arCoreManager.UpdatePending) {
+        //   Debug.Log($"{frameCount} Skiping ARCore update because an updating is pending");
+        //   return;
+        // }
 
-            var cameraName = frame.GetCameraTextureName(session);
-            if (cameraName != 0) {
-              var displayTransform = Util.ComputeDisplayTransform(session, frame);
+        var session = _arCoreManager.Session;
+        var frame = _frame;
 
-              using var camera = frame.AcquireCamera(session);
-              using var intrinsics = new ArCameraIntrinsics(session);
-              camera.GetTextureIntrinsics(session, intrinsics);
-              intrinsics.GetImageDimensions(session, out var width, out var height);
-
-              _renderFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
-            } else {
-              Debug.LogWarning($"camera texture is 0 -- skipping camera render");
-            }
-
+        /*if (status != ArStatus.Success) {
+          Debug.LogError($"ARCore update => {status}");
+        } else*/ {
+          Profiler.BeginSample("Acquire Mutex");
+          lock (_arCoreManager.Mutex) {
             Profiler.EndSample();
-          }
 
-          // Get a temporary pose object to be reused a few times below
-          using var arPose = new ArPose(session, Pose.identity);
-
-          // Update camera properties
-          if (_camera) {
-            Profiler.BeginSample("Camera Params");
-
-            using var arCamera = frame.AcquireCamera(session);
-
-            arCamera.GetDisplayOrientedPose(session, arPose);
-            var cameraPose = arPose.GetPose(session);
-            _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
-
-            var matrix = arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
-            // todo(tim): fix projection matrix
-            // _camera.projectionMatrix = GL.GetGPUProjectionMatrix(matrix, renderIntoTexture: false);
-
+            Profiler.BeginSample("SetDisplayGeometry");
+            session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
             Profiler.EndSample();
-          }
 
-          // See if we detected any planes
-          Profiler.BeginSample("Update Planes");
-          using (var list = new ArTrackableList(session)) {
-            frame.GetUpdatedTrackables<ArPlane>(session, list);
-            foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-              // The enumerator acquires a strong reference to each plane
-              using (plane) {
-                plane.GetCenterPose(session, arPose);
-                var pose = arPose.GetPose(session);
-                var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
-                var polygon = plane.GetPolygon(session);
-                var type = plane.GetType(session);
+            if (_renderFeature) {
+              Profiler.BeginSample("Render Params");
 
-                if (_planes.Add(plane)) {
-                  Debug.Log(
-                    $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}, [{string.Join(", ", polygon)}]");
-                }
-              }
-            }
-          }
-          Profiler.EndSample();
+              var cameraName = frame.GetCameraTextureName(session);
+              if (cameraName != 0) {
+                var displayTransform = Util.ComputeDisplayTransform(session, frame);
 
-          // Do a raycast
-          var hitSomething = false;
-          if (Touchscreen.current != null) {
-            var touch = Touchscreen.current.primaryTouch;
-            if (touch is {isInProgress: true}) {
-              Profiler.BeginSample("Raycast");
+                using var camera = frame.AcquireCamera(session);
+                using var intrinsics = new ArCameraIntrinsics(session);
+                camera.GetTextureIntrinsics(session, intrinsics);
+                intrinsics.GetImageDimensions(session, out var width, out var height);
 
-              using var rayHitList = new ArHitResultList(session);
-              frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
-
-              hitSomething = rayHitList.GetSize(session) > 0;
-
-              foreach (var hit in rayHitList.ToEnumerable(session)) {
-                hit.GetHitPose(session, arPose);
-                var hitPose = arPose.GetPose(session);
-                if (_hitTestObject) {
-                  _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
-                }
+                _renderFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
+              } else {
+                Debug.LogWarning($"camera texture is 0 -- skipping camera render");
               }
 
               Profiler.EndSample();
             }
-          }
 
-          if (_hitTestObject) {
-            _hitTestObject.gameObject.SetActive(hitSomething);
+            // Get a temporary pose object to be reused a few times below
+            using var arPose = new ArPose(session, Pose.identity);
+
+            // Update camera properties
+            if (_camera) {
+              Profiler.BeginSample("Camera Params");
+
+              using var arCamera = frame.AcquireCamera(session);
+
+              arCamera.GetDisplayOrientedPose(session, arPose);
+              var cameraPose = arPose.GetPose(session);
+              _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
+
+              _camera.projectionMatrix =
+                arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
+
+              Profiler.EndSample();
+            }
+
+            // See if we detected any planes
+            Profiler.BeginSample("Update Planes");
+            using (var list = new ArTrackableList(session)) {
+              frame.GetUpdatedTrackables<ArPlane>(session, list);
+              foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
+                // The enumerator acquires a strong reference to each plane
+                using (plane) {
+                  plane.GetCenterPose(session, arPose);
+                  var pose = arPose.GetPose(session);
+                  var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
+                  var polygon = plane.GetPolygon(session);
+                  var type = plane.GetType(session);
+
+                  if (_planes.Add(plane)) {
+                    Debug.Log(
+                      $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}, [{string.Join(", ", polygon)}]");
+                  }
+                }
+              }
+            }
+
+            Profiler.EndSample();
+
+            // Do a raycast
+            var hitSomething = false;
+            if (Touchscreen.current != null) {
+              var touch = Touchscreen.current.primaryTouch;
+              if (touch is {isInProgress: true}) {
+                Profiler.BeginSample("Raycast");
+
+                using var rayHitList = new ArHitResultList(session);
+                frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
+
+                hitSomething = rayHitList.GetSize(session) > 0;
+
+                foreach (var hit in rayHitList.ToEnumerable(session)) {
+                  hit.GetHitPose(session, arPose);
+                  var hitPose = arPose.GetPose(session);
+                  if (_hitTestObject) {
+                    _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+                  }
+                }
+
+                Profiler.EndSample();
+              }
+            }
+
+            if (_hitTestObject && hitSomething) {
+              _hitTestObject.gameObject.SetActive(true);
+            }
           }
         }
       }
+
+      // var startTime = Time.realtimeSinceStartup;
+      // while ((Time.realtimeSinceStartup - startTime) * 1000f < 30f) {
+      //   Thread.Yield();
+      // }
     }
 
     async void StartArCore() {
@@ -269,12 +326,34 @@ namespace ArCore {
             status = session.Configure(config);
             Debug.Log($"ArSession_configure => {status}");
 
+            using (var cameraConfigList = new ArCameraConfigList(session)) {
+              using var filter = new ArCameraConfigFilter(session);
+              // filter.SetFacingDirection(session, ArCameraConfigFacingDirection.Back);
+              // filter.SetTargetFps(session, (uint)ArCameraConfigTargetFps.Fps60);
+              session.GetSupportedCameraConfigsWithFilter(filter, cameraConfigList);
+              Debug.Log($"Camera configs: {cameraConfigList.GetSize(session)}");
+              foreach (var cameraConfig in cameraConfigList.ToEnumerable(session)) {
+                cameraConfig.GetFpsRange(session, out var minFps, out var maxFps);
+                cameraConfig.GetImageDimensions(session, out var width, out var height);
+
+                Debug.Log(
+                  $"cameraId={cameraConfig.GetCameraIdString(session)}, fps range=({minFps}, {maxFps}), size=({width} x {height}), facing={cameraConfig.GetFacingDirection(session)}");
+
+                if (maxFps >= 60) {
+                  Debug.Log($"Setting config with maxfps {maxFps}");
+                  session.SetCameraConfig(cameraConfig);
+                }
+              }
+            }
+
             if (status == ArStatus.Success) {
               status = session.Resume();
               Debug.Log($"ArSession_resume: {status}");
 
               if (status == ArStatus.Success) {
                 _arCoreManager = new(session);
+
+                RenderPipelineManager.endFrameRendering += OnEndFrameRendering;
               }
             }
           }
