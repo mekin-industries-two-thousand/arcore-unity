@@ -52,7 +52,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public static ArStatus CreateWithFeatures(Span<ArSessionFeature> features, out ArSession session) {
+    public static ArStatus CreateWithFeatures(ReadOnlySpan<ArSessionFeature> features, out ArSession session) {
       unsafe {
         return CreateWithFeatures(
           Unsafe.GetJavaEnv().ToPointer(),
@@ -61,7 +61,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public static unsafe ArStatus CreateWithFeatures(void* env, void* context, Span<ArSessionFeature> features, out ArSession session) {
+    public static unsafe ArStatus CreateWithFeatures(void* env, void* context, ReadOnlySpan<ArSessionFeature> features, out ArSession session) {
       if (features.Length == 0 || features[^1] != ArSessionFeature.EndOfList)
         throw new ArgumentException($"{nameof(features)} must end with {ArSessionFeature.EndOfList}", nameof(features));
 
@@ -73,17 +73,11 @@ namespace Mekin.ArCore {
     public void GetAllTrackables<T>(ArTrackableList outTrackableList) where T : struct, ITrackable
       => GetAllTrackables(default(T).TrackableTypeInternal, outTrackableList);
 
-    public void SetCameraTextureNames(Span<uint> textureIds) {
+    public void SetCameraTextureNames(ReadOnlySpan<uint> textureIds) {
       unsafe {
         fixed (uint* ptr = textureIds) {
           SetCameraTextureNames(textureIds.Length, ptr);
         }
-      }
-    }
-
-    public void SetCameraTextures(NativeArray<uint> textures) {
-      unsafe {
-        SetCameraTextureNames(textures.Length, (uint*)textures.GetUnsafeReadOnlyPtr());
       }
     }
 
@@ -268,7 +262,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public ArStatus AddImageWithPhysicalSize(ArSession session, string imageName, Span<byte> imageGrayscalePixels,
+    public ArStatus AddImageWithPhysicalSize(ArSession session, string imageName, ReadOnlySpan<byte> imageGrayscalePixels,
       int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, float imageWidthInMeters,
       out int outIndex) {
       unsafe {
@@ -280,7 +274,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public static ArStatus Deserialize(ArSession session, Span<byte> databaseRawBytes, out ArAugmentedImageDatabase imageDatabase) {
+    public static ArStatus Deserialize(ArSession session, ReadOnlySpan<byte> databaseRawBytes, out ArAugmentedImageDatabase imageDatabase) {
       unsafe {
         fixed (byte* ptr = databaseRawBytes) {
           return Deserialize(session, ptr, databaseRawBytes.Length, out imageDatabase);
@@ -480,7 +474,7 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArTrack {
-    public void SetMetadata(ArSession session, Span<byte> trackMetadataBuffer) {
+    public void SetMetadata(ArSession session, ReadOnlySpan<byte> trackMetadataBuffer) {
       unsafe {
         fixed (byte* ptr = trackMetadataBuffer) {
           SetMetadata(session, ptr, (ulong)trackMetadataBuffer.Length);
@@ -564,13 +558,13 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArPointCloud {
-    public Span<float> GetDataSpan(ArSession session) {
+    public ReadOnlySpan<float> GetDataSpan(ArSession session) {
       unsafe {
         return new(GetData(session), GetNumberOfPoints(session));
       }
     }
 
-    public Span<int> GetPointIdsSpan(ArSession session) {
+    public ReadOnlySpan<int> GetPointIdsSpan(ArSession session) {
       unsafe {
         return new(GetPointIds(session), GetNumberOfPoints(session));
       }
@@ -578,7 +572,7 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArImageMetadata {
-    public Span<uint> GetAllKeys(ArSession session) {
+    public ReadOnlySpan<uint> GetAllKeys(ArSession session) {
       unsafe {
         GetAllKeys(session, out var length, out var tags);
         return new(tags, length);
@@ -587,28 +581,53 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArAugmentedFace {
-    public Span<Vector3> GetMeshVertices(ArSession session) {
+    /// <summary>
+    /// Gets a readonly "view" on the untransformed (right-handed) mesh vertices.
+    /// </summary>
+    /// <remarks>
+    /// The memory is owned by ARCore, so the returned span is only valid until the next session update, or the
+    /// reference to this <see cref="ArAugmentedFace"/> is released (see <see cref="Dispose"/>).
+    /// Copy the vertices if you need them to persist beyond the local scope in which they are obtained.
+    ///
+    /// To transform these vertices into Unity's left-handed coordinate system, you must negate the Z value of each
+    /// vertex. See <see cref="GetUnityMeshVertices"/> if you want an already-transformed set of vertices.
+    /// </remarks>
+    /// <param name="session"></param>
+    /// <returns></returns>
+    public ReadOnlySpan<Vector3> GetMeshVertices(ArSession session) {
       unsafe {
         GetMeshVertices(session, out var vertices, out var length);
         return new((Vector3*)vertices, length);
       }
     }
 
-    public Span<Vector3> GetMeshNormals(ArSession session) {
+    public Vector3[] GetUnityMeshVertices(ArSession session) {
+      var rawVertices = GetMeshVertices(session);
+      var transformedVertices = new Vector3[rawVertices.Length];
+
+      for (int i = 0; i < transformedVertices.Length; i++) {
+        var v = rawVertices[i];
+        transformedVertices[i] = new(v.x, v.y, -v.z);
+      }
+
+      return transformedVertices;
+    }
+
+    public ReadOnlySpan<Vector3> GetMeshNormals(ArSession session) {
       unsafe {
         GetMeshNormals(session, out var normals, out var length);
         return new((Vector3*)normals, length);
       }
     }
 
-    public Span<Vector2> GetMeshTextureCoordinates(ArSession session) {
+    public ReadOnlySpan<Vector2> GetMeshTextureCoordinates(ArSession session) {
       unsafe {
         GetMeshTextureCoordinates(session, out var coords, out var length);
         return new((Vector2*)coords, length);
       }
     }
 
-    public Span<ushort> GetMeshTriangleIndices(ArSession session) {
+    public ReadOnlySpan<ushort> GetMeshTriangleIndices(ArSession session) {
       unsafe {
         GetMeshTriangleIndices(session, out var indices, out var length);
         return new(indices, length * 3);
@@ -627,9 +646,25 @@ namespace Mekin.ArCore {
         }
       }
 
-      // Flip "z"
+      // Flip "z" (2d boundary is defined in the xz plane)
       for (int i = 0; i < polygon.Length; i++) {
         polygon[i].y = -polygon[i].y;
+      }
+
+      return polygon;
+    }
+
+    public NativeArray<Vector2> GetPolygon(ArSession session, Allocator allocator) {
+      var numberOfFloats = GetPolygonSize(session);
+      var polygon = new NativeArray<Vector2>(numberOfFloats / 2, allocator, NativeArrayOptions.UninitializedMemory);
+
+      unsafe {
+        GetPolygon(session, (float*)polygon.GetUnsafePtr());
+      }
+
+      // Flip "z" (2d boundary is defined in the xz plane)
+      for (int i = 0; i < polygon.Length; i++) {
+        polygon[i] = new(polygon[i].x, -polygon[i].y);
       }
 
       return polygon;

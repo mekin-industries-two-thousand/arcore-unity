@@ -2,41 +2,6 @@
 using static Unity.Collections.LowLevel.Unsafe.UnsafeUtility;
 
 namespace Mekin.ArCore {
-  /// <summary>
-  /// Represents the type of data stored in a <see cref="ArImageMetadata_const_entry"/>.
-  /// </summary>
-  public enum ACameraType : byte {
-    /// <summary>
-    /// Data is a sequence of bytes.
-    /// </summary>
-    Byte = 0,
-
-    /// <summary>
-    /// Data is a sequence of 32-bit signed integers.
-    /// </summary>
-    Int32 = 1,
-
-    /// <summary>
-    /// Data is a sequence of 32-bit floats.
-    /// </summary>
-    Float = 2,
-
-    /// <summary>
-    /// Data is a sequence of 64-bit signed integers.
-    /// </summary>
-    Int64 = 3,
-
-    /// <summary>
-    /// Data is a sequence of 64-bit doubles.
-    /// </summary>
-    Double = 4,
-
-    /// <summary>
-    /// Data is a sequence of <see cref="ArImageMetadata_rational"/>.
-    /// </summary>
-    Rational = 5,
-  }
-
   public readonly struct ArImageMetadata_rational {
     /// Numerator in the rational data type of this metadata entry.
     public readonly int Numerator;
@@ -49,12 +14,47 @@ namespace Mekin.ArCore {
   ///
   /// Struct matches @c ACameraMetadata_const_entry in Android NDK r21.
   public readonly struct ArImageMetadata_const_entry {
+    /// <summary>
+    /// Represents the type of data stored in a <see cref="ArImageMetadata_const_entry"/>.
+    /// </summary>
+    public enum DataType : byte {
+      /// <summary>
+      /// Data is a sequence of bytes.
+      /// </summary>
+      Byte = 0,
+
+      /// <summary>
+      /// Data is a sequence of 32-bit signed integers.
+      /// </summary>
+      Int32 = 1,
+
+      /// <summary>
+      /// Data is a sequence of 32-bit floats.
+      /// </summary>
+      Float = 2,
+
+      /// <summary>
+      /// Data is a sequence of 64-bit signed integers.
+      /// </summary>
+      Int64 = 3,
+
+      /// <summary>
+      /// Data is a sequence of 64-bit doubles.
+      /// </summary>
+      Double = 4,
+
+      /// <summary>
+      /// Data is a sequence of <see cref="ArImageMetadata_rational"/>.
+      /// </summary>
+      Rational = 5,
+    }
+
     /// The tag identifying the entry.
     public readonly uint Tag;
 
     /// The data type of this metadata entry. Determines which data pointer in the
     /// @c union below is valid.
-    public readonly ACameraType Type;
+    public readonly DataType Type;
 
     /// Count of elements (NOT count of bytes) in this metadata entry.
     public readonly uint Count;
@@ -74,7 +74,7 @@ namespace Mekin.ArCore {
     /// </remarks>
     /// <typeparam name="T">The type to interpret the <see cref="Data"/> buffer as.</typeparam>
     /// <returns>A `Span` over the <see cref="Data"/> interpreted as <typeparamref name="T"/>.</returns>
-    public Span<T> AsSpan<T>() where T : unmanaged {
+    public ReadOnlySpan<T> AsSpan<T>() where T : unmanaged {
       unsafe {
         ThrowIfUnsafeCast<T>();
         return new(Data, (int)Count);
@@ -83,12 +83,12 @@ namespace Mekin.ArCore {
 
     void ThrowIfUnsafeCast<T>() where T : unmanaged {
       var expectedSize = Type switch {
-        ACameraType.Byte => sizeof(byte),
-        ACameraType.Int32 => sizeof(int),
-        ACameraType.Float => sizeof(float),
-        ACameraType.Int64 => sizeof(long),
-        ACameraType.Double => sizeof(double),
-        ACameraType.Rational => SizeOf<ArImageMetadata_rational>(),
+        DataType.Byte => sizeof(byte),
+        DataType.Int32 => sizeof(int),
+        DataType.Float => sizeof(float),
+        DataType.Int64 => sizeof(long),
+        DataType.Double => sizeof(double),
+        DataType.Rational => SizeOf<ArImageMetadata_rational>(),
         _ => throw new NotSupportedException($"Unsupported data type '{Type}'"),
       };
 
