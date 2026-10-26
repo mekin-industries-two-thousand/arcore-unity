@@ -569,17 +569,17 @@ namespace Mekin.ArCore {
     public ArCameraConfigFilter(ArSession session) => ArCameraConfigFilter_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArCameraConfigFilter_destroy(this);
-    public void SetTargetFps(ArSession session, ArCameraConfigTargetFps fpsFilters) => ArCameraConfigFilter_setTargetFps(session, this, fpsFilters);
+    public void SetTargetFps(ArSession session, ArCameraConfigTargetFps fpsFilters /* changed from uint */) => ArCameraConfigFilter_setTargetFps(session, this, fpsFilters);
     public ArCameraConfigTargetFps GetTargetFps(ArSession session) {
       ArCameraConfigFilter_getTargetFps(session, this, out var outFpsFilters);
       return outFpsFilters;
     }
-    public void SetDepthSensorUsage(ArSession session, ArCameraConfigDepthSensorUsage depthSensorUsageFilters) => ArCameraConfigFilter_setDepthSensorUsage(session, this, depthSensorUsageFilters);
+    public void SetDepthSensorUsage(ArSession session, ArCameraConfigDepthSensorUsage depthSensorUsageFilters /* changed from uint */) => ArCameraConfigFilter_setDepthSensorUsage(session, this, depthSensorUsageFilters);
     public ArCameraConfigDepthSensorUsage GetDepthSensorUsage(ArSession session) {
       ArCameraConfigFilter_getDepthSensorUsage(session, this, out var outDepthSensorUsage);
       return outDepthSensorUsage;
     }
-    public void SetStereoCameraUsage(ArSession session, ArCameraConfigStereoCameraUsage stereoCameraUsageFilters) => ArCameraConfigFilter_setStereoCameraUsage(session, this, stereoCameraUsageFilters);
+    public void SetStereoCameraUsage(ArSession session, ArCameraConfigStereoCameraUsage stereoCameraUsageFilters /* changed from uint */) => ArCameraConfigFilter_setStereoCameraUsage(session, this, stereoCameraUsageFilters);
     public ArCameraConfigStereoCameraUsage GetStereoCameraUsage(ArSession session) {
       ArCameraConfigFilter_getStereoCameraUsage(session, this, out var outStereoCameraUsage);
       return outStereoCameraUsage;
@@ -681,7 +681,7 @@ namespace Mekin.ArCore {
     public ArStatus Pause() => ArSession_pause(this);
     public unsafe void SetCameraTextureNames(int numberOfTextures, uint* textureIds) => ArSession_setCameraTextureNames(this, numberOfTextures, textureIds);
     public void SetCameraTextureName(uint textureId) => ArSession_setCameraTextureName(this, textureId);
-    public void SetDisplayGeometry(ASurfaceRotation rotation, int width, int height) => ArSession_setDisplayGeometry(this, rotation, width, height);
+    public void SetDisplayGeometry(ASurfaceRotation rotation /* changed from int */, int width, int height) => ArSession_setDisplayGeometry(this, rotation, width, height);
     public ArStatus Update(ArFrame outFrame) => ArSession_update(this, outFrame);
     public ArStatus AcquireNewAnchor(ArPose pose, out ArAnchor outAnchor) => ArSession_acquireNewAnchor(this, pose, out outAnchor);
     public void GetAllAnchors(ArAnchorList outAnchorList) => ArSession_getAllAnchors(this, outAnchorList);

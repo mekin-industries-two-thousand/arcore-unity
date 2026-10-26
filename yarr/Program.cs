@@ -121,10 +121,13 @@ static class Program {
               }
             }
 
+            string comment = null;
+
             if (functionOverride?.GetArgumentOverride(p.Name) == Overrides.ParamKind.Custom) {
               var typeOverride = TypeRegistry.Instance.Get(functionOverride.ParameterTypenames[p.Name]);
               if (typeOverride is Enum @enum) {
                 if (type is Primitive originalParamType) {
+                  comment = $"changed from {originalParamType}";
                   if (@enum.UnderlyingStorage != originalParamType) {
                     throw new InvalidOperationException(
                       $"Passing an enum with incompatible underlying storage. {originalParamType} replaced with {@enum}");
@@ -145,6 +148,7 @@ static class Program {
 
             return new Parameter {
               Modifiers = modifiers,
+              Comment = comment,
               Name = paramName,
               Type = type,
             };

@@ -97,7 +97,7 @@ public class Field : Member {
 }
 
 public record Parameter {
-  // todo(tim): attributes?
+  public string? Comment;
   public Modifier Modifiers;
   public required Type Type;
   public required string Name;
@@ -105,7 +105,7 @@ public record Parameter {
   public override string ToString() =>
     Modifiers
       .ToKeywords()
-      .Concat([Type.ToString(), Name])
+      .Concat([Type.ToString(), Name, string.IsNullOrEmpty(Comment) ? null :  $"/* {Comment} */",])
     .JoinNotNullOrEmpty(' ');
 }
 
