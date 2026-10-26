@@ -104,13 +104,11 @@ public static class ARCore {
     if (s.Implements.Contains(Interfaces.ReferenceType) && method.Name == "Release") {
       // Also add the interface method
       s.Members.Add(new Method {
-        Name = $"{Interfaces.ReferenceType.Name}.{method.Name}",
+        Name = $"{Interface.Disposable}.Dispose",
         Type = method.Type,
         IsExpressionBodied = true,
-        Body = "Dispose()",
+        Body = "Release()",
       });
-
-      method.Name = "Dispose";
     }
 
     // Can we turn an out parameter into a return type?

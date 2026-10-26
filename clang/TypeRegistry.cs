@@ -430,18 +430,18 @@ public class TypeRegistry {
       });
 
       members.Add(new Method {
-        Name = $"{ARCore.Interfaces.ReferenceType.Name}.Release",
-        Type = Primitive.Void,
-        IsExpressionBodied = true,
-        Body = "Dispose()"
-      });
-
-      members.Add(new Method {
         Modifiers = Modifier.Public,
-        Name = "Dispose",
+        Name = "Release",
         Type = Primitive.Void,
         IsExpressionBodied = true,
         Body = "ArTrackable_release(this)"
+      });
+
+      members.Add(new Method {
+        Name = $"{Interface.Disposable}.Dispose",
+        Type = Primitive.Void,
+        IsExpressionBodied = true,
+        Body = "Release()"
       });
 
       members.Add(new ConversionOperator {
@@ -501,15 +501,16 @@ public class TypeRegistry {
           var s = new Struct {
             Modifiers = Modifier.Partial | Modifier.Public | Modifier.Readonly,
             Name = typedef.ToString(),
-            Members = Enumerable
-              .Range(0, (int) arrayType.Size)
-              .Select(i => new Field {
-                Modifiers = Modifier.Readonly,
-                Name = $"_item{i}",
-                Type = elementType,
-              })
-              .Cast<Member>()
-              .Append(new Property {
+            Members = [
+              .. Enumerable
+                .Range(0, (int) arrayType.Size)
+                .Select(i => new Field {
+                  Modifiers = Modifier.Readonly,
+                  Name = $"_item{i}",
+                  Type = elementType,
+                }),
+
+              new Property {
                 Modifiers = Modifier.Public,
                 Name = "Count",
                 Type = Primitive.Int32,
@@ -517,8 +518,9 @@ public class TypeRegistry {
                   Body = arrayType.Size.ToString(),
                   IsExpressionBodied = true,
                 }
-              })
-              .Append(new BracketOperator {
+              },
+
+              new BracketOperator {
                 Modifiers = Modifier.Public,
                 Type = elementType,
                 Parameters = [
@@ -535,17 +537,18 @@ public class TypeRegistry {
                   .Append("}")
                   .Prepend("index switch {")
                   .JoinNotNullOrEmpty('\n'),
-              })
-              .Append(new Method {
+              },
+
+              new Method {
                 Modifiers = Modifier.Public,
                 Name = "Dispose",
                 Type = Primitive.Void,
                 Body = Enumerable
                   .Range(0, (int) arrayType.Size)
-                  .Select(i => $"_item{i}.Dispose();")
+                  .Select(i => $"_item{i}.Release();")
                   .JoinNotNullOrEmpty('\n')
-              })
-              .ToList(),
+              }
+            ],
             Implements = [
               Interface.Disposable,
               Interface.ReadOnlyList(elementType)
