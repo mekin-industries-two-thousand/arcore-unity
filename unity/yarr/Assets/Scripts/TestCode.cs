@@ -25,82 +25,7 @@ namespace ArCore {
 
     readonly HashSet<ArPlane> _planes = new();
 
-    class ARCoreManager : IDisposable {
-      public readonly ArSession Session;
-      public readonly object Mutex = new();
-      public bool UpdatePending => !_frame.IsNull;
-
-      ArFrame _frame;
-      GCHandle _gcHandle;
-      AwaitableCompletionSource<ArStatus> _acs = new();
-      readonly CommandBuffer _commandBuffer = new();
-
-      public ARCoreManager(ArSession session) {
-        Session = session;
-        _gcHandle = GCHandle.Alloc(this);
-        _commandBuffer.name = "ARCore Update";
-      }
-
-      public void Dispose() {
-        lock (Mutex) {
-          _gcHandle.Free();
-          Session.Pause();
-          Session.Dispose();
-          _commandBuffer.Dispose();
-        }
-      }
-
-      void EnqueueUpdate() {
-        _commandBuffer.Clear();
-        _commandBuffer.IssuePluginEventAndData(
-          Marshal.GetFunctionPointerForDelegate(s_onRenderEvent),
-          Time.frameCount,
-          GCHandle.ToIntPtr(_gcHandle));
-        Graphics.ExecuteCommandBuffer(_commandBuffer);
-      }
-
-      public Awaitable<ArStatus> UpdateAsync(ArFrame frame) {
-        if (frame.IsNull) {
-          throw new ArgumentException($"The ArFrame must not be null.", nameof(frame));
-        }
-
-        if (UpdatePending) {
-          throw new InvalidOperationException("There is already an update pending.");
-        }
-
-        _acs.Reset();
-        _frame = frame;
-        EnqueueUpdate();
-        return _acs.Awaitable;
-      }
-
-      delegate void RenderPluginCallback(int eventId);
-      delegate void RenderPluginAndDataCallback(int eventId, nint data);
-
-      // This must be called on the render thread
-      void UpdateARCore() {
-        Profiler.BeginSample("Acquire mutex");
-        lock (Mutex) {
-          Profiler.EndSample();
-          try {
-            Profiler.BeginSample("ArSession_update");
-            var status = Session.Update(_frame);
-            Profiler.EndSample();
-
-            _acs.SetResult(status);
-          } finally {
-            _frame = ArFrame.Null;
-          }
-        }
-      }
-
-      [MonoPInvokeCallback(typeof(RenderPluginAndDataCallback))]
-      static void OnRenderEvent(int eventId, nint data) {
-        ((ARCoreManager)GCHandle.FromIntPtr(data).Target).UpdateARCore();
-      }
-
-      static RenderPluginAndDataCallback s_onRenderEvent = OnRenderEvent;
-    }
+    ArFrame _frame;
 
     ARCoreManager _arCoreManager;
 
@@ -125,8 +50,6 @@ namespace ArCore {
         _arCoreManager.Dispose();
       }
     }
-
-    ArFrame _frame;
 
     void OnEndContextRendering(ScriptableRenderContext context, List<Camera> cameras) {
       StartNextARCoreFrame();
@@ -244,14 +167,16 @@ namespace ArCore {
                 using var rayHitList = new ArHitResultList(session);
                 frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
 
-                hitSomething = rayHitList.GetSize(session) > 0;
-
                 foreach (var hit in rayHitList.ToEnumerable(session)) {
                   hit.GetHitPose(session, arPose);
                   var hitPose = arPose.GetPose(session);
-                  if (_hitTestObject) {
+
+                  // First is closest, so only set position if first
+                  if (_hitTestObject && !hitSomething) {
                     _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
                   }
+
+                  hitSomething = true;
                 }
 
                 Profiler.EndSample();
