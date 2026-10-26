@@ -128,7 +128,7 @@ namespace ArCore {
 
     ArFrame _frame;
 
-    void OnEndFrameRendering(ScriptableRenderContext context, Camera[] cameras) {
+    void OnEndContextRendering(ScriptableRenderContext context, List<Camera> cameras) {
       StartNextARCoreFrame();
     }
 
