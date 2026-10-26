@@ -46,7 +46,7 @@ public static class Extensions {
   extension(string str) {
     public string PrefixIfNotEmpty(string prefix) => string.IsNullOrEmpty(str) ? "" : $"{prefix}{str}";
     public string Indent(int count = 1) => str.PrefixIfNotEmpty(Constants.GetIndent(count));
-    public IEnumerable<string> IndentLines(int count = 1) => str.Split('\n').Indent();
+    public IEnumerable<string> IndentLines(int count = 1) => str.TrimEnd('\n').Split('\n').Indent();
   }
 
   extension(IEnumerable<string> lines) {
@@ -131,11 +131,16 @@ public class Method : Member {
         yield return line;
       }
     } else {
-      yield return $"{Decl} {{";
-      foreach (var line in Body.IndentLines()) {
-        yield return line;
+      if (string.IsNullOrEmpty(Body)) {
+        yield return $"{Decl} {{ }}";
+      } else {
+        yield return $"{Decl} {{";
+        foreach (var line in Body.IndentLines()) {
+          yield return line;
+        }
+
+        yield return "}";
       }
-      yield return "}";
     }
   }
 }
@@ -180,10 +185,11 @@ public class PropertyMethod {
   public required string Body;
 
   public IEnumerable<string> GetDefinition(PropertyKind kind) {
+    var kindSpelling = kind == PropertyKind.Getter ? "get" : "set";
     if (IsExpressionBodied) {
-      yield return Modifiers.ToKeywords().Concat([kind.ToString(), "=>", Body + ";"]).JoinNotNullOrEmpty(' ');
+      yield return Modifiers.ToKeywords().Concat([kindSpelling, "=>", Body + ";"]).JoinNotNullOrEmpty(' ');
     } else {
-      yield return $"{(kind == PropertyKind.Getter ? "get" : "set")} {{";
+      yield return $"{kindSpelling} {{";
       foreach (var line in Body.IndentLines(1)) {
         yield return line;
       }
@@ -211,7 +217,7 @@ public class Property : Member {
     }
 
     if (Getter != null && Setter != null) {
-      yield return Decl;
+      yield return $"{Decl} {{";
 
       foreach (var line in Getter.GetDefinition(PropertyKind.Getter).Indent()) {
         yield return line;
@@ -236,10 +242,48 @@ public class Property : Member {
   }
 }
 
-public abstract class Type {
+public interface IRenderable {
+  IEnumerable<string> Render();
+}
+
+public class PreprocessorDirective : IRenderable {
+  public string Text;
+
+  public IEnumerable<string> Render() {
+    yield return Text;
+  }
+
+  public static readonly PreprocessorDirective Else = new() {Text = "#else"};
+  public static readonly PreprocessorDirective Endif = new() {Text = "#endif"};
+}
+
+public class If : PreprocessorDirective {
+  [SetsRequiredMembers]
+  public If(string define) {
+    Text = $"#if {define}";
+  }
+
+  public static readonly If Editor = new("UNITY_EDITOR");
+  public static readonly If Android = new("UNITY_ANDROID");
+  public static readonly If AndroidOnly = new("UNITY_ANDROID && !UNITY_EDITOR");
+}
+
+public class Elif : PreprocessorDirective {
+  [SetsRequiredMembers]
+  public Elif(string define) {
+    Text = $"#elif {define}";
+  }
+
+  public static readonly Elif Editor = new("UNITY_EDITOR");
+  public static readonly Elif Android = new("UNITY_ANDROID");
+  public static readonly Elif AndroidOnly = new("UNITY_ANDROID && !UNITY_EDITOR");
+}
+
+public abstract class Type : IRenderable {
   public Modifier Modifiers;
   public string Namespace = "";
   public abstract bool IsUnmanaged { get; }
+  public IEnumerable<string> Render() => GetDefinition();
   public abstract IEnumerable<string> GetDefinition();
   public override string ToString() => throw new NotImplementedException();
 }
@@ -524,13 +568,14 @@ public class File {
   public IEnumerable<string> ComputedNamespaces {
     get {
       var set = new HashSet<string?>();
-      foreach (var type in Types) {
+      foreach (var type in Renderables.OfType<Type>()) {
         set.Add(type.Namespace);
         if (type is CompoundType ctype) {
           set.UnionWith(ctype.TypeParameters.Select(p => p.Namespace));
           set.UnionWith(ctype.Implements.Select(i => i.Namespace));
           set.UnionWith(ctype.Members.Select(m => m.Type?.Namespace));
           set.UnionWith(ctype.Members.SelectMany(m => m.Attributes).Select(a => a.Namespace));
+          set.UnionWith(ctype.Members.OfType<Method>().SelectMany(m => m.Parameters).Select(p => p.Type.Namespace));
         }
       }
 
@@ -546,12 +591,12 @@ public class File {
   public required string Namespace;
   public string[] StaticUsings = [];
 
-  public Type[] Types = [];
+  public IRenderable[] Renderables = [];
 
   public IEnumerable<string> GetLines() {
     IEnumerable<string> Chunks() {
-      foreach (var type in Types) {
-        yield return string.Join('\n', type.GetDefinition().Indent());
+      foreach (var renderable in Renderables) {
+        yield return string.Join('\n', renderable.Render().Indent(renderable is PreprocessorDirective ? 0 : 1));
       }
     }
 

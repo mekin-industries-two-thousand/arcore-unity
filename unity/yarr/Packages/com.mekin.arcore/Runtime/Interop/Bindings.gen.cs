@@ -23,6 +23,7 @@
 //
 // See https://developers.google.com/ar/reference/c for detailed documention for the ARCore C API.
 
+using Mekin.ArCore;
 using System;
 using System.Runtime.InteropServices;
 
@@ -44,6 +45,623 @@ namespace Mekin.ArCore.Interop {
 
   [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
   public unsafe delegate void ArResolveAnchorOnRooftopCallback(void* context, ArAnchor anchor, ArRooftopAnchorState rooftopAnchorState);
+
+#if UNITY_EDITOR
+
+  public static class PInvoke {
+    public static Emulator Emulator {
+      get => _emulator;
+      set => _emulator = value;
+    }
+
+    static Emulator _emulator = new DefaultEmulator();
+
+    public static unsafe void ArCoreApk_checkAvailability(void* env, void* context, out ArAvailability outAvailability) => _emulator.ArCoreApk_checkAvailability(env, context, out outAvailability);
+
+    public static unsafe void ArCoreApk_checkAvailabilityAsync(void* env, void* applicationContext, void* callbackContext, ArAvailabilityCallback callback) => _emulator.ArCoreApk_checkAvailabilityAsync(env, applicationContext, callbackContext, callback);
+
+    public static unsafe ArStatus ArCoreApk_requestInstall(void* env, void* applicationActivity, int userRequestedInstall, out ArInstallStatus outInstallStatus) => _emulator.ArCoreApk_requestInstall(env, applicationActivity, userRequestedInstall, out outInstallStatus);
+
+    public static unsafe ArStatus ArCoreApk_requestInstallCustom(void* env, void* applicationActivity, int userRequestedInstall, ArInstallBehavior installBehavior, ArInstallUserMessageType messageType, out ArInstallStatus outInstallStatus) => _emulator.ArCoreApk_requestInstallCustom(env, applicationActivity, userRequestedInstall, installBehavior, messageType, out outInstallStatus);
+
+    public static unsafe ArStatus ArSession_create(void* env, void* context, out ArSession outSessionPointer) => _emulator.ArSession_create(env, context, out outSessionPointer);
+
+    public static unsafe ArStatus ArSession_createWithFeatures(void* env, void* context, ArSessionFeature* features, out ArSession outSessionPointer) => _emulator.ArSession_createWithFeatures(env, context, features, out outSessionPointer);
+
+    public static void ArSession_destroy(ArSession session) => _emulator.ArSession_destroy(session);
+
+    public static ArStatus ArSession_checkSupported(ArSession session, ArConfig config) => _emulator.ArSession_checkSupported(session, config);
+
+    public static ArStatus ArSession_configure(ArSession session, ArConfig config) => _emulator.ArSession_configure(session, config);
+
+    public static void ArSession_getConfig(ArSession session, ArConfig outConfig) => _emulator.ArSession_getConfig(session, outConfig);
+
+    public static ArStatus ArSession_resume(ArSession session) => _emulator.ArSession_resume(session);
+
+    public static ArStatus ArSession_pause(ArSession session) => _emulator.ArSession_pause(session);
+
+    public static unsafe void ArSession_setCameraTextureNames(ArSession session, int numberOfTextures, uint* textureIds) => _emulator.ArSession_setCameraTextureNames(session, numberOfTextures, textureIds);
+
+    public static void ArSession_setCameraTextureName(ArSession session, uint textureId) => _emulator.ArSession_setCameraTextureName(session, textureId);
+
+    public static void ArSession_setDisplayGeometry(ArSession session, ASurfaceRotation rotation /* changed from int */, int width, int height) => _emulator.ArSession_setDisplayGeometry(session, rotation, width, height);
+
+    public static ArStatus ArSession_update(ArSession session, ArFrame outFrame) => _emulator.ArSession_update(session, outFrame);
+
+    public static ArStatus ArSession_acquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => _emulator.ArSession_acquireNewAnchor(session, pose, out outAnchor);
+
+    public static void ArSession_getAllAnchors(ArSession session, ArAnchorList outAnchorList) => _emulator.ArSession_getAllAnchors(session, outAnchorList);
+
+    public static void ArSession_getAllTrackables(ArSession session, ArTrackableType filterType, ArTrackableList outTrackableList) => _emulator.ArSession_getAllTrackables(session, filterType, outTrackableList);
+
+    public static ArStatus ArSession_estimateFeatureMapQualityForHosting(ArSession session, ArPose pose, out ArFeatureMapQuality outFeatureMapQuality) => _emulator.ArSession_estimateFeatureMapQualityForHosting(session, pose, out outFeatureMapQuality);
+
+    public static ArStatus ArSession_hostAndAcquireNewCloudAnchor(ArSession session, ArAnchor anchor, out ArAnchor outCloudAnchor) => _emulator.ArSession_hostAndAcquireNewCloudAnchor(session, anchor, out outCloudAnchor);
+
+    public static unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId, out ArAnchor outCloudAnchor) => _emulator.ArSession_resolveAndAcquireNewCloudAnchor(session, cloudAnchorId, out outCloudAnchor);
+
+    public static ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) => _emulator.ArSession_hostAndAcquireNewCloudAnchorWithTtl(session, anchor, ttlDays, out outCloudAnchor);
+
+    public static unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) => _emulator.ArSession_hostCloudAnchorAsync(session, anchor, ttlDays, context, callback, out outFuture);
+
+    public static unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) => _emulator.ArSession_resolveCloudAnchorAsync(session, cloudAnchorId, context, callback, out outFuture);
+
+    public static void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list) => _emulator.ArSession_getSupportedCameraConfigs(session, list);
+
+    public static ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig) => _emulator.ArSession_setCameraConfig(session, cameraConfig);
+
+    public static void ArSession_getCameraConfig(ArSession session, ArCameraConfig outCameraConfig) => _emulator.ArSession_getCameraConfig(session, outCameraConfig);
+
+    public static void ArSession_getSupportedCameraConfigsWithFilter(ArSession session, ArCameraConfigFilter filter, ArCameraConfigList list) => _emulator.ArSession_getSupportedCameraConfigsWithFilter(session, filter, list);
+
+    public static void ArSession_acquireEarth(ArSession session, out ArEarth outEarth) => _emulator.ArSession_acquireEarth(session, out outEarth);
+
+    public static unsafe ArStatus ArSession_setPlaybackDataset(ArSession session, sbyte* mp4DatasetFilePath) => _emulator.ArSession_setPlaybackDataset(session, mp4DatasetFilePath);
+
+    public static unsafe ArStatus ArSession_setPlaybackDatasetUri(ArSession session, sbyte* mp4DatasetUri) => _emulator.ArSession_setPlaybackDatasetUri(session, mp4DatasetUri);
+
+    public static void ArSession_getPlaybackStatus(ArSession session, out ArPlaybackStatus outPlaybackStatus) => _emulator.ArSession_getPlaybackStatus(session, out outPlaybackStatus);
+
+    public static ArStatus ArSession_startRecording(ArSession session, ArRecordingConfig recordingConfig) => _emulator.ArSession_startRecording(session, recordingConfig);
+
+    public static ArStatus ArSession_stopRecording(ArSession session) => _emulator.ArSession_stopRecording(session);
+
+    public static void ArSession_getRecordingStatus(ArSession session, out ArRecordingStatus outRecordingStatus) => _emulator.ArSession_getRecordingStatus(session, out outRecordingStatus);
+
+    public static void ArSession_isDepthModeSupported(ArSession session, ArDepthMode depthMode, out int outIsSupported) => _emulator.ArSession_isDepthModeSupported(session, depthMode, out outIsSupported);
+
+    public static void ArSession_isImageStabilizationModeSupported(ArSession session, ArImageStabilizationMode imageStabilizationMode, out int outIsSupported) => _emulator.ArSession_isImageStabilizationModeSupported(session, imageStabilizationMode, out outIsSupported);
+
+    public static void ArSession_isSemanticModeSupported(ArSession session, ArSemanticMode semanticMode, out int outIsSupported) => _emulator.ArSession_isSemanticModeSupported(session, semanticMode, out outIsSupported);
+
+    public static void ArSession_isGeospatialModeSupported(ArSession session, ArGeospatialMode geospatialMode, out int outIsSupported) => _emulator.ArSession_isGeospatialModeSupported(session, geospatialMode, out outIsSupported);
+
+    public static unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) => _emulator.ArSession_checkVpsAvailabilityAsync(session, latitudeDegrees, longitudeDegrees, context, callback, out outFuture);
+
+    public static void ArFuture_getState(ArSession session, ArFuture future, out ArFutureState outState) => _emulator.ArFuture_getState(session, future, out outState);
+
+    public static void ArFuture_cancel(ArSession session, ArFuture future, out int outWasCancelled) => _emulator.ArFuture_cancel(session, future, out outWasCancelled);
+
+    public static void ArFuture_release(ArFuture future) => _emulator.ArFuture_release(future);
+
+    public static void ArConfig_create(ArSession session, out ArConfig outConfig) => _emulator.ArConfig_create(session, out outConfig);
+
+    public static void ArConfig_destroy(ArConfig config) => _emulator.ArConfig_destroy(config);
+
+    public static void ArConfig_getLightEstimationMode(ArSession session, ArConfig config, out ArLightEstimationMode lightEstimationMode) => _emulator.ArConfig_getLightEstimationMode(session, config, out lightEstimationMode);
+
+    public static void ArConfig_setLightEstimationMode(ArSession session, ArConfig config, ArLightEstimationMode lightEstimationMode) => _emulator.ArConfig_setLightEstimationMode(session, config, lightEstimationMode);
+
+    public static void ArConfig_getPlaneFindingMode(ArSession session, ArConfig config, out ArPlaneFindingMode planeFindingMode) => _emulator.ArConfig_getPlaneFindingMode(session, config, out planeFindingMode);
+
+    public static void ArConfig_setPlaneFindingMode(ArSession session, ArConfig config, ArPlaneFindingMode planeFindingMode) => _emulator.ArConfig_setPlaneFindingMode(session, config, planeFindingMode);
+
+    public static void ArConfig_getUpdateMode(ArSession session, ArConfig config, out ArUpdateMode updateMode) => _emulator.ArConfig_getUpdateMode(session, config, out updateMode);
+
+    public static void ArConfig_setUpdateMode(ArSession session, ArConfig config, ArUpdateMode updateMode) => _emulator.ArConfig_setUpdateMode(session, config, updateMode);
+
+    public static void ArConfig_getCloudAnchorMode(ArSession session, ArConfig config, out ArCloudAnchorMode outCloudAnchorMode) => _emulator.ArConfig_getCloudAnchorMode(session, config, out outCloudAnchorMode);
+
+    public static void ArConfig_setCloudAnchorMode(ArSession session, ArConfig config, ArCloudAnchorMode cloudAnchorMode) => _emulator.ArConfig_setCloudAnchorMode(session, config, cloudAnchorMode);
+
+    public static void ArConfig_setAugmentedImageDatabase(ArSession session, ArConfig config, ArAugmentedImageDatabase augmentedImageDatabase) => _emulator.ArConfig_setAugmentedImageDatabase(session, config, augmentedImageDatabase);
+
+    public static void ArConfig_getAugmentedImageDatabase(ArSession session, ArConfig config, ArAugmentedImageDatabase outAugmentedImageDatabase) => _emulator.ArConfig_getAugmentedImageDatabase(session, config, outAugmentedImageDatabase);
+
+    public static void ArConfig_getTextureUpdateMode(ArSession session, ArConfig config, out ArTextureUpdateMode outTextureUpdateMode) => _emulator.ArConfig_getTextureUpdateMode(session, config, out outTextureUpdateMode);
+
+    public static void ArConfig_setTextureUpdateMode(ArSession session, ArConfig config, ArTextureUpdateMode textureUpdateMode) => _emulator.ArConfig_setTextureUpdateMode(session, config, textureUpdateMode);
+
+    public static void ArConfig_getAugmentedFaceMode(ArSession session, ArConfig config, out ArAugmentedFaceMode augmentedFaceMode) => _emulator.ArConfig_getAugmentedFaceMode(session, config, out augmentedFaceMode);
+
+    public static void ArConfig_setAugmentedFaceMode(ArSession session, ArConfig config, ArAugmentedFaceMode augmentedFaceMode) => _emulator.ArConfig_setAugmentedFaceMode(session, config, augmentedFaceMode);
+
+    public static void ArConfig_setFocusMode(ArSession session, ArConfig config, ArFocusMode focusMode) => _emulator.ArConfig_setFocusMode(session, config, focusMode);
+
+    public static void ArConfig_getFocusMode(ArSession session, ArConfig config, out ArFocusMode focusMode) => _emulator.ArConfig_getFocusMode(session, config, out focusMode);
+
+    public static void ArConfig_getFlashMode(ArSession session, ArConfig config, out ArFlashMode outFlashMode) => _emulator.ArConfig_getFlashMode(session, config, out outFlashMode);
+
+    public static void ArConfig_setFlashMode(ArSession session, ArConfig config, ArFlashMode flashMode) => _emulator.ArConfig_setFlashMode(session, config, flashMode);
+
+    public static void ArConfig_getImageStabilizationMode(ArSession session, ArConfig config, out ArImageStabilizationMode outImageStabilizationMode) => _emulator.ArConfig_getImageStabilizationMode(session, config, out outImageStabilizationMode);
+
+    public static void ArConfig_setImageStabilizationMode(ArSession session, ArConfig config, ArImageStabilizationMode imageStabilizationMode) => _emulator.ArConfig_setImageStabilizationMode(session, config, imageStabilizationMode);
+
+    public static void ArConfig_setGeospatialMode(ArSession session, ArConfig config, ArGeospatialMode geospatialMode) => _emulator.ArConfig_setGeospatialMode(session, config, geospatialMode);
+
+    public static void ArConfig_getGeospatialMode(ArSession session, ArConfig config, out ArGeospatialMode outGeospatialMode) => _emulator.ArConfig_getGeospatialMode(session, config, out outGeospatialMode);
+
+    public static void ArConfig_setStreetscapeGeometryMode(ArSession session, ArConfig config, ArStreetscapeGeometryMode streetscapeGeometryMode) => _emulator.ArConfig_setStreetscapeGeometryMode(session, config, streetscapeGeometryMode);
+
+    public static void ArConfig_getStreetscapeGeometryMode(ArSession session, ArConfig config, out ArStreetscapeGeometryMode outStreetscapeGeometryMode) => _emulator.ArConfig_getStreetscapeGeometryMode(session, config, out outStreetscapeGeometryMode);
+
+    public static void ArConfig_getDepthMode(ArSession session, ArConfig config, out ArDepthMode outDepthMode) => _emulator.ArConfig_getDepthMode(session, config, out outDepthMode);
+
+    public static void ArConfig_getSemanticMode(ArSession session, ArConfig config, out ArSemanticMode outSemanticMode) => _emulator.ArConfig_getSemanticMode(session, config, out outSemanticMode);
+
+    public static void ArConfig_setDepthMode(ArSession session, ArConfig config, ArDepthMode mode) => _emulator.ArConfig_setDepthMode(session, config, mode);
+
+    public static void ArConfig_setSemanticMode(ArSession session, ArConfig config, ArSemanticMode semanticMode) => _emulator.ArConfig_setSemanticMode(session, config, semanticMode);
+
+    public static void ArConfig_setInstantPlacementMode(ArSession session, ArConfig config, ArInstantPlacementMode instantPlacementMode) => _emulator.ArConfig_setInstantPlacementMode(session, config, instantPlacementMode);
+
+    public static void ArConfig_getInstantPlacementMode(ArSession session, ArConfig config, out ArInstantPlacementMode instantPlacementMode) => _emulator.ArConfig_getInstantPlacementMode(session, config, out instantPlacementMode);
+
+    public static void ArCameraConfigList_create(ArSession session, out ArCameraConfigList outList) => _emulator.ArCameraConfigList_create(session, out outList);
+
+    public static void ArCameraConfigList_destroy(ArCameraConfigList list) => _emulator.ArCameraConfigList_destroy(list);
+
+    public static void ArCameraConfigList_getSize(ArSession session, ArCameraConfigList list, out int outSize) => _emulator.ArCameraConfigList_getSize(session, list, out outSize);
+
+    public static void ArCameraConfigList_getItem(ArSession session, ArCameraConfigList list, int index, ArCameraConfig outCameraConfig) => _emulator.ArCameraConfigList_getItem(session, list, index, outCameraConfig);
+
+    public static void ArCameraConfig_create(ArSession session, out ArCameraConfig outCameraConfig) => _emulator.ArCameraConfig_create(session, out outCameraConfig);
+
+    public static void ArCameraConfig_destroy(ArCameraConfig cameraConfig) => _emulator.ArCameraConfig_destroy(cameraConfig);
+
+    public static void ArCameraConfig_getImageDimensions(ArSession session, ArCameraConfig cameraConfig, out int outWidth, out int outHeight) => _emulator.ArCameraConfig_getImageDimensions(session, cameraConfig, out outWidth, out outHeight);
+
+    public static void ArCameraConfig_getTextureDimensions(ArSession session, ArCameraConfig cameraConfig, out int outWidth, out int outHeight) => _emulator.ArCameraConfig_getTextureDimensions(session, cameraConfig, out outWidth, out outHeight);
+
+    public static void ArCameraConfig_getFpsRange(ArSession session, ArCameraConfig cameraConfig, out int outMinFps, out int outMaxFps) => _emulator.ArCameraConfig_getFpsRange(session, cameraConfig, out outMinFps, out outMaxFps);
+
+    public static void ArCameraConfig_getDepthSensorUsage(ArSession session, ArCameraConfig cameraConfig, out ArCameraConfigDepthSensorUsage outDepthSensorUsage /* changed from uint */) => _emulator.ArCameraConfig_getDepthSensorUsage(session, cameraConfig, out outDepthSensorUsage);
+
+    public static unsafe void ArCameraConfig_getCameraId(ArSession session, ArCameraConfig cameraConfig, out sbyte* outCameraId) => _emulator.ArCameraConfig_getCameraId(session, cameraConfig, out outCameraId);
+
+    public static void ArCameraConfig_getFacingDirection(ArSession session, ArCameraConfig cameraConfig, out ArCameraConfigFacingDirection outFacing) => _emulator.ArCameraConfig_getFacingDirection(session, cameraConfig, out outFacing);
+
+    public static void ArCameraConfig_getStereoCameraUsage(ArSession session, ArCameraConfig cameraConfig, out ArCameraConfigStereoCameraUsage outStereoCameraUsage) => _emulator.ArCameraConfig_getStereoCameraUsage(session, cameraConfig, out outStereoCameraUsage);
+
+    public static void ArCameraConfigFilter_create(ArSession session, out ArCameraConfigFilter outFilter) => _emulator.ArCameraConfigFilter_create(session, out outFilter);
+
+    public static void ArCameraConfigFilter_destroy(ArCameraConfigFilter filter) => _emulator.ArCameraConfigFilter_destroy(filter);
+
+    public static void ArCameraConfigFilter_setTargetFps(ArSession session, ArCameraConfigFilter filter, ArCameraConfigTargetFps fpsFilters /* changed from uint */) => _emulator.ArCameraConfigFilter_setTargetFps(session, filter, fpsFilters);
+
+    public static void ArCameraConfigFilter_getTargetFps(ArSession session, ArCameraConfigFilter filter, out ArCameraConfigTargetFps outFpsFilters /* changed from uint */) => _emulator.ArCameraConfigFilter_getTargetFps(session, filter, out outFpsFilters);
+
+    public static void ArCameraConfigFilter_setDepthSensorUsage(ArSession session, ArCameraConfigFilter filter, ArCameraConfigDepthSensorUsage depthSensorUsageFilters /* changed from uint */) => _emulator.ArCameraConfigFilter_setDepthSensorUsage(session, filter, depthSensorUsageFilters);
+
+    public static void ArCameraConfigFilter_getDepthSensorUsage(ArSession session, ArCameraConfigFilter filter, out ArCameraConfigDepthSensorUsage outDepthSensorUsage /* changed from uint */) => _emulator.ArCameraConfigFilter_getDepthSensorUsage(session, filter, out outDepthSensorUsage);
+
+    public static void ArCameraConfigFilter_setStereoCameraUsage(ArSession session, ArCameraConfigFilter filter, ArCameraConfigStereoCameraUsage stereoCameraUsageFilters /* changed from uint */) => _emulator.ArCameraConfigFilter_setStereoCameraUsage(session, filter, stereoCameraUsageFilters);
+
+    public static void ArCameraConfigFilter_getStereoCameraUsage(ArSession session, ArCameraConfigFilter filter, out ArCameraConfigStereoCameraUsage outStereoCameraUsage /* changed from uint */) => _emulator.ArCameraConfigFilter_getStereoCameraUsage(session, filter, out outStereoCameraUsage);
+
+    public static void ArCameraConfigFilter_setFacingDirection(ArSession session, ArCameraConfigFilter filter, ArCameraConfigFacingDirection facingDirectionFilter) => _emulator.ArCameraConfigFilter_setFacingDirection(session, filter, facingDirectionFilter);
+
+    public static void ArCameraConfigFilter_getFacingDirection(ArSession session, ArCameraConfigFilter filter, out ArCameraConfigFacingDirection outFacingDirectionFilter) => _emulator.ArCameraConfigFilter_getFacingDirection(session, filter, out outFacingDirectionFilter);
+
+    public static void ArRecordingConfig_create(ArSession session, out ArRecordingConfig outConfig) => _emulator.ArRecordingConfig_create(session, out outConfig);
+
+    public static void ArRecordingConfig_destroy(ArRecordingConfig config) => _emulator.ArRecordingConfig_destroy(config);
+
+    public static unsafe void ArRecordingConfig_getMp4DatasetFilePath(ArSession session, ArRecordingConfig config, out sbyte* outMp4DatasetFilePath) => _emulator.ArRecordingConfig_getMp4DatasetFilePath(session, config, out outMp4DatasetFilePath);
+
+    public static unsafe void ArRecordingConfig_setMp4DatasetFilePath(ArSession session, ArRecordingConfig config, sbyte* mp4DatasetFilePath) => _emulator.ArRecordingConfig_setMp4DatasetFilePath(session, config, mp4DatasetFilePath);
+
+    public static unsafe void ArRecordingConfig_getMp4DatasetUri(ArSession session, ArRecordingConfig config, out sbyte* outMp4DatasetUri) => _emulator.ArRecordingConfig_getMp4DatasetUri(session, config, out outMp4DatasetUri);
+
+    public static unsafe void ArRecordingConfig_setMp4DatasetUri(ArSession session, ArRecordingConfig config, sbyte* mp4DatasetUri) => _emulator.ArRecordingConfig_setMp4DatasetUri(session, config, mp4DatasetUri);
+
+    public static void ArRecordingConfig_getAutoStopOnPause(ArSession session, ArRecordingConfig config, out int outConfigEnabled) => _emulator.ArRecordingConfig_getAutoStopOnPause(session, config, out outConfigEnabled);
+
+    public static void ArRecordingConfig_setAutoStopOnPause(ArSession session, ArRecordingConfig config, int configEnabled) => _emulator.ArRecordingConfig_setAutoStopOnPause(session, config, configEnabled);
+
+    public static void ArRecordingConfig_getRecordingRotation(ArSession session, ArRecordingConfig config, out int outRecordingRotation) => _emulator.ArRecordingConfig_getRecordingRotation(session, config, out outRecordingRotation);
+
+    public static void ArRecordingConfig_setRecordingRotation(ArSession session, ArRecordingConfig config, int recordingRotation) => _emulator.ArRecordingConfig_setRecordingRotation(session, config, recordingRotation);
+
+    public static void ArRecordingConfig_addTrack(ArSession session, ArRecordingConfig config, ArTrack track) => _emulator.ArRecordingConfig_addTrack(session, config, track);
+
+    public static void ArTrack_create(ArSession session, out ArTrack outTrack) => _emulator.ArTrack_create(session, out outTrack);
+
+    public static void ArTrack_setId(ArSession session, ArTrack track, in Guid trackIdUuid16) => _emulator.ArTrack_setId(session, track, trackIdUuid16);
+
+    public static unsafe void ArTrack_setMetadata(ArSession session, ArTrack track, byte* trackMetadataBuffer, ulong trackMetadataBufferSize) => _emulator.ArTrack_setMetadata(session, track, trackMetadataBuffer, trackMetadataBufferSize);
+
+    public static unsafe void ArTrack_setMimeType(ArSession session, ArTrack track, sbyte* mimeType) => _emulator.ArTrack_setMimeType(session, track, mimeType);
+
+    public static void ArTrack_destroy(ArTrack track) => _emulator.ArTrack_destroy(track);
+
+    public static unsafe void ArHostCloudAnchorFuture_acquireResultCloudAnchorId(ArSession session, ArHostCloudAnchorFuture future, out sbyte* outCloudAnchorId) => _emulator.ArHostCloudAnchorFuture_acquireResultCloudAnchorId(session, future, out outCloudAnchorId);
+
+    public static void ArHostCloudAnchorFuture_getResultCloudAnchorState(ArSession session, ArHostCloudAnchorFuture future, out ArCloudAnchorState outCloudAnchorState) => _emulator.ArHostCloudAnchorFuture_getResultCloudAnchorState(session, future, out outCloudAnchorState);
+
+    public static void ArResolveCloudAnchorFuture_acquireResultAnchor(ArSession session, ArResolveCloudAnchorFuture future, out ArAnchor outAnchor) => _emulator.ArResolveCloudAnchorFuture_acquireResultAnchor(session, future, out outAnchor);
+
+    public static void ArResolveCloudAnchorFuture_getResultCloudAnchorState(ArSession session, ArResolveCloudAnchorFuture future, out ArCloudAnchorState outCloudAnchorState) => _emulator.ArResolveCloudAnchorFuture_getResultCloudAnchorState(session, future, out outCloudAnchorState);
+
+    public static unsafe ArStatus ArFrame_recordTrackData(ArSession session, ArFrame frame, in Guid trackIdUuid16, void* payload, ulong payloadSize) => _emulator.ArFrame_recordTrackData(session, frame, trackIdUuid16, payload, payloadSize);
+
+    public static void ArFrame_create(ArSession session, out ArFrame outFrame) => _emulator.ArFrame_create(session, out outFrame);
+
+    public static void ArFrame_destroy(ArFrame frame) => _emulator.ArFrame_destroy(frame);
+
+    public static void ArFrame_getDisplayGeometryChanged(ArSession session, ArFrame frame, out int outGeometryChanged) => _emulator.ArFrame_getDisplayGeometryChanged(session, frame, out outGeometryChanged);
+
+    public static void ArFrame_getTimestamp(ArSession session, ArFrame frame, out long outTimestampNs) => _emulator.ArFrame_getTimestamp(session, frame, out outTimestampNs);
+
+    public static void ArFrame_getAndroidSensorPose(ArSession session, ArFrame frame, ArPose outPose) => _emulator.ArFrame_getAndroidSensorPose(session, frame, outPose);
+
+    public static unsafe void ArFrame_transformDisplayUvCoords(ArSession session, ArFrame frame, int numElements, float* uvsIn, float* uvsOut) => _emulator.ArFrame_transformDisplayUvCoords(session, frame, numElements, uvsIn, uvsOut);
+
+    public static unsafe void ArFrame_transformCoordinates2d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d) => _emulator.ArFrame_transformCoordinates2d(session, frame, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, outVertices2d);
+
+    public static void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates, out float outVertices3d) => _emulator.ArFrame_transformCoordinates3d(session, frame, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, out outVertices3d);
+
+    public static void ArFrame_hitTest(ArSession session, ArFrame frame, float pixelX, float pixelY, ArHitResultList hitResultList) => _emulator.ArFrame_hitTest(session, frame, pixelX, pixelY, hitResultList);
+
+    public static void ArFrame_hitTestInstantPlacement(ArSession session, ArFrame frame, float pixelX, float pixelY, float approximateDistanceMeters, ArHitResultList hitResultList) => _emulator.ArFrame_hitTestInstantPlacement(session, frame, pixelX, pixelY, approximateDistanceMeters, hitResultList);
+
+    public static unsafe void ArFrame_hitTestRay(ArSession session, ArFrame frame, float* rayOrigin3, float* rayDirection3, ArHitResultList hitResultList) => _emulator.ArFrame_hitTestRay(session, frame, rayOrigin3, rayDirection3, hitResultList);
+
+    public static void ArFrame_getLightEstimate(ArSession session, ArFrame frame, ArLightEstimate outLightEstimate) => _emulator.ArFrame_getLightEstimate(session, frame, outLightEstimate);
+
+    public static ArStatus ArFrame_acquirePointCloud(ArSession session, ArFrame frame, out ArPointCloud outPointCloud) => _emulator.ArFrame_acquirePointCloud(session, frame, out outPointCloud);
+
+    public static void ArFrame_acquireCamera(ArSession session, ArFrame frame, out ArCamera outCamera) => _emulator.ArFrame_acquireCamera(session, frame, out outCamera);
+
+    public static ArStatus ArFrame_acquireImageMetadata(ArSession session, ArFrame frame, out ArImageMetadata outMetadata) => _emulator.ArFrame_acquireImageMetadata(session, frame, out outMetadata);
+
+    public static ArStatus ArFrame_acquireCameraImage(ArSession session, ArFrame frame, out ArImage outImage) => _emulator.ArFrame_acquireCameraImage(session, frame, out outImage);
+
+    public static void ArFrame_getUpdatedAnchors(ArSession session, ArFrame frame, ArAnchorList outAnchorList) => _emulator.ArFrame_getUpdatedAnchors(session, frame, outAnchorList);
+
+    public static void ArFrame_getUpdatedTrackables(ArSession session, ArFrame frame, ArTrackableType filterType, ArTrackableList outTrackableList) => _emulator.ArFrame_getUpdatedTrackables(session, frame, filterType, outTrackableList);
+
+    public static void ArFrame_getUpdatedTrackData(ArSession session, ArFrame frame, in Guid trackIdUuid16, ArTrackDataList outTrackDataList) => _emulator.ArFrame_getUpdatedTrackData(session, frame, trackIdUuid16, outTrackDataList);
+
+    public static ArStatus ArFrame_acquireDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) => _emulator.ArFrame_acquireDepthImage(session, frame, out outDepthImage);
+
+    public static ArStatus ArFrame_acquireDepthImage16Bits(ArSession session, ArFrame frame, out ArImage outDepthImage) => _emulator.ArFrame_acquireDepthImage16Bits(session, frame, out outDepthImage);
+
+    public static ArStatus ArFrame_acquireDepthImageMeters(ArSession session, ArFrame frame, out ArImage outDepthImage) => _emulator.ArFrame_acquireDepthImageMeters(session, frame, out outDepthImage);
+
+    public static ArStatus ArFrame_acquireRawDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) => _emulator.ArFrame_acquireRawDepthImage(session, frame, out outDepthImage);
+
+    public static ArStatus ArFrame_acquireRawDepthImage16Bits(ArSession session, ArFrame frame, out ArImage outDepthImage) => _emulator.ArFrame_acquireRawDepthImage16Bits(session, frame, out outDepthImage);
+
+    public static ArStatus ArFrame_acquireRawDepthImageMeters(ArSession session, ArFrame frame, out ArImage outDepthImage) => _emulator.ArFrame_acquireRawDepthImageMeters(session, frame, out outDepthImage);
+
+    public static ArStatus ArFrame_acquireRawDepthConfidenceImage(ArSession session, ArFrame frame, out ArImage outConfidenceImage) => _emulator.ArFrame_acquireRawDepthConfidenceImage(session, frame, out outConfidenceImage);
+
+    public static ArStatus ArFrame_acquireSemanticImage(ArSession session, ArFrame frame, out ArImage outSemanticImage) => _emulator.ArFrame_acquireSemanticImage(session, frame, out outSemanticImage);
+
+    public static ArStatus ArFrame_acquireSemanticConfidenceImage(ArSession session, ArFrame frame, out ArImage outSemanticConfidenceImage) => _emulator.ArFrame_acquireSemanticConfidenceImage(session, frame, out outSemanticConfidenceImage);
+
+    public static ArStatus ArFrame_getSemanticLabelFraction(ArSession session, ArFrame frame, ArSemanticLabel queryLabel, out float outFraction) => _emulator.ArFrame_getSemanticLabelFraction(session, frame, queryLabel, out outFraction);
+
+    public static unsafe ArStatus ArFrame_getHardwareBuffer(ArSession session, ArFrame frame, out void* outHardwareBuffer) => _emulator.ArFrame_getHardwareBuffer(session, frame, out outHardwareBuffer);
+
+    public static void ArFrame_getCameraTextureName(ArSession session, ArFrame frame, out uint outTextureId) => _emulator.ArFrame_getCameraTextureName(session, frame, out outTextureId);
+
+    public static unsafe void ArPose_create(ArSession session, float* poseRaw, out ArPose outPose) => _emulator.ArPose_create(session, poseRaw, out outPose);
+
+    public static void ArPose_destroy(ArPose pose) => _emulator.ArPose_destroy(pose);
+
+    public static unsafe void ArPose_getPoseRaw(ArSession session, ArPose pose, float* outPoseRaw7) => _emulator.ArPose_getPoseRaw(session, pose, outPoseRaw7);
+
+    public static unsafe void ArPose_getMatrix(ArSession session, ArPose pose, float* outMatrixColMajor4x4) => _emulator.ArPose_getMatrix(session, pose, outMatrixColMajor4x4);
+
+    public static void ArCamera_getPose(ArSession session, ArCamera camera, ArPose outPose) => _emulator.ArCamera_getPose(session, camera, outPose);
+
+    public static void ArCamera_getDisplayOrientedPose(ArSession session, ArCamera camera, ArPose outPose) => _emulator.ArCamera_getDisplayOrientedPose(session, camera, outPose);
+
+    public static unsafe void ArCamera_getViewMatrix(ArSession session, ArCamera camera, float* outColMajor4x4) => _emulator.ArCamera_getViewMatrix(session, camera, outColMajor4x4);
+
+    public static void ArCamera_getTrackingState(ArSession session, ArCamera camera, out ArTrackingState outTrackingState) => _emulator.ArCamera_getTrackingState(session, camera, out outTrackingState);
+
+    public static void ArCamera_getTrackingFailureReason(ArSession session, ArCamera camera, out ArTrackingFailureReason outTrackingFailureReason) => _emulator.ArCamera_getTrackingFailureReason(session, camera, out outTrackingFailureReason);
+
+    public static unsafe void ArCamera_getProjectionMatrix(ArSession session, ArCamera camera, float near, float far, float* destColMajor4x4) => _emulator.ArCamera_getProjectionMatrix(session, camera, near, far, destColMajor4x4);
+
+    public static void ArCamera_getImageIntrinsics(ArSession session, ArCamera camera, ArCameraIntrinsics outCameraIntrinsics) => _emulator.ArCamera_getImageIntrinsics(session, camera, outCameraIntrinsics);
+
+    public static void ArCamera_getTextureIntrinsics(ArSession session, ArCamera camera, ArCameraIntrinsics outCameraIntrinsics) => _emulator.ArCamera_getTextureIntrinsics(session, camera, outCameraIntrinsics);
+
+    public static void ArCamera_release(ArCamera camera) => _emulator.ArCamera_release(camera);
+
+    public static void ArCameraIntrinsics_create(ArSession session, out ArCameraIntrinsics outCameraIntrinsics) => _emulator.ArCameraIntrinsics_create(session, out outCameraIntrinsics);
+
+    public static void ArCameraIntrinsics_getFocalLength(ArSession session, ArCameraIntrinsics intrinsics, out float outFx, out float outFy) => _emulator.ArCameraIntrinsics_getFocalLength(session, intrinsics, out outFx, out outFy);
+
+    public static void ArCameraIntrinsics_getPrincipalPoint(ArSession session, ArCameraIntrinsics intrinsics, out float outCx, out float outCy) => _emulator.ArCameraIntrinsics_getPrincipalPoint(session, intrinsics, out outCx, out outCy);
+
+    public static void ArCameraIntrinsics_getImageDimensions(ArSession session, ArCameraIntrinsics intrinsics, out int outWidth, out int outHeight) => _emulator.ArCameraIntrinsics_getImageDimensions(session, intrinsics, out outWidth, out outHeight);
+
+    public static void ArCameraIntrinsics_destroy(ArCameraIntrinsics cameraIntrinsics) => _emulator.ArCameraIntrinsics_destroy(cameraIntrinsics);
+
+    public static void ArTrackData_getFrameTimestamp(ArSession session, ArTrackData trackData, out long outTimestampNs) => _emulator.ArTrackData_getFrameTimestamp(session, trackData, out outTimestampNs);
+
+    public static unsafe void ArTrackData_getData(ArSession session, ArTrackData trackData, out byte* outData, out int outSize) => _emulator.ArTrackData_getData(session, trackData, out outData, out outSize);
+
+    public static void ArTrackData_release(ArTrackData trackData) => _emulator.ArTrackData_release(trackData);
+
+    public static void ArTrackDataList_create(ArSession session, out ArTrackDataList outTrackDataList) => _emulator.ArTrackDataList_create(session, out outTrackDataList);
+
+    public static void ArTrackDataList_destroy(ArTrackDataList trackDataList) => _emulator.ArTrackDataList_destroy(trackDataList);
+
+    public static void ArTrackDataList_getSize(ArSession session, ArTrackDataList trackDataList, out int outSize) => _emulator.ArTrackDataList_getSize(session, trackDataList, out outSize);
+
+    public static void ArTrackDataList_acquireItem(ArSession session, ArTrackDataList trackDataList, int index, out ArTrackData outTrackData) => _emulator.ArTrackDataList_acquireItem(session, trackDataList, index, out outTrackData);
+
+    public static void ArMesh_release(ArMesh mesh) => _emulator.ArMesh_release(mesh);
+
+    public static void ArMesh_getVertexListSize(ArSession session, ArMesh mesh, out int outNumVertices) => _emulator.ArMesh_getVertexListSize(session, mesh, out outNumVertices);
+
+    public static unsafe void ArMesh_getVertexList(ArSession session, ArMesh mesh, out float* outVertexPositionsXyz) => _emulator.ArMesh_getVertexList(session, mesh, out outVertexPositionsXyz);
+
+    public static void ArMesh_getIndexListSize(ArSession session, ArMesh mesh, out int outNumIndices) => _emulator.ArMesh_getIndexListSize(session, mesh, out outNumIndices);
+
+    public static unsafe void ArMesh_getIndexList(ArSession session, ArMesh mesh, out uint* outIndices) => _emulator.ArMesh_getIndexList(session, mesh, out outIndices);
+
+    public static void ArPointCloud_getNumberOfPoints(ArSession session, ArPointCloud pointCloud, out int outNumberOfPoints) => _emulator.ArPointCloud_getNumberOfPoints(session, pointCloud, out outNumberOfPoints);
+
+    public static unsafe void ArPointCloud_getData(ArSession session, ArPointCloud pointCloud, out float* outPointCloudData) => _emulator.ArPointCloud_getData(session, pointCloud, out outPointCloudData);
+
+    public static unsafe void ArPointCloud_getPointIds(ArSession session, ArPointCloud pointCloud, out int* outPointIds) => _emulator.ArPointCloud_getPointIds(session, pointCloud, out outPointIds);
+
+    public static void ArPointCloud_getTimestamp(ArSession session, ArPointCloud pointCloud, out long outTimestampNs) => _emulator.ArPointCloud_getTimestamp(session, pointCloud, out outTimestampNs);
+
+    public static void ArPointCloud_release(ArPointCloud pointCloud) => _emulator.ArPointCloud_release(pointCloud);
+
+    public static void ArImageMetadata_release(ArImageMetadata metadata) => _emulator.ArImageMetadata_release(metadata);
+
+    public static unsafe void ArImageMetadata_getAllKeys(ArSession session, ArImageMetadata imageMetadata, out int outNumberOfTags, out uint* outTags) => _emulator.ArImageMetadata_getAllKeys(session, imageMetadata, out outNumberOfTags, out outTags);
+
+    public static ArStatus ArImageMetadata_getConstEntry(ArSession session, ArImageMetadata imageMetadata, uint tag, out ArImageMetadata_const_entry outMetadataEntry) => _emulator.ArImageMetadata_getConstEntry(session, imageMetadata, tag, out outMetadataEntry);
+
+    public static void ArImage_getWidth(ArSession session, ArImage image, out int outWidth) => _emulator.ArImage_getWidth(session, image, out outWidth);
+
+    public static void ArImage_getHeight(ArSession session, ArImage image, out int outHeight) => _emulator.ArImage_getHeight(session, image, out outHeight);
+
+    public static void ArImage_getTimestamp(ArSession session, ArImage image, out long outTimestampNs) => _emulator.ArImage_getTimestamp(session, image, out outTimestampNs);
+
+    public static void ArImage_getFormat(ArSession session, ArImage image, out ArImageFormat outFormat) => _emulator.ArImage_getFormat(session, image, out outFormat);
+
+    public static void ArImage_getNumberOfPlanes(ArSession session, ArImage image, out int outNumPlanes) => _emulator.ArImage_getNumberOfPlanes(session, image, out outNumPlanes);
+
+    public static void ArImage_getPlanePixelStride(ArSession session, ArImage image, int planeIndex, out int outPixelStride) => _emulator.ArImage_getPlanePixelStride(session, image, planeIndex, out outPixelStride);
+
+    public static void ArImage_getPlaneRowStride(ArSession session, ArImage image, int planeIndex, out int outRowStride) => _emulator.ArImage_getPlaneRowStride(session, image, planeIndex, out outRowStride);
+
+    public static unsafe void ArImage_getPlaneData(ArSession session, ArImage image, int planeIndex, out byte* outData, out int outDataLength) => _emulator.ArImage_getPlaneData(session, image, planeIndex, out outData, out outDataLength);
+
+    public static void ArImage_release(ArImage image) => _emulator.ArImage_release(image);
+
+    public static void ArLightEstimate_create(ArSession session, out ArLightEstimate outLightEstimate) => _emulator.ArLightEstimate_create(session, out outLightEstimate);
+
+    public static void ArLightEstimate_destroy(ArLightEstimate lightEstimate) => _emulator.ArLightEstimate_destroy(lightEstimate);
+
+    public static void ArLightEstimate_getState(ArSession session, ArLightEstimate lightEstimate, out ArLightEstimateState outLightEstimateState) => _emulator.ArLightEstimate_getState(session, lightEstimate, out outLightEstimateState);
+
+    public static void ArLightEstimate_getPixelIntensity(ArSession session, ArLightEstimate lightEstimate, out float outPixelIntensity) => _emulator.ArLightEstimate_getPixelIntensity(session, lightEstimate, out outPixelIntensity);
+
+    public static unsafe void ArLightEstimate_getColorCorrection(ArSession session, ArLightEstimate lightEstimate, float* outColorCorrection4) => _emulator.ArLightEstimate_getColorCorrection(session, lightEstimate, outColorCorrection4);
+
+    public static void ArLightEstimate_getTimestamp(ArSession session, ArLightEstimate lightEstimate, out long outTimestampNs) => _emulator.ArLightEstimate_getTimestamp(session, lightEstimate, out outTimestampNs);
+
+    public static unsafe void ArLightEstimate_getEnvironmentalHdrMainLightDirection(ArSession session, ArLightEstimate lightEstimate, float* outDirection3) => _emulator.ArLightEstimate_getEnvironmentalHdrMainLightDirection(session, lightEstimate, outDirection3);
+
+    public static unsafe void ArLightEstimate_getEnvironmentalHdrMainLightIntensity(ArSession session, ArLightEstimate lightEstimate, float* outIntensity3) => _emulator.ArLightEstimate_getEnvironmentalHdrMainLightIntensity(session, lightEstimate, outIntensity3);
+
+    public static unsafe void ArLightEstimate_getEnvironmentalHdrAmbientSphericalHarmonics(ArSession session, ArLightEstimate lightEstimate, float* outCoefficients27) => _emulator.ArLightEstimate_getEnvironmentalHdrAmbientSphericalHarmonics(session, lightEstimate, outCoefficients27);
+
+    public static void ArLightEstimate_acquireEnvironmentalHdrCubemap(ArSession session, ArLightEstimate lightEstimate, out ArImageCubemap outTextures6) => _emulator.ArLightEstimate_acquireEnvironmentalHdrCubemap(session, lightEstimate, out outTextures6);
+
+    public static void ArAnchorList_create(ArSession session, out ArAnchorList outAnchorList) => _emulator.ArAnchorList_create(session, out outAnchorList);
+
+    public static void ArAnchorList_destroy(ArAnchorList anchorList) => _emulator.ArAnchorList_destroy(anchorList);
+
+    public static void ArAnchorList_getSize(ArSession session, ArAnchorList anchorList, out int outSize) => _emulator.ArAnchorList_getSize(session, anchorList, out outSize);
+
+    public static void ArAnchorList_acquireItem(ArSession session, ArAnchorList anchorList, int index, out ArAnchor outAnchor) => _emulator.ArAnchorList_acquireItem(session, anchorList, index, out outAnchor);
+
+    public static void ArAnchor_getPose(ArSession session, ArAnchor anchor, ArPose outPose) => _emulator.ArAnchor_getPose(session, anchor, outPose);
+
+    public static void ArAnchor_getTrackingState(ArSession session, ArAnchor anchor, out ArTrackingState outTrackingState) => _emulator.ArAnchor_getTrackingState(session, anchor, out outTrackingState);
+
+    public static void ArAnchor_detach(ArSession session, ArAnchor anchor) => _emulator.ArAnchor_detach(session, anchor);
+
+    public static void ArAnchor_release(ArAnchor anchor) => _emulator.ArAnchor_release(anchor);
+
+    public static unsafe void ArAnchor_acquireCloudAnchorId(ArSession session, ArAnchor anchor, out sbyte* outCloudAnchorId) => _emulator.ArAnchor_acquireCloudAnchorId(session, anchor, out outCloudAnchorId);
+
+    public static void ArAnchor_getCloudAnchorState(ArSession session, ArAnchor anchor, out ArCloudAnchorState outState) => _emulator.ArAnchor_getCloudAnchorState(session, anchor, out outState);
+
+    public static void ArAnchor_getTerrainAnchorState(ArSession session, ArAnchor anchor, out ArTerrainAnchorState outState) => _emulator.ArAnchor_getTerrainAnchorState(session, anchor, out outState);
+
+    public static void ArTrackableList_create(ArSession session, out ArTrackableList outTrackableList) => _emulator.ArTrackableList_create(session, out outTrackableList);
+
+    public static void ArTrackableList_destroy(ArTrackableList trackableList) => _emulator.ArTrackableList_destroy(trackableList);
+
+    public static void ArTrackableList_getSize(ArSession session, ArTrackableList trackableList, out int outSize) => _emulator.ArTrackableList_getSize(session, trackableList, out outSize);
+
+    public static void ArTrackableList_acquireItem(ArSession session, ArTrackableList trackableList, int index, out ArTrackable outTrackable) => _emulator.ArTrackableList_acquireItem(session, trackableList, index, out outTrackable);
+
+    public static void ArTrackable_release(ArTrackable trackable) => _emulator.ArTrackable_release(trackable);
+
+    public static void ArTrackable_getType(ArSession session, ArTrackable trackable, out ArTrackableType outTrackableType) => _emulator.ArTrackable_getType(session, trackable, out outTrackableType);
+
+    public static void ArTrackable_getTrackingState(ArSession session, ArTrackable trackable, out ArTrackingState outTrackingState) => _emulator.ArTrackable_getTrackingState(session, trackable, out outTrackingState);
+
+    public static ArStatus ArTrackable_acquireNewAnchor(ArSession session, ArTrackable trackable, ArPose pose, out ArAnchor outAnchor) => _emulator.ArTrackable_acquireNewAnchor(session, trackable, pose, out outAnchor);
+
+    public static void ArTrackable_getAnchors(ArSession session, ArTrackable trackable, ArAnchorList outAnchorList) => _emulator.ArTrackable_getAnchors(session, trackable, outAnchorList);
+
+    public static void ArPlane_acquireSubsumedBy(ArSession session, ArPlane plane, out ArPlane outSubsumedBy) => _emulator.ArPlane_acquireSubsumedBy(session, plane, out outSubsumedBy);
+
+    public static void ArPlane_getType(ArSession session, ArPlane plane, out ArPlaneType outPlaneType) => _emulator.ArPlane_getType(session, plane, out outPlaneType);
+
+    public static void ArPlane_getCenterPose(ArSession session, ArPlane plane, ArPose outPose) => _emulator.ArPlane_getCenterPose(session, plane, outPose);
+
+    public static void ArPlane_getExtentX(ArSession session, ArPlane plane, out float outExtentX) => _emulator.ArPlane_getExtentX(session, plane, out outExtentX);
+
+    public static void ArPlane_getExtentZ(ArSession session, ArPlane plane, out float outExtentZ) => _emulator.ArPlane_getExtentZ(session, plane, out outExtentZ);
+
+    public static void ArPlane_getPolygonSize(ArSession session, ArPlane plane, out int outPolygonSize) => _emulator.ArPlane_getPolygonSize(session, plane, out outPolygonSize);
+
+    public static unsafe void ArPlane_getPolygon(ArSession session, ArPlane plane, float* outPolygonXz) => _emulator.ArPlane_getPolygon(session, plane, outPolygonXz);
+
+    public static void ArPlane_isPoseInExtents(ArSession session, ArPlane plane, ArPose pose, out int outPoseInExtents) => _emulator.ArPlane_isPoseInExtents(session, plane, pose, out outPoseInExtents);
+
+    public static void ArPlane_isPoseInPolygon(ArSession session, ArPlane plane, ArPose pose, out int outPoseInPolygon) => _emulator.ArPlane_isPoseInPolygon(session, plane, pose, out outPoseInPolygon);
+
+    public static void ArPoint_getPose(ArSession session, ArPoint point, ArPose outPose) => _emulator.ArPoint_getPose(session, point, outPose);
+
+    public static void ArPoint_getOrientationMode(ArSession session, ArPoint point, out ArPointOrientationMode outOrientationMode) => _emulator.ArPoint_getOrientationMode(session, point, out outOrientationMode);
+
+    public static void ArInstantPlacementPoint_getPose(ArSession session, ArInstantPlacementPoint instantPlacementPoint, ArPose outPose) => _emulator.ArInstantPlacementPoint_getPose(session, instantPlacementPoint, outPose);
+
+    public static void ArInstantPlacementPoint_getTrackingMethod(ArSession session, ArInstantPlacementPoint instantPlacementPoint, out ArInstantPlacementPointTrackingMethod outTrackingMethod) => _emulator.ArInstantPlacementPoint_getTrackingMethod(session, instantPlacementPoint, out outTrackingMethod);
+
+    public static void ArAugmentedImage_getCenterPose(ArSession session, ArAugmentedImage augmentedImage, ArPose outPose) => _emulator.ArAugmentedImage_getCenterPose(session, augmentedImage, outPose);
+
+    public static void ArAugmentedImage_getExtentX(ArSession session, ArAugmentedImage augmentedImage, out float outExtentX) => _emulator.ArAugmentedImage_getExtentX(session, augmentedImage, out outExtentX);
+
+    public static void ArAugmentedImage_getExtentZ(ArSession session, ArAugmentedImage augmentedImage, out float outExtentZ) => _emulator.ArAugmentedImage_getExtentZ(session, augmentedImage, out outExtentZ);
+
+    public static void ArAugmentedImage_getIndex(ArSession session, ArAugmentedImage augmentedImage, out int outIndex) => _emulator.ArAugmentedImage_getIndex(session, augmentedImage, out outIndex);
+
+    public static unsafe void ArAugmentedImage_acquireName(ArSession session, ArAugmentedImage augmentedImage, out sbyte* outAugmentedImageName) => _emulator.ArAugmentedImage_acquireName(session, augmentedImage, out outAugmentedImageName);
+
+    public static void ArAugmentedImage_getTrackingMethod(ArSession session, ArAugmentedImage image, out ArAugmentedImageTrackingMethod outTrackingMethod) => _emulator.ArAugmentedImage_getTrackingMethod(session, image, out outTrackingMethod);
+
+    public static unsafe void ArAugmentedFace_getMeshVertices(ArSession session, ArAugmentedFace face, out float* outVertices, out int outNumberOfVertices) => _emulator.ArAugmentedFace_getMeshVertices(session, face, out outVertices, out outNumberOfVertices);
+
+    public static unsafe void ArAugmentedFace_getMeshNormals(ArSession session, ArAugmentedFace face, out float* outNormals, out int outNumberOfNormals) => _emulator.ArAugmentedFace_getMeshNormals(session, face, out outNormals, out outNumberOfNormals);
+
+    public static unsafe void ArAugmentedFace_getMeshTextureCoordinates(ArSession session, ArAugmentedFace face, out float* outTextureCoordinates, out int outNumberOfTextureCoordinates) => _emulator.ArAugmentedFace_getMeshTextureCoordinates(session, face, out outTextureCoordinates, out outNumberOfTextureCoordinates);
+
+    public static unsafe void ArAugmentedFace_getMeshTriangleIndices(ArSession session, ArAugmentedFace face, out ushort* outTriangleIndices, out int outNumberOfTriangles) => _emulator.ArAugmentedFace_getMeshTriangleIndices(session, face, out outTriangleIndices, out outNumberOfTriangles);
+
+    public static void ArAugmentedFace_getRegionPose(ArSession session, ArAugmentedFace face, ArAugmentedFaceRegionType regionType, ArPose outPose) => _emulator.ArAugmentedFace_getRegionPose(session, face, regionType, outPose);
+
+    public static void ArAugmentedFace_getCenterPose(ArSession session, ArAugmentedFace face, ArPose outPose) => _emulator.ArAugmentedFace_getCenterPose(session, face, outPose);
+
+    public static void ArAugmentedImageDatabase_create(ArSession session, out ArAugmentedImageDatabase outAugmentedImageDatabase) => _emulator.ArAugmentedImageDatabase_create(session, out outAugmentedImageDatabase);
+
+    public static unsafe ArStatus ArAugmentedImageDatabase_deserialize(ArSession session, byte* databaseRawBytes, long databaseRawBytesSize, out ArAugmentedImageDatabase outAugmentedImageDatabase) => _emulator.ArAugmentedImageDatabase_deserialize(session, databaseRawBytes, databaseRawBytesSize, out outAugmentedImageDatabase);
+
+    public static unsafe void ArAugmentedImageDatabase_serialize(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase, out byte* outImageDatabaseRawBytes, out long outImageDatabaseRawBytesSize) => _emulator.ArAugmentedImageDatabase_serialize(session, augmentedImageDatabase, out outImageDatabaseRawBytes, out outImageDatabaseRawBytesSize);
+
+    public static unsafe ArStatus ArAugmentedImageDatabase_addImage(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase, sbyte* imageName, byte* imageGrayscalePixels, int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, out int outIndex) => _emulator.ArAugmentedImageDatabase_addImage(session, augmentedImageDatabase, imageName, imageGrayscalePixels, imageWidthInPixels, imageHeightInPixels, imageStrideInPixels, out outIndex);
+
+    public static unsafe ArStatus ArAugmentedImageDatabase_addImageWithPhysicalSize(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase, sbyte* imageName, byte* imageGrayscalePixels, int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, float imageWidthInMeters, out int outIndex) => _emulator.ArAugmentedImageDatabase_addImageWithPhysicalSize(session, augmentedImageDatabase, imageName, imageGrayscalePixels, imageWidthInPixels, imageHeightInPixels, imageStrideInPixels, imageWidthInMeters, out outIndex);
+
+    public static void ArAugmentedImageDatabase_getNumImages(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase, out int outNumberOfImages) => _emulator.ArAugmentedImageDatabase_getNumImages(session, augmentedImageDatabase, out outNumberOfImages);
+
+    public static void ArAugmentedImageDatabase_destroy(ArAugmentedImageDatabase augmentedImageDatabase) => _emulator.ArAugmentedImageDatabase_destroy(augmentedImageDatabase);
+
+    public static void ArHitResultList_create(ArSession session, out ArHitResultList outHitResultList) => _emulator.ArHitResultList_create(session, out outHitResultList);
+
+    public static void ArHitResultList_destroy(ArHitResultList hitResultList) => _emulator.ArHitResultList_destroy(hitResultList);
+
+    public static void ArHitResultList_getSize(ArSession session, ArHitResultList hitResultList, out int outSize) => _emulator.ArHitResultList_getSize(session, hitResultList, out outSize);
+
+    public static void ArHitResultList_getItem(ArSession session, ArHitResultList hitResultList, int index, ArHitResult outHitResult) => _emulator.ArHitResultList_getItem(session, hitResultList, index, outHitResult);
+
+    public static void ArHitResult_create(ArSession session, out ArHitResult outHitResult) => _emulator.ArHitResult_create(session, out outHitResult);
+
+    public static void ArHitResult_destroy(ArHitResult hitResult) => _emulator.ArHitResult_destroy(hitResult);
+
+    public static void ArHitResult_getDistance(ArSession session, ArHitResult hitResult, out float outDistance) => _emulator.ArHitResult_getDistance(session, hitResult, out outDistance);
+
+    public static void ArHitResult_getHitPose(ArSession session, ArHitResult hitResult, ArPose outPose) => _emulator.ArHitResult_getHitPose(session, hitResult, outPose);
+
+    public static void ArHitResult_acquireTrackable(ArSession session, ArHitResult hitResult, out ArTrackable outTrackable) => _emulator.ArHitResult_acquireTrackable(session, hitResult, out outTrackable);
+
+    public static ArStatus ArHitResult_acquireNewAnchor(ArSession session, ArHitResult hitResult, out ArAnchor outAnchor) => _emulator.ArHitResult_acquireNewAnchor(session, hitResult, out outAnchor);
+
+    public static unsafe void ArString_release(sbyte* str) => _emulator.ArString_release(str);
+
+    public static unsafe void ArByteArray_release(byte* byteArray) => _emulator.ArByteArray_release(byteArray);
+
+    public static void ArEarth_getEarthState(ArSession session, ArEarth earth, out ArEarthState outState) => _emulator.ArEarth_getEarthState(session, earth, out outState);
+
+    public static void ArEarth_getCameraGeospatialPose(ArSession session, ArEarth earth, ArGeospatialPose outCameraGeospatialPose) => _emulator.ArEarth_getCameraGeospatialPose(session, earth, outCameraGeospatialPose);
+
+    public static ArStatus ArEarth_getGeospatialPose(ArSession session, ArEarth earth, ArPose pose, ArGeospatialPose outGeospatialPose) => _emulator.ArEarth_getGeospatialPose(session, earth, pose, outGeospatialPose);
+
+    public static ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, ArPose outPose) => _emulator.ArEarth_getPose(session, earth, latitude, longitude, altitude, eusQuaternion4, outPose);
+
+    public static ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, out ArAnchor outAnchor) => _emulator.ArEarth_acquireNewAnchor(session, earth, latitude, longitude, altitude, eusQuaternion4, out outAnchor);
+
+    public static ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, out ArAnchor outAnchor) => _emulator.ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, out outAnchor);
+
+    public static unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => _emulator.ArEarth_resolveAnchorOnTerrainAsync(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, context, callback, out outFuture);
+
+    public static unsafe ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, in float eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => _emulator.ArEarth_resolveAnchorOnRooftopAsync(session, earth, latitude, longitude, altitudeAboveRooftop, eusQuaternion4, context, callback, out outFuture);
+
+    public static void ArResolveAnchorOnTerrainFuture_acquireResultAnchor(ArSession session, ArResolveAnchorOnTerrainFuture future, out ArAnchor outAnchor) => _emulator.ArResolveAnchorOnTerrainFuture_acquireResultAnchor(session, future, out outAnchor);
+
+    public static void ArResolveAnchorOnTerrainFuture_getResultTerrainAnchorState(ArSession session, ArResolveAnchorOnTerrainFuture future, out ArTerrainAnchorState outTerrainAnchorState) => _emulator.ArResolveAnchorOnTerrainFuture_getResultTerrainAnchorState(session, future, out outTerrainAnchorState);
+
+    public static void ArResolveAnchorOnRooftopFuture_acquireResultAnchor(ArSession session, ArResolveAnchorOnRooftopFuture future, out ArAnchor outAnchor) => _emulator.ArResolveAnchorOnRooftopFuture_acquireResultAnchor(session, future, out outAnchor);
+
+    public static void ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState(ArSession session, ArResolveAnchorOnRooftopFuture future, out ArRooftopAnchorState outRooftopAnchorState) => _emulator.ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState(session, future, out outRooftopAnchorState);
+
+    public static void ArVpsAvailabilityFuture_getState(ArSession session, ArVpsAvailabilityFuture future, out ArFutureState outState) => _emulator.ArVpsAvailabilityFuture_getState(session, future, out outState);
+
+    public static void ArVpsAvailabilityFuture_getResult(ArSession session, ArVpsAvailabilityFuture future, out ArVpsAvailability outResultAvailability) => _emulator.ArVpsAvailabilityFuture_getResult(session, future, out outResultAvailability);
+
+    public static void ArVpsAvailabilityFuture_cancel(ArSession session, ArVpsAvailabilityFuture future, out int outWasCancelled) => _emulator.ArVpsAvailabilityFuture_cancel(session, future, out outWasCancelled);
+
+    public static void ArVpsAvailabilityFuture_release(ArVpsAvailabilityFuture future) => _emulator.ArVpsAvailabilityFuture_release(future);
+
+    public static void ArGeospatialPose_create(ArSession session, out ArGeospatialPose outPose) => _emulator.ArGeospatialPose_create(session, out outPose);
+
+    public static void ArGeospatialPose_destroy(ArGeospatialPose pose) => _emulator.ArGeospatialPose_destroy(pose);
+
+    public static void ArGeospatialPose_getLatitudeLongitude(ArSession session, ArGeospatialPose geospatialPose, out double outLatitudeDegrees, out double outLongitudeDegrees) => _emulator.ArGeospatialPose_getLatitudeLongitude(session, geospatialPose, out outLatitudeDegrees, out outLongitudeDegrees);
+
+    public static void ArGeospatialPose_getHorizontalAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHorizontalAccuracyMeters) => _emulator.ArGeospatialPose_getHorizontalAccuracy(session, geospatialPose, out outHorizontalAccuracyMeters);
+
+    public static void ArGeospatialPose_getAltitude(ArSession session, ArGeospatialPose geospatialPose, out double outAltitudeMeters) => _emulator.ArGeospatialPose_getAltitude(session, geospatialPose, out outAltitudeMeters);
+
+    public static void ArGeospatialPose_getVerticalAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outVerticalAccuracyMeters) => _emulator.ArGeospatialPose_getVerticalAccuracy(session, geospatialPose, out outVerticalAccuracyMeters);
+
+    public static void ArGeospatialPose_getHeading(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingDegrees) => _emulator.ArGeospatialPose_getHeading(session, geospatialPose, out outHeadingDegrees);
+
+    public static void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees) => _emulator.ArGeospatialPose_getHeadingAccuracy(session, geospatialPose, out outHeadingAccuracyDegrees);
+
+    public static void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, out float outQuaternion4) => _emulator.ArGeospatialPose_getEastUpSouthQuaternion(session, geospatialPose, out outQuaternion4);
+
+    public static void ArGeospatialPose_getOrientationYawAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outOrientationYawAccuracyDegrees) => _emulator.ArGeospatialPose_getOrientationYawAccuracy(session, geospatialPose, out outOrientationYawAccuracyDegrees);
+
+    public static void ArStreetscapeGeometry_getMeshPose(ArSession session, ArStreetscapeGeometry streetscapeGeometry, ArPose outPose) => _emulator.ArStreetscapeGeometry_getMeshPose(session, streetscapeGeometry, outPose);
+
+    public static void ArStreetscapeGeometry_getType(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArStreetscapeGeometryType outType) => _emulator.ArStreetscapeGeometry_getType(session, streetscapeGeometry, out outType);
+
+    public static void ArStreetscapeGeometry_getQuality(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArStreetscapeGeometryQuality outQuality) => _emulator.ArStreetscapeGeometry_getQuality(session, streetscapeGeometry, out outQuality);
+
+    public static void ArStreetscapeGeometry_acquireMesh(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArMesh outMesh) => _emulator.ArStreetscapeGeometry_acquireMesh(session, streetscapeGeometry, out outMesh);
+  }
+
+#elif UNITY_ANDROID
 
   public static class PInvoke {
     [DllImport("arcore_sdk_c")]
@@ -972,4 +1590,6 @@ namespace Mekin.ArCore.Interop {
     [DllImport("arcore_sdk_c")]
     public static extern void ArStreetscapeGeometry_acquireMesh(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArMesh outMesh);
   }
+
+#endif
 }

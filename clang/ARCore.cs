@@ -1,4 +1,5 @@
-﻿using Yarr.CSharp;
+﻿using System.Text;
+using Yarr.CSharp;
 using Yarr.Utils;
 
 namespace Yarr.Clang;
@@ -231,5 +232,46 @@ public static class ARCore {
 
       s.Members.Add(method);
     }
+  }
+
+  public static Method CreateEmulatorMethod(Method pinvokeMethod) {
+    var body = new StringBuilder();
+    foreach (var param in pinvokeMethod.Parameters) {
+      if ((param.Modifiers & Modifier.Out) != 0) {
+        body.AppendLine($"{param.Name} = default;");
+      }
+    }
+
+    if (pinvokeMethod.Type != Primitive.Void) {
+      body.AppendLine("return default;");
+    }
+
+    var emulatorMethod = new Method {
+      Modifiers = Modifier.Public | Modifier.Virtual,
+      Name = pinvokeMethod.Name,
+      Type = pinvokeMethod.Type,
+      Parameters = pinvokeMethod.Parameters,
+      Body = body.ToString(),
+    };
+
+    if ((pinvokeMethod.Modifiers & Modifier.Unsafe) != 0) {
+      emulatorMethod.Modifiers |= Modifier.Unsafe;
+    }
+
+    return emulatorMethod;
+  }
+
+  public static Method CreateShimMethod(Method pinvokeMethod) {
+    var arguments = pinvokeMethod.Parameters
+      .Select(p => (p.Modifiers & Modifier.Out) != 0 ? $"out {p.Name}" : p.Name);
+
+    return new Method {
+      Modifiers = pinvokeMethod.Modifiers & ~Modifier.Extern,
+      Name = pinvokeMethod.Name,
+      Type = pinvokeMethod.Type,
+      Parameters = pinvokeMethod.Parameters,
+      IsExpressionBodied = true,
+      Body = $"_emulator.{pinvokeMethod.Name}({string.Join(", ", arguments)})",
+    };
   }
 }

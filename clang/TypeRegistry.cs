@@ -560,6 +560,7 @@ public class TypeRegistry {
         } else if (typedef.PointeeType is FunctionProtoType functionPrototype) {
           var @delegate = new Delegate {
             Name = typedef.ToString(),
+            Namespace = Constants.InteropNamespace,
             Attributes = [new UnmanagedFunctionPointer()],
             Parameters = typedef.Decl.CursorChildren
               .OfType<ParmVarDecl>()

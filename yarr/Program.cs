@@ -82,6 +82,8 @@ static class Program {
 
     var typeRegistry = TypeRegistry.Instance;
     var pinvokeMethods = new List<Method>();
+    var shimMethods = new List<Method>();
+    var emulatorMethods = new List<Method>();
     var dllimport = new DllImport("arcore_sdk_c");
     foreach (var (typename, functionDecls) in functions) {
       var artype = TypeRegistry.Instance.Get(typename) as CompoundType;
@@ -182,6 +184,9 @@ static class Program {
             ARCore.AddStaticMethodsFromPInvoke(@class, pinvokeMethod, functionOverride);
           }
         }
+
+        emulatorMethods.Add(ARCore.CreateEmulatorMethod(pinvokeMethod));
+        shimMethods.Add(ARCore.CreateShimMethod(pinvokeMethod));
       }
     }
 
@@ -192,7 +197,43 @@ static class Program {
     var pinvokes = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Members = pinvokeMethods.Cast<Member>().ToList(),
+      Members = [.. pinvokeMethods,],
+      Namespace = Constants.InteropNamespace,
+      SeparateMembers = true,
+    };
+
+    var emulator = new Class {
+      Modifiers = Modifier.Public | Modifier.Abstract | Modifier.Partial,
+      Name = "Emulator",
+      Members = [.. emulatorMethods],
+      Namespace = "Mekin.ArCore",
+      SeparateMembers = true,
+    };
+
+    var editorShim = new Class {
+      Modifiers = Modifier.Public | Modifier.Static,
+      Name = "PInvoke",
+      Members = [
+        new Property {
+          Modifiers = Modifier.Public | Modifier.Static,
+          Name = "Emulator",
+          Type = emulator,
+          Getter = new PropertyMethod {
+            IsExpressionBodied = true,
+            Body = "_emulator",
+          },
+          Setter = new PropertyMethod {
+            IsExpressionBodied = true,
+            Body = "_emulator = value"
+          },
+        },
+        new Field {
+          Modifiers = Modifier.Static,
+          Name = "_emulator",
+          Type = emulator,
+          Value = "new DefaultEmulator()",
+        },
+        .. shimMethods,],
       Namespace = "Mekin.ArCore.Interop",
       SeparateMembers = true,
     };
@@ -202,7 +243,7 @@ static class Program {
       Namespace = "Mekin.ArCore",
       AdditionalNamespaces = [pinvokes.Namespace],
       StaticUsings = [pinvokes.FullyQualifiedName],
-      Types = [
+      Renderables = [
         .. TypeRegistry.Instance.ARCoreEnums,
         .. TypeRegistry.Instance.ARCoreObjects,
         .. TypeRegistry.Instance.ARCoreStatics,
@@ -220,8 +261,21 @@ static class Program {
         """
       ],
       Namespace = pinvokes.Namespace,
-      Types = [.. TypeRegistry.Instance.ARCoreDelegates, pinvokes,],
+      Renderables = [
+        .. TypeRegistry.Instance.ARCoreDelegates,
+        If.Editor,
+        editorShim,
+        Elif.Android,
+        pinvokes,
+        PreprocessorDirective.Endif,
+      ],
     }, Path.Combine(_packagePath, "Runtime", "Interop", "Bindings.gen.cs"));
+
+    WriteFile(new CSharp.File {
+      Comments = [_license],
+      Namespace = emulator.Namespace,
+      Renderables = [emulator],
+    }, Path.Combine(_packagePath, "Runtime", "Emulator", "Emulator.gen.cs"));
   }
 
   static void WriteFile(CSharp.File file, string path) {
