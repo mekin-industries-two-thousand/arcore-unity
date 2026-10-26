@@ -24,8 +24,7 @@ namespace Mekin.ARCoreSamples {
 
     readonly Dictionary<ArPlane, Transform> _planes = new();
 
-    readonly HashSet<ArPlane> _existingPlanes = new();
-    readonly HashSet<ArPlane> _destroyedPlanes = new();
+    readonly HashSet<ArPlane> _planesToRemove = new();
 
     ARCoreRenderFeature _renderFeature;
 
@@ -152,9 +151,8 @@ namespace Mekin.ARCoreSamples {
                 //
                 // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
                 // that have been subsumed.
-                var subsumedBy = plane.AcquireSubsumedBy(session);
+                using var subsumedBy = plane.AcquireSubsumedBy(session);
                 if (!subsumedBy.IsNull) {
-                  subsumedBy.Release();
                   plane.Release();
 
                   // Ignore subsumed (merged) planes
@@ -179,74 +177,37 @@ namespace Mekin.ARCoreSamples {
                   }
 
                   _planes.Add(plane, planeObj);
-                } else if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                } else {
                   // We already have a reference to it, so it is safe to release this reference
                   plane.Release();
 
-                  // If the GameObject already exists, then just get the sharedMesh
-                  mesh = filter.sharedMesh;
+                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                    // If the GameObject already exists, then just get the sharedMesh
+                    mesh = filter.sharedMesh;
+                  }
                 }
 
                 planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
 
                 if (mesh) {
-                  Profiler.BeginSample("Update Mesh");
-                  // TODO(tim): Use jobs
-
-                  // Use a native array to avoid GC allocations
-                  using var polygon = plane.GetPolygon(session, Allocator.Temp);
-
-                  // The plane polygon is defined in the x-z plane around (0, 0) with normal pointing up (+y).
-                  // The mesh's GameObject is transformed by the plane's center point.
-
-                  // The polygon is always convex, so we can create a triangle mesh by using the center as a common point
-                  using var vertexArray = new NativeArray<Vector3>(polygon.Length + 1, Allocator.Temp);
-                  var vertices = vertexArray;
-                  for (var i = 0; i < polygon.Length; i++) {
-                    vertices[i] = new(polygon[i].x, 0, polygon[i].y);
-                  }
-
-                  using var normalArray = new NativeArray<Vector3>(vertices.Length, Allocator.Temp);
-                  var normals = normalArray;
-                  for (var i = 0; i < normals.Length; i++) {
-                    normals[i] = Vector3.up;
-                  }
-
-                  using var indexArray = new NativeArray<int>(polygon.Length * 3, Allocator.Temp);
-                  var indices = indexArray;
-                  for (var i = 0; i < polygon.Length; i++) {
-                    indices[i * 3 + 0] = polygon.Length;
-                    indices[i * 3 + 1] = (i + 1) % polygon.Length;
-                    indices[i * 3 + 2] = i;
-                  }
-
-                  if (mesh.vertexCount != vertices.Length) {
-                    mesh.Clear();
-                  }
-
-                  mesh.SetVertices(vertices);
-                  mesh.SetNormals(normals);
-                  mesh.SetIndices(indices, MeshTopology.Triangles, 0, calculateBounds: true);
-
-                  Profiler.EndSample();
+                  Util.UpdateMeshFromPlanePolygon(session, plane, mesh);
                 }
               }
 
               Profiler.BeginSample("Remove destroyed planes");
               // Collect all existing planes
-              _existingPlanes.Clear();
+              _planesToRemove.Clear();
               session.GetAllTrackables<ArPlane>(list);
               foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
                 using (plane) {
-                  _existingPlanes.Add(plane);
+                  _planesToRemove.Add(plane);
                 }
               }
 
               // Now find planes in our dictionary that no longer exist
-              _destroyedPlanes.Clear();
               foreach (var (plane, planeObj) in _planes) {
-                var subsumedBy = plane.AcquireSubsumedBy(session);
-                if (!subsumedBy.IsNull || !_existingPlanes.Contains(plane)) {
+                using var subsumedBy = plane.AcquireSubsumedBy(session);
+                if (!subsumedBy.IsNull || !_planesToRemove.Contains(plane)) {
                   // Plane doesn't exist; destroy it.
                   if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
                     if (meshFilter.sharedMesh) {
@@ -255,17 +216,15 @@ namespace Mekin.ARCoreSamples {
                   }
 
                   Destroy(planeObj.gameObject);
-                  _destroyedPlanes.Add(plane);
-                }
-
-                if (!subsumedBy.IsNull) {
-                  subsumedBy.Release();
+                } else {
+                  // Keep this one
+                  _planesToRemove.Remove(plane);
                 }
               }
 
-              // Finally, remove them. This has to be separate from the above loop because we can't modify the
-              // dictionary while iterating it.
-              foreach (var plane in _destroyedPlanes) {
+              // Finally, remove them from the dictionary. This has to be separate from the above loop because we can't
+              // modify the dictionary while iterating it.
+              foreach (var plane in _planesToRemove) {
                 _planes.Remove(plane);
               }
               Profiler.EndSample();

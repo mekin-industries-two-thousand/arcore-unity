@@ -1,4 +1,7 @@
-﻿using UnityEngine;
+﻿using System;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.Profiling;
 
 namespace Mekin.ArCore {
   public static class Util {
@@ -33,6 +36,54 @@ namespace Mekin.ArCore {
         displayTransform.m13 = origin.y;
 
         return displayTransform;
+      }
+    }
+
+    public static void UpdateMeshFromPlanePolygon(ArSession session, ArPlane plane, Mesh mesh, int submesh = 0,
+      bool calculateBounds = true) {
+      try {
+        Profiler.BeginSample(nameof(UpdateMeshFromPlanePolygon));
+
+        if (mesh == null) {
+          throw new ArgumentNullException(nameof(mesh));
+        }
+
+        // Use a native array to avoid GC allocations
+        using var polygon = plane.GetPolygon(session, Allocator.Temp);
+
+        // The plane polygon is defined in the x-z plane around (0, 0) with normal pointing up (+y).
+        // The mesh's GameObject is transformed by the plane's center point.
+
+        // The polygon is always convex, so we can create a triangle mesh by using the center as a common point
+        using var vertexArray = new NativeArray<Vector3>(polygon.Length + 1, Allocator.Temp);
+        var vertices = vertexArray;
+        for (var i = 0; i < polygon.Length; i++) {
+          vertices[i] = new(polygon[i].x, 0, polygon[i].y);
+        }
+
+        using var normalArray = new NativeArray<Vector3>(vertices.Length, Allocator.Temp);
+        var normals = normalArray;
+        for (var i = 0; i < normals.Length; i++) {
+          normals[i] = Vector3.up;
+        }
+
+        using var indexArray = new NativeArray<int>(polygon.Length * 3, Allocator.Temp);
+        var indices = indexArray;
+        for (var i = 0; i < polygon.Length; i++) {
+          indices[i * 3 + 0] = polygon.Length;
+          indices[i * 3 + 1] = (i + 1) % polygon.Length;
+          indices[i * 3 + 2] = i;
+        }
+
+        if (mesh.vertexCount != vertices.Length) {
+          mesh.Clear();
+        }
+
+        mesh.SetVertices(vertices);
+        mesh.SetNormals(normals);
+        mesh.SetIndices(indices, MeshTopology.Triangles, submesh, calculateBounds);
+      } finally {
+        Profiler.EndSample();
       }
     }
   }
