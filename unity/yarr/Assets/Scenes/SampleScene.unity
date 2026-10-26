@@ -184,6 +184,7 @@ MonoBehaviour:
   _camera: {fileID: 330585545}
   _hitTestObject: {fileID: 248070369}
   _rendererData: {fileID: 11400000, guid: 65bc7dbf4170f435aa868c779acfb082, type: 2}
+  _planePrefab: {fileID: 5250967073631628609, guid: 6f8dd8066ed4dca4a81ee93e09844ba0, type: 3}
 --- !u!4 &321423402
 Transform:
   m_ObjectHideFlags: 0

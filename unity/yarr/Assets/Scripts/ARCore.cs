@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
+using Unity.Collections;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
@@ -18,9 +20,14 @@ namespace Mekin.ARCoreSamples {
 
     [SerializeField] ScriptableRendererData _rendererData;
 
-    ARCoreRenderFeature _renderFeature;
+    [SerializeField] Transform _planePrefab;
 
-    readonly HashSet<ArPlane> _planes = new();
+    readonly Dictionary<ArPlane, Transform> _planes = new();
+
+    readonly HashSet<ArPlane> _existingPlanes = new();
+    readonly HashSet<ArPlane> _destroyedPlanes = new();
+
+    ARCoreRenderFeature _renderFeature;
 
     ArFrame _frame;
 
@@ -136,22 +143,133 @@ namespace Mekin.ARCoreSamples {
             using (var list = new ArTrackableList(session)) {
               frame.GetUpdatedTrackables<ArPlane>(session, list);
               foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-                // The enumerator acquires a strong reference to each plane
-                using (plane) {
-                  plane.GetCenterPose(session, arPose);
-                  var pose = arPose.GetPose(session);
-                  var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
-                  var polygon = plane.GetPolygon(session);
-                  var type = plane.GetType(session);
+                // Note: The enumerator acquires a strong reference to each plane
 
-                  if (_planes.Add(plane)) {
-                    Debug.Log(
-                      $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}, [{string.Join(", ", polygon)}]");
+                // If a plane was "subsumed", it means it got merged into the "subsumedBy" plane.
+                // ARCore keeps the subsumed plane around, which can be useful if you were using that plane before it
+                // it got merged into another one. ARCore will continue to update the subsumed plane, and it acts like
+                // a copy of the plane that subsumed it.
+                //
+                // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
+                // that have been subsumed.
+                var subsumedBy = plane.AcquireSubsumedBy(session);
+                if (!subsumedBy.IsNull) {
+                  subsumedBy.Release();
+                  plane.Release();
+
+                  // Ignore subsumed (merged) planes
+                  continue;
+                }
+
+                plane.GetCenterPose(session, arPose);
+                var pose = arPose.GetPose(session);
+
+                Mesh mesh = null;
+                if (!_planes.TryGetValue(plane, out var planeObj)) {
+                  var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
+                  var type = plane.GetType(session);
+                  Debug.Log(
+                    $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
+
+                  planeObj = Instantiate(_planePrefab, transform);
+                  planeObj.name = $"Plane {plane.ToIntPtr()}";
+                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                    // Force a new mesh on instantiation
+                    mesh = filter.mesh;
                   }
+
+                  _planes.Add(plane, planeObj);
+                } else if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                  // We already have a reference to it, so it is safe to release this reference
+                  plane.Release();
+
+                  // If the GameObject already exists, then just get the sharedMesh
+                  mesh = filter.sharedMesh;
+                }
+
+                planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
+
+                if (mesh) {
+                  Profiler.BeginSample("Update Mesh");
+                  // TODO(tim): Use jobs
+
+                  // Use a native array to avoid GC allocations
+                  using var polygon = plane.GetPolygon(session, Allocator.Temp);
+
+                  // The plane polygon is defined in the x-z plane around (0, 0) with normal pointing up (+y).
+                  // The mesh's GameObject is transformed by the plane's center point.
+
+                  // The polygon is always convex, so we can create a triangle mesh by using the center as a common point
+                  using var vertexArray = new NativeArray<Vector3>(polygon.Length + 1, Allocator.Temp);
+                  var vertices = vertexArray;
+                  for (var i = 0; i < polygon.Length; i++) {
+                    vertices[i] = new(polygon[i].x, 0, polygon[i].y);
+                  }
+
+                  using var normalArray = new NativeArray<Vector3>(vertices.Length, Allocator.Temp);
+                  var normals = normalArray;
+                  for (var i = 0; i < normals.Length; i++) {
+                    normals[i] = Vector3.up;
+                  }
+
+                  using var indexArray = new NativeArray<int>(polygon.Length * 3, Allocator.Temp);
+                  var indices = indexArray;
+                  for (var i = 0; i < polygon.Length; i++) {
+                    indices[i * 3 + 0] = polygon.Length;
+                    indices[i * 3 + 1] = (i + 1) % polygon.Length;
+                    indices[i * 3 + 2] = i;
+                  }
+
+                  if (mesh.vertexCount != vertices.Length) {
+                    mesh.Clear();
+                  }
+
+                  mesh.SetVertices(vertices);
+                  mesh.SetNormals(normals);
+                  mesh.SetIndices(indices, MeshTopology.Triangles, 0, calculateBounds: true);
+
+                  Profiler.EndSample();
                 }
               }
-            }
 
+              Profiler.BeginSample("Remove destroyed planes");
+              // Collect all existing planes
+              _existingPlanes.Clear();
+              session.GetAllTrackables<ArPlane>(list);
+              foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
+                using (plane) {
+                  _existingPlanes.Add(plane);
+                }
+              }
+
+              // Now find planes in our dictionary that no longer exist
+              _destroyedPlanes.Clear();
+              foreach (var (plane, planeObj) in _planes) {
+                var subsumedBy = plane.AcquireSubsumedBy(session);
+                if (!subsumedBy.IsNull || !_existingPlanes.Contains(plane)) {
+                  // Plane doesn't exist; destroy it.
+                  if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                    if (meshFilter.sharedMesh) {
+                      Destroy(meshFilter.sharedMesh);
+                    }
+                  }
+
+                  Destroy(planeObj.gameObject);
+                  _destroyedPlanes.Add(plane);
+                }
+
+                if (!subsumedBy.IsNull) {
+                  subsumedBy.Release();
+                }
+              }
+
+              // Finally, remove them. This has to be separate from the above loop because we can't modify the
+              // dictionary while iterating it.
+              foreach (var plane in _destroyedPlanes) {
+                _planes.Remove(plane);
+              }
+              Profiler.EndSample();
+            }
             Profiler.EndSample();
 
             // Do a raycast

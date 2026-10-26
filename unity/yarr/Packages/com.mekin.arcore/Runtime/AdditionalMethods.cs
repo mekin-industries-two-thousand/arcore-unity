@@ -654,6 +654,25 @@ namespace Mekin.ArCore {
       return polygon;
     }
 
+    public void GetPolygon(ArSession session, NativeArray<Vector2> polygon, int start = 0) {
+      var numberOfVertices = GetPolygonSize(session) / 2;
+      if (polygon.Length < start + numberOfVertices) {
+        throw new ArgumentException($"Input array must be large enough to hold all vertices. " +
+                                    $"Expected {start + numberOfVertices}, got {polygon.Length}. " +
+                                    $"Use {nameof(GetPolygonSize)} / 2 to determine required length.", nameof(polygon));
+      }
+
+      unsafe {
+        GetPolygon(session, (float*) ((Vector2*) polygon.GetUnsafePtr() + start));
+      }
+
+      // Flip "z" (2d boundary is defined in the xz plane)
+      var end = start + numberOfVertices;
+      for (int i = start; i < end; i++) {
+        polygon[i] = new(polygon[i].x, -polygon[i].y);
+      }
+    }
+
     public NativeArray<Vector2> GetPolygon(ArSession session, Allocator allocator) {
       var numberOfFloats = GetPolygonSize(session);
       var polygon = new NativeArray<Vector2>(numberOfFloats / 2, allocator, NativeArrayOptions.UninitializedMemory);
