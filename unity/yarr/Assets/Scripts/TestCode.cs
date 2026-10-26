@@ -337,7 +337,12 @@ namespace ArCore {
                 cameraConfig.GetImageDimensions(session, out var width, out var height);
 
                 Debug.Log(
-                  $"cameraId={cameraConfig.GetCameraIdString(session)}, fps range=({minFps}, {maxFps}), size=({width} x {height}), facing={cameraConfig.GetFacingDirection(session)}");
+                  $"cameraId={cameraConfig.GetCameraIdString(session)}, " +
+                  $"fps range=({minFps}, " +
+                  $"{maxFps}), " +
+                  $"size=({width} x {height}), " +
+                  $"facing={cameraConfig.GetFacingDirection(session)}, " +
+                  $"depth_usage={cameraConfig.GetDepthSensorUsage(session)}");
 
                 if (maxFps >= 60) {
                   Debug.Log($"Setting config with maxfps {maxFps}");
@@ -353,12 +358,11 @@ namespace ArCore {
               if (status == ArStatus.Success) {
                 _arCoreManager = new(session);
 
-                RenderPipelineManager.endFrameRendering += OnEndFrameRendering;
+                RenderPipelineManager.endContextRendering += OnEndContextRendering;
               }
             }
           }
         }
-
       } catch (Exception e) {
         Debug.LogException(e);
       }
