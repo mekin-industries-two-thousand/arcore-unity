@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Threading;
 using System.Threading.Tasks;
-using AOT;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
 using UnityEngine;
@@ -13,8 +10,8 @@ using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace ArCore {
-  public class TestCode : MonoBehaviour {
+namespace Mekin.ARCoreSamples {
+  public class ARCore : MonoBehaviour {
     [SerializeField] Camera _camera;
 
     [SerializeField] Transform _hitTestObject;

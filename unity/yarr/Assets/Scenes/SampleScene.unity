@@ -163,7 +163,7 @@ GameObject:
   - component: {fileID: 321423402}
   - component: {fileID: 321423401}
   m_Layer: 0
-  m_Name: TestCode
+  m_Name: ARCore
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
