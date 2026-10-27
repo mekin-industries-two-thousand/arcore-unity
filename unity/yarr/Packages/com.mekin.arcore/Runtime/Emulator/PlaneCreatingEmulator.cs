@@ -1,4 +1,7 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using System.Linq;
+using PlasticPipe.Server;
+using UnityEngine;
 using Random = UnityEngine.Random;
 
 namespace Mekin.ArCore {
@@ -20,7 +23,9 @@ namespace Mekin.ArCore {
 
     protected int _nextPlaneDetectedFrame;
 
-    void OnEnable() {
+    public override void OnEnable() {
+      base.OnEnable();
+
       if (Emulator.Instance is MyEmulator e) {
         e.MinVertexCount = MinVertexCount;
         e.MaxVertexCount = MaxVertexCount;
@@ -30,6 +35,8 @@ namespace Mekin.ArCore {
     }
 
     public override void Update() {
+      base.Update();
+
       if (Emulator.Instance is MyEmulator emulator) {
         if (Time.frameCount >= _nextPlaneDetectedFrame) {
           emulator.EnqueuePlaneCreation();
@@ -43,16 +50,32 @@ namespace Mekin.ArCore {
       public int MinVertexCount;
       public int MaxVertexCount;
       public int PendingPlanes = 0;
+      List<Plane> _planes = new();
 
       public MyEmulator() {
         Availability = ArAvailability.SupportedInstalled;
+        _typeProvider.Session.SetType<MySession>();
       }
 
       public void EnqueuePlaneCreation() {
-        PendingPlanes++;
+        if (_planes.Count < MaxPlaneCount) {
+          _planes.Add(CreateRandomPlane(ArPlaneFindingMode.HorizontalAndVertical, MinVertexCount, MaxVertexCount));
+        }
       }
 
-      static void CreateRandomPlane(Session session, int minVertexCount, int maxVertexCount) {
+      public class MySession : Session {
+        public override ArStatus Update(Emulator emulator, Frame frame) {
+          if (emulator is MyEmulator e) {
+            var union = Trackables.Union(e._planes).ToList();
+            Trackables.Clear();
+            Trackables.AddRange(union);
+          }
+
+          return base.Update(emulator, frame);
+        }
+      }
+
+      static Plane CreateRandomPlane(ArPlaneFindingMode planeFindingMode, int minVertexCount, int maxVertexCount) {
         var plane = new Plane {
           Pose = new() {
             position = Random.insideUnitSphere * 10,
@@ -60,7 +83,7 @@ namespace Mekin.ArCore {
           },
         };
 
-        switch (session.Config.PlaneFindingMode) {
+        switch (planeFindingMode) {
           case ArPlaneFindingMode.Horizontal:
             plane.PlaneType = ArPlaneType.HorizontalUpwardFacing;
             break;
@@ -96,7 +119,7 @@ namespace Mekin.ArCore {
           plane.Polygon.Add(vertex);
         }
 
-        session.Trackables.Add(plane);
+        return plane;
       }
     }
   }

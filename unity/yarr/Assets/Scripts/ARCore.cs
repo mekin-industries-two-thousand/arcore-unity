@@ -52,8 +52,13 @@ namespace Mekin.ARCoreSamples {
       }
     }
 
+    int _lastRenderedFrame;
+
     void OnEndContextRendering(ScriptableRenderContext context, List<Camera> cameras) {
-      StartNextARCoreFrame();
+      if (Application.isPlaying && Time.frameCount != _lastRenderedFrame) {
+        StartNextARCoreFrame();
+        _lastRenderedFrame = Time.frameCount;
+      }
     }
 
     async Task StartNextARCoreFrame() {
@@ -130,7 +135,7 @@ namespace Mekin.ARCoreSamples {
               _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
 
               _camera.projectionMatrix =
-                arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
+              arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
 
               Profiler.EndSample();
             }

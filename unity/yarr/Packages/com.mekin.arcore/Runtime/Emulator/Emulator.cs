@@ -18,7 +18,24 @@ namespace Mekin.ArCore {
 
     public Emulator(EmulatedTypeProvider typeProvider) {
       _typeProvider = typeProvider;
+      if (UnityEngine.Camera.main) {
+        UnityCameraParams.SetFrom(UnityEngine.Camera.main);
+      }
     }
+
+    public class UnityCamera {
+      public Matrix4x4 ProjectionMatrix;
+      public float Near;
+      public float Far;
+
+      public void SetFrom(UnityEngine.Camera camera) {
+        ProjectionMatrix = camera.projectionMatrix;
+        Near = camera.nearClipPlane;
+        Far = camera.farClipPlane;
+      }
+    }
+
+    public UnityCamera UnityCameraParams = new();
 
     public static TDevice Create<TEmulated, TDevice>()
       where TEmulated : class, new()
@@ -229,7 +246,13 @@ namespace Mekin.ArCore {
       public virtual bool IsImageStabilizationModeSupported(ArImageStabilizationMode imageStabilizationMode) => true;
       public virtual bool IsSemanticModeSupported(ArSemanticMode semanticMode) => true;
 
-      public virtual ArStatus Update(Frame frame) {
+      public virtual ArStatus Pause() => ArStatus.Success;
+      public virtual ArStatus Resume() => ArStatus.Success;
+
+      public virtual ArStatus Update(Emulator emulator, Frame frame) {
+        // Update camera
+        Camera.ProjectionMatrix = emulator.UnityCameraParams.ProjectionMatrix;
+
         frame.AllTrackables = Trackables.ToArray();
         frame.UpdatedTrackables = Trackables.Where(t => {
           var wasUpdated = t.WasUpdated;
@@ -299,7 +322,7 @@ namespace Mekin.ArCore {
       public ArCameraConfigFacingDirection FacingDirection;
       public ArCameraConfigStereoCameraUsage StereoCameraUsage;
 
-      ~CameraConfig() => CameraId.Dispose();
+      //~CameraConfig() => CameraId.Dispose();
 
       public void Set(CameraConfig other) {
         ImageDimensions = other.ImageDimensions;
@@ -409,7 +432,7 @@ namespace Mekin.ArCore {
         throw new NotImplementedException();
       }
 
-      ~Anchor() => CloudAnchorId.Dispose();
+      //~Anchor() => CloudAnchorId.Dispose();
     }
 
     public class CameraIntrinsics : ValueType<ArCameraIntrinsics> {
@@ -425,26 +448,13 @@ namespace Mekin.ArCore {
     }
 
     public class Camera : ReferenceType<ArCamera> {
-      public UnityEngine.Pose Pose;
+      public UnityEngine.Pose Pose = UnityEngine.Pose.identity;
       public Matrix4x4 ProjectionMatrix;
       public Matrix4x4 ViewMatrix;
       public CameraIntrinsics CameraIntrinsics;
       public CameraIntrinsics TextureIntrinsics;
       public ArTrackingFailureReason TrackingFailureReason;
       public ArTrackingState TrackingState;
-
-      public void CopyFromUnityCamera(UnityEngine.Camera camera) {
-        if (camera == null)
-          throw new ArgumentNullException(nameof(camera));
-
-        var t = camera.transform;
-        Pose = new() {
-          position = t.localPosition,
-          rotation = t.localRotation,
-        };
-
-        ProjectionMatrix = camera.projectionMatrix;
-      }
     }
 
     public class Frame : ValueType<ArFrame> {
@@ -542,7 +552,9 @@ namespace Mekin.ArCore {
 
     public override unsafe ArStatus ArSession_create(void* env, void* context, out ArSession outSessionPointer) {
       if (Availability == ArAvailability.SupportedInstalled) {
-        outSessionPointer = _typeProvider.Session.Instantiate().ArObject;
+        var session = _typeProvider.Session.Instantiate();
+        session.Camera = _typeProvider.Camera.Instantiate();
+        outSessionPointer = session.ArObject;
         return ArStatus.Success;
       }
 
@@ -993,10 +1005,11 @@ namespace Mekin.ArCore {
     }
 
     public override ArStatus ArSession_resume(ArSession session) {
-      throw new NotImplementedException();
+      return Get(session).As<Session>().Resume();
     }
+
     public override ArStatus ArSession_pause(ArSession session) {
-      throw new NotImplementedException();
+      return Get(session).As<Session>().Pause();
     }
 
     public override void ArFrame_create(ArSession session, out ArFrame outFrame) {
@@ -1052,7 +1065,8 @@ namespace Mekin.ArCore {
     }
 
     public override ArStatus ArSession_update(ArSession session, ArFrame frame) {
-      return Get(session).As<Session>().Update(Get(frame).As<Frame>());
+      var status = Get(session).As<Session>().Update(this, Get(frame).As<Frame>());
+      return status;
     }
 
     public override void ArTrackableList_create(ArSession session, out ArTrackableList outTrackableList) {
@@ -1216,8 +1230,9 @@ namespace Mekin.ArCore {
     public override unsafe ArStatus ArFrame_getHardwareBuffer(ArSession session, ArFrame frame, out void* outHardwareBuffer) {
       throw new NotImplementedException();
     }
+
     public override void ArFrame_getCameraTextureName(ArSession session, ArFrame frame, out uint outTextureId) {
-      throw new NotImplementedException();
+      base.ArFrame_getCameraTextureName(session, frame, out outTextureId);
     }
 
     public override void ArSession_getAllTrackables(ArSession session, ArTrackableType filterType,

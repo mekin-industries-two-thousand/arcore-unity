@@ -50,6 +50,11 @@ namespace Mekin.ArCore {
       }
 
       _acs.Reset();
+
+      if (!_gcHandle.IsAllocated) {
+        throw new InvalidOperationException("GCHandle has been deallocated. Likely shutting down.");
+      }
+
       _frame = frame;
       EnqueueUpdate();
       return _acs.Awaitable;
