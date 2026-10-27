@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using AOT;
 using Mekin.ArCore.Interop;
@@ -31,26 +32,33 @@ namespace Mekin.ArCore {
     }
 
     public static Task<ArAvailability> CheckAvailabilityAsync() {
-      var currentActivity = AndroidApplication.currentActivity;
-      if (currentActivity == null)
-        return Task.FromResult(ArAvailability.UnsupportedDeviceNotCapable);
-
       var tcs = new TaskCompletionSource<ArAvailability>();
       var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
 
-      using var applicatonContext = currentActivity.Call<AndroidJavaObject>("getApplicationContext");
-      var globalApplicationContext = AndroidJNI.NewGlobalRef(applicatonContext.GetRawObject());
+      var globalApplicationContext = IntPtr.Zero;
 
       unsafe {
-        var env = Unsafe.GetJavaEnv();
+        var env = Unsafe.GetJavaEnv().ToPointer();
+        void* applicationContext = null;
+
+        var currentActivity = AndroidApplication.currentActivity;
+        if (currentActivity != null) {
+          using var javaAppContext = currentActivity.Call<AndroidJavaObject>("getApplicationContext");
+          globalApplicationContext = AndroidJNI.NewGlobalRef(javaAppContext.GetRawObject());
+          applicationContext = globalApplicationContext.ToPointer();
+        }
+
         ArCoreApk_checkAvailabilityAsync(
-          env: env.ToPointer(),
-          applicationContext: globalApplicationContext.ToPointer(),
+          env: env,
+          applicationContext: applicationContext,
           callbackContext: GCHandle.ToIntPtr(handle).ToPointer(),
           callback: _availabilityCallback);
       }
 
-      AndroidJNI.DeleteGlobalRef(globalApplicationContext);
+      if (globalApplicationContext != IntPtr.Zero) {
+        AndroidJNI.DeleteGlobalRef(globalApplicationContext);
+      }
+
       return tcs.Task;
     }
 

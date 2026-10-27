@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
-using Unity.Collections;
-using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
@@ -112,7 +110,7 @@ namespace Mekin.ARCoreSamples {
 
                 _renderFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
               } else {
-                Debug.LogWarning($"camera texture is 0 -- skipping camera render");
+                // Debug.LogWarning($"camera texture is 0 -- skipping camera render");
               }
 
               Profiler.EndSample();
@@ -170,7 +168,7 @@ namespace Mekin.ARCoreSamples {
                     $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
 
                   planeObj = Instantiate(_planePrefab, transform);
-                  planeObj.name = $"Plane {plane.ToIntPtr()}";
+                  planeObj.name = $"{type} Plane {(long)plane.ToIntPtr():x}";
                   if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
                     // Force a new mesh on instantiation
                     mesh = filter.mesh;
@@ -184,6 +182,7 @@ namespace Mekin.ARCoreSamples {
                   if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
                     // If the GameObject already exists, then just get the sharedMesh
                     mesh = filter.sharedMesh;
+                    mesh.name = $"Generated plane mesh";
                   }
                 }
 
