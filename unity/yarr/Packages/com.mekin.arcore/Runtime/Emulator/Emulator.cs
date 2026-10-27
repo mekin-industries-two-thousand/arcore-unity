@@ -56,26 +56,31 @@ namespace Mekin.ArCore {
       }
     }
 
-    public readonly struct Helper<TARCore> where TARCore : struct, IObject<TARCore> {
-      readonly TARCore _obj;
-      public Helper(TARCore obj) => _obj = obj;
-      public T As<T>() where T : class => GetAs<T, TARCore>(_obj);
+    /// <summary>
+    /// Reinterprets an ARCore object's native pointer as a GCHandle to an emulated object.
+    /// </summary>
+    /// <typeparam name="TDevice">The ARCore type (e.g., <see cref="ArSession"/>)</typeparam>
+    public readonly struct Helper<TDevice>
+      where TDevice : struct, IObject<TDevice> {
+      readonly TDevice _obj;
+      public Helper(TDevice obj) => _obj = obj;
+      public TEmulated As<TEmulated>() where TEmulated : class => GetAs<TEmulated, TDevice>(_obj);
       public void Destroy<T>() where T : ValueType => Emulator.Destroy<T>(_obj.ToIntPtr());
       public void Release<T>() where T : ReferenceType => As<T>().Release();
     }
 
     public static Helper<TARCore> Get<TARCore>(TARCore obj) where TARCore : struct, IObject<TARCore> => new(obj);
 
-    static TEmulator GetAs<TEmulator, TDevice>(TDevice arcoreObj)
-      where TEmulator : class
+    static TEmulated GetAs<TEmulated, TDevice>(TDevice arcoreObj)
+      where TEmulated : class
       where TDevice : IObject<TDevice> {
       var handle = GCHandle.FromIntPtr(arcoreObj.ToIntPtr());
-      if (handle.Target is TEmulator t) {
+      if (handle.Target is TEmulated t) {
         return t;
       }
 
       throw new InvalidOperationException(
-        $"Trying to release or destroy an object which must be for type {typeof(TEmulator)} but was {handle.Target?.GetType()}");
+        $"Trying to release or destroy an object which must be for type {typeof(TEmulated)} but was {handle.Target?.GetType()}");
     }
 
     public class ValueType { }
@@ -488,6 +493,16 @@ namespace Mekin.ArCore {
       CheckAvailabilityAsync((nint) callbackContext, callback);
     }
 
+    public override unsafe ArStatus ArCoreApk_requestInstall(void* env, void* applicationActivity, int userRequestedInstall,
+      out ArInstallStatus outInstallStatus) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArCoreApk_requestInstallCustom(void* env, void* applicationActivity, int userRequestedInstall,
+      ArInstallBehavior installBehavior, ArInstallUserMessageType messageType, out ArInstallStatus outInstallStatus) {
+      throw new NotImplementedException();
+    }
+
     protected virtual async void CheckAvailabilityAsync(nint callbackContext, ArAvailabilityCallback callback) {
       try {
         // Wait a frame so that we can simulate the actual checking
@@ -511,9 +526,22 @@ namespace Mekin.ArCore {
       }
     }
 
+    public override unsafe ArStatus ArSession_createWithFeatures(void* env, void* context, ArSessionFeature* features,
+      out ArSession outSessionPointer) {
+      throw new NotImplementedException();
+    }
+
+    public override ArStatus ArSession_checkSupported(ArSession session, ArConfig config) {
+      throw new NotImplementedException();
+    }
+
     public override ArStatus ArSession_configure(ArSession session, ArConfig config) {
       Get(session).As<Session>().Config = Get(config).As<Config>();
       return ArStatus.Success;
+    }
+
+    public override void ArFuture_release(ArFuture future) {
+      throw new NotImplementedException();
     }
 
     public override void ArConfig_create(ArSession session, out ArConfig outConfig) {
@@ -773,6 +801,90 @@ namespace Mekin.ArCore {
       outFacingDirectionFilter = Get(filter).As<CameraConfigFilter>().FacingDirection;
     }
 
+    public override void ArRecordingConfig_create(ArSession session, out ArRecordingConfig outConfig) {
+      throw new NotImplementedException();
+    }
+    public override void ArRecordingConfig_destroy(ArRecordingConfig config) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArRecordingConfig_getMp4DatasetFilePath(ArSession session, ArRecordingConfig config,
+      out sbyte* outMp4DatasetFilePath) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArRecordingConfig_setMp4DatasetFilePath(ArSession session, ArRecordingConfig config,
+      sbyte* mp4DatasetFilePath) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArRecordingConfig_getMp4DatasetUri(ArSession session, ArRecordingConfig config,
+      out sbyte* outMp4DatasetUri) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArRecordingConfig_setMp4DatasetUri(ArSession session, ArRecordingConfig config, sbyte* mp4DatasetUri) {
+      throw new NotImplementedException();
+    }
+    public override void ArRecordingConfig_getAutoStopOnPause(ArSession session, ArRecordingConfig config, out int outConfigEnabled) {
+      throw new NotImplementedException();
+    }
+    public override void ArRecordingConfig_setAutoStopOnPause(ArSession session, ArRecordingConfig config, int configEnabled) {
+      throw new NotImplementedException();
+    }
+    public override void ArRecordingConfig_getRecordingRotation(ArSession session, ArRecordingConfig config, out int outRecordingRotation) {
+      throw new NotImplementedException();
+    }
+    public override void ArRecordingConfig_setRecordingRotation(ArSession session, ArRecordingConfig config, int recordingRotation) {
+      throw new NotImplementedException();
+    }
+    public override void ArRecordingConfig_addTrack(ArSession session, ArRecordingConfig config, ArTrack track) {
+      throw new NotImplementedException();
+    }
+    public override void ArTrack_create(ArSession session, out ArTrack outTrack) {
+      throw new NotImplementedException();
+    }
+    public override void ArTrack_setId(ArSession session, ArTrack track, in Guid trackIdUuid16) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArTrack_setMetadata(ArSession session, ArTrack track, byte* trackMetadataBuffer,
+      ulong trackMetadataBufferSize) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArTrack_setMimeType(ArSession session, ArTrack track, sbyte* mimeType) {
+      throw new NotImplementedException();
+    }
+    public override void ArTrack_destroy(ArTrack track) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArHostCloudAnchorFuture_acquireResultCloudAnchorId(ArSession session, ArHostCloudAnchorFuture future,
+      out sbyte* outCloudAnchorId) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArHostCloudAnchorFuture_getResultCloudAnchorState(ArSession session, ArHostCloudAnchorFuture future,
+      out ArCloudAnchorState outCloudAnchorState) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArResolveCloudAnchorFuture_acquireResultAnchor(ArSession session, ArResolveCloudAnchorFuture future,
+      out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArResolveCloudAnchorFuture_getResultCloudAnchorState(ArSession session, ArResolveCloudAnchorFuture future,
+      out ArCloudAnchorState outCloudAnchorState) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArFrame_recordTrackData(ArSession session, ArFrame frame, in Guid trackIdUuid16, void* payload,
+      ulong payloadSize) {
+      throw new NotImplementedException();
+    }
+
     public override void ArCameraConfigFilter_getStereoCameraUsage(ArSession session, ArCameraConfigFilter filter,
       out ArCameraConfigStereoCameraUsage outStereoCameraUsage) {
       ValidateSessionOrThrow(session);
@@ -828,10 +940,18 @@ namespace Mekin.ArCore {
       outSize = Get(list).As<List<CameraConfig>>().Count;
     }
 
+    public override ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig) {
+      throw new NotImplementedException();
+    }
+
     public override void ArSession_getCameraConfig(ArSession session, ArCameraConfig outCameraConfig) =>
       Get(outCameraConfig).As<CameraConfig>().Set(Get(session).As<Session>().CameraConfig);
 
     public override void ArSession_destroy(ArSession session) => Get(session).Destroy<Session>();
+
+    public override ArStatus ArSession_acquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
 
     public override void ArSession_getAllAnchors(ArSession session, ArAnchorList outAnchorList) {
       var list = Get(outAnchorList).As<List<Anchor>>();
@@ -843,12 +963,64 @@ namespace Mekin.ArCore {
       Get(outConfig).As<Config>().Set(Get(session).As<Session>().Config);
     }
 
+    public override ArStatus ArSession_resume(ArSession session) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArSession_pause(ArSession session) {
+      throw new NotImplementedException();
+    }
+
     public override void ArFrame_create(ArSession session, out ArFrame outFrame) {
       ValidateSessionOrThrow(session);
       outFrame = Frame.Create();
     }
 
     public override void ArFrame_destroy(ArFrame frame) => Get(frame).Destroy<Frame>();
+    public override void ArFrame_getDisplayGeometryChanged(ArSession session, ArFrame frame, out int outGeometryChanged) {
+      throw new NotImplementedException();
+    }
+    public override void ArFrame_getTimestamp(ArSession session, ArFrame frame, out long outTimestampNs) {
+      throw new NotImplementedException();
+    }
+    public override void ArFrame_getAndroidSensorPose(ArSession session, ArFrame frame, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArFrame_transformDisplayUvCoords(ArSession session, ArFrame frame, int numElements, float* uvsIn,
+      float* uvsOut) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArFrame_transformCoordinates2d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates,
+      int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates,
+      int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates, out float outVertices3d) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArFrame_hitTest(ArSession session, ArFrame frame, float pixelX, float pixelY, ArHitResultList hitResultList) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArFrame_hitTestInstantPlacement(ArSession session, ArFrame frame, float pixelX, float pixelY,
+      float approximateDistanceMeters, ArHitResultList hitResultList) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArFrame_hitTestRay(ArSession session, ArFrame frame, float* rayOrigin3, float* rayDirection3,
+      ArHitResultList hitResultList) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArFrame_getLightEstimate(ArSession session, ArFrame frame, ArLightEstimate outLightEstimate) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquirePointCloud(ArSession session, ArFrame frame, out ArPointCloud outPointCloud) {
+      throw new NotImplementedException();
+    }
 
     public override ArStatus ArSession_update(ArSession session, ArFrame frame) {
       return Get(session).As<Session>().Update(Get(frame).As<Frame>());
@@ -871,6 +1043,10 @@ namespace Mekin.ArCore {
       outTrackingState = Get(trackable).As<Trackable>().TrackingState;
     }
 
+    public override ArStatus ArTrackable_acquireNewAnchor(ArSession session, ArTrackable trackable, ArPose pose, out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
+
     public override void ArTrackable_getAnchors(ArSession session, ArTrackable trackable, ArAnchorList outAnchorList) {
       ValidateSessionOrThrow(session);
       var list = Get(outAnchorList).As<List<Anchor>>();
@@ -879,6 +1055,11 @@ namespace Mekin.ArCore {
     }
 
     public override void ArTrackable_release(ArTrackable trackable) => Release<Trackable>(trackable.ToIntPtr());
+
+    public override void ArLightEstimate_acquireEnvironmentalHdrCubemap(ArSession session, ArLightEstimate lightEstimate,
+      out ArImageCubemap outTextures6) {
+      throw new NotImplementedException();
+    }
 
     public override void ArAnchorList_create(ArSession session, out ArAnchorList outAnchorList) {
       ValidateSessionOrThrow(session);
@@ -949,6 +1130,10 @@ namespace Mekin.ArCore {
       outTrackable = Get(trackableList).As<List<Trackable>>()[index].Acquire();
     }
 
+    public override void ArFrame_getUpdatedAnchors(ArSession session, ArFrame frame, ArAnchorList outAnchorList) {
+      throw new NotImplementedException();
+    }
+
     public override void ArFrame_getUpdatedTrackables(ArSession session, ArFrame frame, ArTrackableType filterType,
       ArTrackableList outTrackableList) {
       ValidateSessionOrThrow(session);
@@ -959,11 +1144,87 @@ namespace Mekin.ArCore {
         Get(frame).As<Frame>().AllTrackables.Where(t => t.TrackableType == filterType));
     }
 
+    public override void ArFrame_getUpdatedTrackData(ArSession session, ArFrame frame, in Guid trackIdUuid16,
+      ArTrackDataList outTrackDataList) {
+      throw new NotImplementedException();
+    }
+
+    public override ArStatus ArFrame_acquireDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireDepthImage16Bits(ArSession session, ArFrame frame, out ArImage outDepthImage) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireDepthImageMeters(ArSession session, ArFrame frame, out ArImage outDepthImage) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireRawDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireRawDepthImage16Bits(ArSession session, ArFrame frame, out ArImage outDepthImage) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireRawDepthImageMeters(ArSession session, ArFrame frame, out ArImage outDepthImage) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireRawDepthConfidenceImage(ArSession session, ArFrame frame, out ArImage outConfidenceImage) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireSemanticImage(ArSession session, ArFrame frame, out ArImage outSemanticImage) {
+      throw new NotImplementedException();
+    }
+
+    public override ArStatus ArFrame_acquireSemanticConfidenceImage(ArSession session, ArFrame frame,
+      out ArImage outSemanticConfidenceImage) {
+      throw new NotImplementedException();
+    }
+
+    public override ArStatus ArFrame_getSemanticLabelFraction(ArSession session, ArFrame frame, ArSemanticLabel queryLabel,
+      out float outFraction) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArFrame_getHardwareBuffer(ArSession session, ArFrame frame, out void* outHardwareBuffer) {
+      throw new NotImplementedException();
+    }
+    public override void ArFrame_getCameraTextureName(ArSession session, ArFrame frame, out uint outTextureId) {
+      throw new NotImplementedException();
+    }
+
     public override void ArSession_getAllTrackables(ArSession session, ArTrackableType filterType,
       ArTrackableList outTrackableList) {
       var list = GetAs<List<Trackable>>(outTrackableList.ToIntPtr());
       list.Clear();
       list.AddRange(Get(session).As<Session>().Trackables.Where(t => t.TrackableType == filterType));
+    }
+
+    public override ArStatus ArSession_estimateFeatureMapQualityForHosting(ArSession session, ArPose pose,
+      out ArFeatureMapQuality outFeatureMapQuality) {
+      throw new NotImplementedException();
+    }
+
+    public override ArStatus ArSession_hostAndAcquireNewCloudAnchor(ArSession session, ArAnchor anchor, out ArAnchor outCloudAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId,
+      out ArAnchor outCloudAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays,
+      out ArAnchor outCloudAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context,
+      ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context,
+      ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) {
+      throw new NotImplementedException();
     }
 
     public override void ArPlane_getCenterPose(ArSession session, ArPlane plane, ArPose outPose) {
@@ -998,6 +1259,149 @@ namespace Mekin.ArCore {
       }
     }
 
+    public override void ArPlane_isPoseInExtents(ArSession session, ArPlane plane, ArPose pose, out int outPoseInExtents) {
+      throw new NotImplementedException();
+    }
+    public override void ArPlane_isPoseInPolygon(ArSession session, ArPlane plane, ArPose pose, out int outPoseInPolygon) {
+      throw new NotImplementedException();
+    }
+    public override void ArPoint_getPose(ArSession session, ArPoint point, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+    public override void ArPoint_getOrientationMode(ArSession session, ArPoint point, out ArPointOrientationMode outOrientationMode) {
+      throw new NotImplementedException();
+    }
+    public override void ArInstantPlacementPoint_getPose(ArSession session, ArInstantPlacementPoint instantPlacementPoint, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArInstantPlacementPoint_getTrackingMethod(ArSession session, ArInstantPlacementPoint instantPlacementPoint,
+      out ArInstantPlacementPointTrackingMethod outTrackingMethod) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArAugmentedImage_getCenterPose(ArSession session, ArAugmentedImage augmentedImage, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+    public override void ArAugmentedImage_getExtentX(ArSession session, ArAugmentedImage augmentedImage, out float outExtentX) {
+      throw new NotImplementedException();
+    }
+    public override void ArAugmentedImage_getExtentZ(ArSession session, ArAugmentedImage augmentedImage, out float outExtentZ) {
+      throw new NotImplementedException();
+    }
+    public override void ArAugmentedImage_getIndex(ArSession session, ArAugmentedImage augmentedImage, out int outIndex) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArAugmentedImage_acquireName(ArSession session, ArAugmentedImage augmentedImage,
+      out sbyte* outAugmentedImageName) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArAugmentedImage_getTrackingMethod(ArSession session, ArAugmentedImage image,
+      out ArAugmentedImageTrackingMethod outTrackingMethod) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArAugmentedFace_getMeshVertices(ArSession session, ArAugmentedFace face, out float* outVertices,
+      out int outNumberOfVertices) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArAugmentedFace_getMeshNormals(ArSession session, ArAugmentedFace face, out float* outNormals,
+      out int outNumberOfNormals) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArAugmentedFace_getMeshTextureCoordinates(ArSession session, ArAugmentedFace face,
+      out float* outTextureCoordinates, out int outNumberOfTextureCoordinates) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArAugmentedFace_getMeshTriangleIndices(ArSession session, ArAugmentedFace face,
+      out ushort* outTriangleIndices, out int outNumberOfTriangles) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArAugmentedFace_getRegionPose(ArSession session, ArAugmentedFace face, ArAugmentedFaceRegionType regionType,
+      ArPose outPose) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArAugmentedFace_getCenterPose(ArSession session, ArAugmentedFace face, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+    public override void ArAugmentedImageDatabase_create(ArSession session, out ArAugmentedImageDatabase outAugmentedImageDatabase) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArAugmentedImageDatabase_deserialize(ArSession session, byte* databaseRawBytes,
+      long databaseRawBytesSize, out ArAugmentedImageDatabase outAugmentedImageDatabase) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArAugmentedImageDatabase_serialize(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase,
+      out byte* outImageDatabaseRawBytes, out long outImageDatabaseRawBytesSize) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArAugmentedImageDatabase_addImage(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase,
+      sbyte* imageName, byte* imageGrayscalePixels, int imageWidthInPixels, int imageHeightInPixels,
+      int imageStrideInPixels, out int outIndex) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArAugmentedImageDatabase_addImageWithPhysicalSize(ArSession session,
+      ArAugmentedImageDatabase augmentedImageDatabase, sbyte* imageName, byte* imageGrayscalePixels, int imageWidthInPixels,
+      int imageHeightInPixels, int imageStrideInPixels, float imageWidthInMeters, out int outIndex) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArAugmentedImageDatabase_getNumImages(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase,
+      out int outNumberOfImages) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArAugmentedImageDatabase_destroy(ArAugmentedImageDatabase augmentedImageDatabase) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResultList_create(ArSession session, out ArHitResultList outHitResultList) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResultList_destroy(ArHitResultList hitResultList) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResultList_getSize(ArSession session, ArHitResultList hitResultList, out int outSize) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResultList_getItem(ArSession session, ArHitResultList hitResultList, int index, ArHitResult outHitResult) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResult_create(ArSession session, out ArHitResult outHitResult) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResult_destroy(ArHitResult hitResult) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResult_getDistance(ArSession session, ArHitResult hitResult, out float outDistance) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResult_getHitPose(ArSession session, ArHitResult hitResult, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+    public override void ArHitResult_acquireTrackable(ArSession session, ArHitResult hitResult, out ArTrackable outTrackable) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArHitResult_acquireNewAnchor(ArSession session, ArHitResult hitResult, out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
+    public override unsafe void ArString_release(sbyte* str) {
+      throw new NotImplementedException();
+    }
+    public override unsafe void ArByteArray_release(byte* byteArray) {
+      throw new NotImplementedException();
+    }
+
     public override void ArPlane_getType(ArSession session, ArPlane plane, out ArPlaneType outPlaneType) {
       ValidateSessionOrThrow(session);
       outPlaneType = Get(plane).As<Plane>().PlaneType;
@@ -1011,6 +1415,10 @@ namespace Mekin.ArCore {
     public override unsafe void ArPose_create(ArSession session, float* poseRaw, out ArPose outPose) {
       ValidateSessionOrThrow(session);
       outPose = Pose.Create(poseRaw);
+    }
+
+    public override void ArPose_destroy(ArPose pose) {
+      throw new NotImplementedException();
     }
 
     public override unsafe void ArPose_getPoseRaw(ArSession session, ArPose pose, float* outPoseRaw7) {
@@ -1027,9 +1435,20 @@ namespace Mekin.ArCore {
       outPoseRaw7[6] = poseObj.Position.z;
     }
 
+    public override unsafe void ArPose_getMatrix(ArSession session, ArPose pose, float* outMatrixColMajor4x4) {
+      throw new NotImplementedException();
+    }
+
     public override void ArFrame_acquireCamera(ArSession session, ArFrame frame, out ArCamera outCamera) {
       ValidateSessionOrThrow(session);
       outCamera = Get(frame).As<Frame>().Camera.Acquire();
+    }
+
+    public override ArStatus ArFrame_acquireImageMetadata(ArSession session, ArFrame frame, out ArImageMetadata outMetadata) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArFrame_acquireCameraImage(ArSession session, ArFrame frame, out ArImage outImage) {
+      throw new NotImplementedException();
     }
 
     public override void ArCamera_release(ArCamera camera) => Release<Camera>(camera.ToIntPtr());
@@ -1092,6 +1511,144 @@ namespace Mekin.ArCore {
     public override void ArCameraIntrinsics_destroy(ArCameraIntrinsics cameraIntrinsics) =>
       Get(cameraIntrinsics).Destroy<CameraIntrinsics>();
 
+    public override void ArTrackData_getFrameTimestamp(ArSession session, ArTrackData trackData, out long outTimestampNs) {
+      throw new NotImplementedException();
+    }
+    public override unsafe void ArTrackData_getData(ArSession session, ArTrackData trackData, out byte* outData, out int outSize) {
+      throw new NotImplementedException();
+    }
+    public override void ArTrackData_release(ArTrackData trackData) {
+      throw new NotImplementedException();
+    }
+    public override void ArTrackDataList_create(ArSession session, out ArTrackDataList outTrackDataList) {
+      throw new NotImplementedException();
+    }
+    public override void ArTrackDataList_destroy(ArTrackDataList trackDataList) {
+      throw new NotImplementedException();
+    }
+    public override void ArTrackDataList_getSize(ArSession session, ArTrackDataList trackDataList, out int outSize) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArTrackDataList_acquireItem(ArSession session, ArTrackDataList trackDataList, int index,
+      out ArTrackData outTrackData) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArMesh_release(ArMesh mesh) {
+      throw new NotImplementedException();
+    }
+    public override void ArMesh_getVertexListSize(ArSession session, ArMesh mesh, out int outNumVertices) {
+      throw new NotImplementedException();
+    }
+    public override unsafe void ArMesh_getVertexList(ArSession session, ArMesh mesh, out float* outVertexPositionsXyz) {
+      throw new NotImplementedException();
+    }
+    public override void ArMesh_getIndexListSize(ArSession session, ArMesh mesh, out int outNumIndices) {
+      throw new NotImplementedException();
+    }
+    public override unsafe void ArMesh_getIndexList(ArSession session, ArMesh mesh, out uint* outIndices) {
+      throw new NotImplementedException();
+    }
+    public override void ArPointCloud_getNumberOfPoints(ArSession session, ArPointCloud pointCloud, out int outNumberOfPoints) {
+      throw new NotImplementedException();
+    }
+    public override unsafe void ArPointCloud_getData(ArSession session, ArPointCloud pointCloud, out float* outPointCloudData) {
+      throw new NotImplementedException();
+    }
+    public override unsafe void ArPointCloud_getPointIds(ArSession session, ArPointCloud pointCloud, out int* outPointIds) {
+      throw new NotImplementedException();
+    }
+    public override void ArPointCloud_getTimestamp(ArSession session, ArPointCloud pointCloud, out long outTimestampNs) {
+      throw new NotImplementedException();
+    }
+    public override void ArPointCloud_release(ArPointCloud pointCloud) {
+      throw new NotImplementedException();
+    }
+    public override void ArImageMetadata_release(ArImageMetadata metadata) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArImageMetadata_getAllKeys(ArSession session, ArImageMetadata imageMetadata, out int outNumberOfTags,
+      out uint* outTags) {
+      throw new NotImplementedException();
+    }
+
+    public override ArStatus ArImageMetadata_getConstEntry(ArSession session, ArImageMetadata imageMetadata, uint tag,
+      out ArImageMetadata_const_entry outMetadataEntry) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArImage_getWidth(ArSession session, ArImage image, out int outWidth) {
+      throw new NotImplementedException();
+    }
+    public override void ArImage_getHeight(ArSession session, ArImage image, out int outHeight) {
+      throw new NotImplementedException();
+    }
+    public override void ArImage_getTimestamp(ArSession session, ArImage image, out long outTimestampNs) {
+      throw new NotImplementedException();
+    }
+    public override void ArImage_getFormat(ArSession session, ArImage image, out ArImageFormat outFormat) {
+      throw new NotImplementedException();
+    }
+    public override void ArImage_getNumberOfPlanes(ArSession session, ArImage image, out int outNumPlanes) {
+      throw new NotImplementedException();
+    }
+    public override void ArImage_getPlanePixelStride(ArSession session, ArImage image, int planeIndex, out int outPixelStride) {
+      throw new NotImplementedException();
+    }
+    public override void ArImage_getPlaneRowStride(ArSession session, ArImage image, int planeIndex, out int outRowStride) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArImage_getPlaneData(ArSession session, ArImage image, int planeIndex, out byte* outData,
+      out int outDataLength) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArImage_release(ArImage image) {
+      throw new NotImplementedException();
+    }
+    public override void ArLightEstimate_create(ArSession session, out ArLightEstimate outLightEstimate) {
+      throw new NotImplementedException();
+    }
+    public override void ArLightEstimate_destroy(ArLightEstimate lightEstimate) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArLightEstimate_getState(ArSession session, ArLightEstimate lightEstimate,
+      out ArLightEstimateState outLightEstimateState) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArLightEstimate_getPixelIntensity(ArSession session, ArLightEstimate lightEstimate, out float outPixelIntensity) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArLightEstimate_getColorCorrection(ArSession session, ArLightEstimate lightEstimate,
+      float* outColorCorrection4) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArLightEstimate_getTimestamp(ArSession session, ArLightEstimate lightEstimate, out long outTimestampNs) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArLightEstimate_getEnvironmentalHdrMainLightDirection(ArSession session, ArLightEstimate lightEstimate,
+      float* outDirection3) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArLightEstimate_getEnvironmentalHdrMainLightIntensity(ArSession session, ArLightEstimate lightEstimate,
+      float* outIntensity3) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe void ArLightEstimate_getEnvironmentalHdrAmbientSphericalHarmonics(ArSession session,
+      ArLightEstimate lightEstimate, float* outCoefficients27) {
+      throw new NotImplementedException();
+    }
+
     public override void ArCameraIntrinsics_getFocalLength(ArSession session, ArCameraIntrinsics intrinsics,
       out float outFx,
       out float outFy) {
@@ -1116,6 +1673,10 @@ namespace Mekin.ArCore {
       (outCx, outCy) = (point.x, point.y);
     }
 
+    public override void ArSession_getRecordingStatus(ArSession session, out ArRecordingStatus outRecordingStatus) {
+      throw new NotImplementedException();
+    }
+
     public override void ArSession_isDepthModeSupported(ArSession session, ArDepthMode depthMode,
       out int outIsSupported) =>
       outIsSupported = Get(session).As<Session>().IsDepthModeSupported(depthMode) ? 1 : 0;
@@ -1123,6 +1684,18 @@ namespace Mekin.ArCore {
     public override void ArSession_isGeospatialModeSupported(ArSession session, ArGeospatialMode geospatialMode,
       out int outIsSupported) =>
       outIsSupported = Get(session).As<Session>().IsGeospatialModeSupported(geospatialMode) ? 1 : 0;
+
+    public override unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees,
+      void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArFuture_getState(ArSession session, ArFuture future, out ArFutureState outState) {
+      throw new NotImplementedException();
+    }
+    public override void ArFuture_cancel(ArSession session, ArFuture future, out int outWasCancelled) {
+      throw new NotImplementedException();
+    }
 
     public override void ArSession_isImageStabilizationModeSupported(ArSession session,
       ArImageStabilizationMode imageStabilizationMode,
@@ -1178,6 +1751,22 @@ namespace Mekin.ArCore {
       }
     }
 
+    public override unsafe ArStatus ArSession_setPlaybackDataset(ArSession session, sbyte* mp4DatasetFilePath) {
+      throw new NotImplementedException();
+    }
+    public override unsafe ArStatus ArSession_setPlaybackDatasetUri(ArSession session, sbyte* mp4DatasetUri) {
+      throw new NotImplementedException();
+    }
+    public override void ArSession_getPlaybackStatus(ArSession session, out ArPlaybackStatus outPlaybackStatus) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArSession_startRecording(ArSession session, ArRecordingConfig recordingConfig) {
+      throw new NotImplementedException();
+    }
+    public override ArStatus ArSession_stopRecording(ArSession session) {
+      throw new NotImplementedException();
+    }
+
     public override void ArEarth_getEarthState(ArSession session, ArEarth earth, out ArEarthState outState) {
       ValidateSessionOrThrow(session);
       outState = Get(earth).As<Earth>().EarthState;
@@ -1187,6 +1776,73 @@ namespace Mekin.ArCore {
       ArGeospatialPose outCameraGeospatialPose) {
       ValidateSessionOrThrow(session);
       Get(outCameraGeospatialPose).As<GeospatialPose>().Set(Get(earth).As<Earth>().CameraGeospatialPose);
+    }
+
+    public override ArStatus ArEarth_getGeospatialPose(ArSession session, ArEarth earth, ArPose pose, ArGeospatialPose outGeospatialPose) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude,
+      float* eusQuaternion4, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude,
+      double altitude, float* eusQuaternion4, out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude,
+      double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude,
+      double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback,
+      out ArResolveAnchorOnTerrainFuture outFuture) {
+      throw new NotImplementedException();
+    }
+
+    public override unsafe ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude,
+      double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback,
+      out ArResolveAnchorOnRooftopFuture outFuture) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArResolveAnchorOnTerrainFuture_acquireResultAnchor(ArSession session, ArResolveAnchorOnTerrainFuture future,
+      out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArResolveAnchorOnTerrainFuture_getResultTerrainAnchorState(ArSession session,
+      ArResolveAnchorOnTerrainFuture future, out ArTerrainAnchorState outTerrainAnchorState) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArResolveAnchorOnRooftopFuture_acquireResultAnchor(ArSession session, ArResolveAnchorOnRooftopFuture future,
+      out ArAnchor outAnchor) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState(ArSession session,
+      ArResolveAnchorOnRooftopFuture future, out ArRooftopAnchorState outRooftopAnchorState) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArVpsAvailabilityFuture_getState(ArSession session, ArVpsAvailabilityFuture future, out ArFutureState outState) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArVpsAvailabilityFuture_getResult(ArSession session, ArVpsAvailabilityFuture future,
+      out ArVpsAvailability outResultAvailability) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArVpsAvailabilityFuture_cancel(ArSession session, ArVpsAvailabilityFuture future, out int outWasCancelled) {
+      throw new NotImplementedException();
+    }
+    public override void ArVpsAvailabilityFuture_release(ArVpsAvailabilityFuture future) {
+      throw new NotImplementedException();
     }
 
     public override void ArGeospatialPose_create(ArSession session, out ArGeospatialPose outPose) {
@@ -1248,6 +1904,25 @@ namespace Mekin.ArCore {
       out double outOrientationYawAccuracyDegrees) {
       ValidateSessionOrThrow(session);
       outOrientationYawAccuracyDegrees = Get(geospatialPose).As<GeospatialPose>().OrientationYawAccuracy;
+    }
+
+    public override void ArStreetscapeGeometry_getMeshPose(ArSession session, ArStreetscapeGeometry streetscapeGeometry, ArPose outPose) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArStreetscapeGeometry_getType(ArSession session, ArStreetscapeGeometry streetscapeGeometry,
+      out ArStreetscapeGeometryType outType) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArStreetscapeGeometry_getQuality(ArSession session, ArStreetscapeGeometry streetscapeGeometry,
+      out ArStreetscapeGeometryQuality outQuality) {
+      throw new NotImplementedException();
+    }
+
+    public override void ArStreetscapeGeometry_acquireMesh(ArSession session, ArStreetscapeGeometry streetscapeGeometry,
+      out ArMesh outMesh) {
+      throw new NotImplementedException();
     }
   }
 }

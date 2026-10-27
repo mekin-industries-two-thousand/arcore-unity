@@ -122,10 +122,10 @@ public class Method : Member {
   public override string Decl => $"{base.Decl}({string.Join(", ", Parameters)})";
 
   public override IEnumerable<string> GetDefinition() {
-    if ((Modifiers & Modifier.Extern) != 0) {
+    if ((Modifiers & Modifier.Extern) != 0 || (Modifiers & Modifier.Abstract) != 0) {
       yield return $"{Decl};";
     } else if (Body == null) {
-      throw new InvalidOperationException("Non-extern methods must have a body");
+      throw new InvalidOperationException("Non-extern, non-abstract methods must have a body");
     } else if (IsExpressionBodied) {
       foreach (var line in string.Join(' ', [Decl, "=>", $"{Body};"]).Split('\n')) {
         yield return line;
