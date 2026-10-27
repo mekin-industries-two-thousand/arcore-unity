@@ -1,0 +1,13 @@
+﻿[*.cs]
+indent_style = space
+indent_size = 2
+tab_width = 2
+
+csharp_brace_style = end_of_line
+
+# Controls the opening brace layout for try blocks
+csharp_other_braces = end_of_line
+
+# Keeps the catch and finally keywords on the same line as the preceding closing brace
+csharp_new_line_before_catch = false
+csharp_new_line_before_finally = false
