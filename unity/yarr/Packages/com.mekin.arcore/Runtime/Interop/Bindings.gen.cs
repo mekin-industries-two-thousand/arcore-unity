@@ -606,15 +606,15 @@ namespace Mekin.ArCore.Interop {
 
     public static ArStatus ArEarth_getGeospatialPose(ArSession session, ArEarth earth, ArPose pose, ArGeospatialPose outGeospatialPose) => _emulator.ArEarth_getGeospatialPose(session, earth, pose, outGeospatialPose);
 
-    public static ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, ArPose outPose) => _emulator.ArEarth_getPose(session, earth, latitude, longitude, altitude, eusQuaternion4, outPose);
+    public static unsafe ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, float* eusQuaternion4, ArPose outPose) => _emulator.ArEarth_getPose(session, earth, latitude, longitude, altitude, eusQuaternion4, outPose);
 
-    public static ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, out ArAnchor outAnchor) => _emulator.ArEarth_acquireNewAnchor(session, earth, latitude, longitude, altitude, eusQuaternion4, out outAnchor);
+    public static unsafe ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, float* eusQuaternion4, out ArAnchor outAnchor) => _emulator.ArEarth_acquireNewAnchor(session, earth, latitude, longitude, altitude, eusQuaternion4, out outAnchor);
 
-    public static ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, out ArAnchor outAnchor) => _emulator.ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, out outAnchor);
+    public static unsafe ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) => _emulator.ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, out outAnchor);
 
     public static unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => _emulator.ArEarth_resolveAnchorOnTerrainAsync(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, context, callback, out outFuture);
 
-    public static unsafe ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, in float eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => _emulator.ArEarth_resolveAnchorOnRooftopAsync(session, earth, latitude, longitude, altitudeAboveRooftop, eusQuaternion4, context, callback, out outFuture);
+    public static unsafe ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => _emulator.ArEarth_resolveAnchorOnRooftopAsync(session, earth, latitude, longitude, altitudeAboveRooftop, eusQuaternion4, context, callback, out outFuture);
 
     public static void ArResolveAnchorOnTerrainFuture_acquireResultAnchor(ArSession session, ArResolveAnchorOnTerrainFuture future, out ArAnchor outAnchor) => _emulator.ArResolveAnchorOnTerrainFuture_acquireResultAnchor(session, future, out outAnchor);
 
@@ -648,7 +648,7 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees) => _emulator.ArGeospatialPose_getHeadingAccuracy(session, geospatialPose, out outHeadingAccuracyDegrees);
 
-    public static void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, out float outQuaternion4) => _emulator.ArGeospatialPose_getEastUpSouthQuaternion(session, geospatialPose, out outQuaternion4);
+    public static unsafe void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, float* outQuaternion4) => _emulator.ArGeospatialPose_getEastUpSouthQuaternion(session, geospatialPose, outQuaternion4);
 
     public static void ArGeospatialPose_getOrientationYawAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outOrientationYawAccuracyDegrees) => _emulator.ArGeospatialPose_getOrientationYawAccuracy(session, geospatialPose, out outOrientationYawAccuracyDegrees);
 
@@ -1504,20 +1504,20 @@ namespace Mekin.ArCore.Interop {
     public static extern ArStatus ArEarth_getGeospatialPose(ArSession session, ArEarth earth, ArPose pose, ArGeospatialPose outGeospatialPose);
 
     [DllImport("arcore_sdk_c")]
-    public static extern ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, ArPose outPose);
+    public static unsafe extern ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, float* eusQuaternion4, ArPose outPose);
 
     [DllImport("arcore_sdk_c")]
-    public static extern ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, out ArAnchor outAnchor);
+    public static unsafe extern ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, float* eusQuaternion4, out ArAnchor outAnchor);
 
     [Obsolete("Use ArEarth_resolveAnchorOnTerrainAsync instead.")]
     [DllImport("arcore_sdk_c")]
-    public static extern ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, out ArAnchor outAnchor);
+    public static unsafe extern ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor);
 
     [DllImport("arcore_sdk_c")]
     public static unsafe extern ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture);
 
     [DllImport("arcore_sdk_c")]
-    public static unsafe extern ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, in float eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture);
+    public static unsafe extern ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture);
 
     [DllImport("arcore_sdk_c")]
     public static extern void ArResolveAnchorOnTerrainFuture_acquireResultAnchor(ArSession session, ArResolveAnchorOnTerrainFuture future, out ArAnchor outAnchor);
@@ -1573,7 +1573,7 @@ namespace Mekin.ArCore.Interop {
     public static extern void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, out float outQuaternion4);
+    public static unsafe extern void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, float* outQuaternion4);
 
     [DllImport("arcore_sdk_c")]
     public static extern void ArGeospatialPose_getOrientationYawAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outOrientationYawAccuracyDegrees);

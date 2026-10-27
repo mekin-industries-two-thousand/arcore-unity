@@ -83,6 +83,16 @@ Functions:
     out_stereo_camera_usage: ArCameraConfigStereoCameraUsage
   ArCameraConfig_getDepthSensorUsage:
     out_depth_sensor_usage: ArCameraConfigDepthSensorUsage
+  ArEarth_getPose:
+    eus_quaternion_4: array
+  ArEarth_acquireNewAnchor:
+    eus_quaternion_4: array
+  ArEarth_resolveAndAcquireNewAnchorOnTerrain:
+    eus_quaternion_4: array
+  ArEarth_resolveAnchorOnRooftopAsync:
+    eus_quaternion_4: array
+  ArGeospatialPose_getEastUpSouthQuaternion:
+    out_quaternion_4: array
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]

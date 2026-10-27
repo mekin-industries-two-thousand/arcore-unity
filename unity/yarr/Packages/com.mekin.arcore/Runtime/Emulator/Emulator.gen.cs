@@ -965,16 +965,16 @@ namespace Mekin.ArCore {
       return default;
     }
 
-    public virtual ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, ArPose outPose) {
+    public virtual unsafe ArStatus ArEarth_getPose(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, float* eusQuaternion4, ArPose outPose) {
       return default;
     }
 
-    public virtual ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, in float eusQuaternion4, out ArAnchor outAnchor) {
+    public virtual unsafe ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, float* eusQuaternion4, out ArAnchor outAnchor) {
       outAnchor = default;
       return default;
     }
 
-    public virtual ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, out ArAnchor outAnchor) {
+    public virtual unsafe ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) {
       outAnchor = default;
       return default;
     }
@@ -984,7 +984,7 @@ namespace Mekin.ArCore {
       return default;
     }
 
-    public virtual unsafe ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, in float eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) {
+    public virtual unsafe ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) {
       outFuture = default;
       return default;
     }
@@ -1050,9 +1050,7 @@ namespace Mekin.ArCore {
       outHeadingAccuracyDegrees = default;
     }
 
-    public virtual void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, out float outQuaternion4) {
-      outQuaternion4 = default;
-    }
+    public virtual unsafe void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, float* outQuaternion4) { }
 
     public virtual void ArGeospatialPose_getOrientationYawAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outOrientationYawAccuracyDegrees) {
       outOrientationYawAccuracyDegrees = default;
