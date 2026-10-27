@@ -91,32 +91,23 @@ namespace Mekin.ArCore {
         $"Trying to release or destroy an object which must be for type {typeof(TEmulated)} but was {handle.Target?.GetType()}");
     }
 
-    public class ValueType {
+    public abstract class Object {
       protected GCHandle _gcHandle;
-
       public IntPtr ToIntPtr() => GCHandle.ToIntPtr(_gcHandle);
-
-      public ValueType() {
-        _gcHandle = GCHandle.Alloc(this);
-      }
+      public Object() => _gcHandle = GCHandle.Alloc(this);
     }
+
+    public class ValueType : Object { }
 
     public class ValueType<T> : ValueType
       where T : struct, IObject<T>, IValueType {
       public readonly T ArObject;
-
-      public ValueType() {
-        ArObject = default(T).InstanceFromIntPtr(ToIntPtr());
-      }
+      public ValueType() => ArObject = default(T).InstanceFromIntPtr(ToIntPtr());
     }
 
-    public class ReferenceType {
+    public class ReferenceType : Object {
       protected int _referenceCount = 1;
 
-      GCHandle _gcHandle;
-
-      public ReferenceType() => _gcHandle = GCHandle.Alloc(this);
-      public IntPtr ToIntPtr() => GCHandle.ToIntPtr(_gcHandle);
       public void AddReference() => _referenceCount++;
       public void RemoveReference() => _referenceCount--;
       public virtual void Release() => RemoveReference();
@@ -308,6 +299,8 @@ namespace Mekin.ArCore {
       public ArCameraConfigFacingDirection FacingDirection;
       public ArCameraConfigStereoCameraUsage StereoCameraUsage;
 
+      ~CameraConfig() => CameraId.Dispose();
+
       public void Set(CameraConfig other) {
         ImageDimensions = other.ImageDimensions;
         TextureDimensions = other.TextureDimensions;
@@ -416,9 +409,7 @@ namespace Mekin.ArCore {
         throw new NotImplementedException();
       }
 
-      ~Anchor() {
-        CloudAnchorId.Dispose();
-      }
+      ~Anchor() => CloudAnchorId.Dispose();
     }
 
     public class CameraIntrinsics : ValueType<ArCameraIntrinsics> {
