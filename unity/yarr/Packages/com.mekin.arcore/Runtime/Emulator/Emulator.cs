@@ -164,13 +164,8 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Earth : Trackable {
+    public class Earth : Trackable<ArEarth> {
       public override ArTrackableType TrackableType => ArTrackableType.Earth;
-
-      public new ArEarth Acquire() {
-        _ = base.Acquire();
-        return ArEarth.FromIntPtr(ToIntPtr());
-      }
 
       public ArEarthState EarthState;
 
@@ -407,6 +402,10 @@ namespace Mekin.ArCore {
       public virtual void Detach() {
         throw new NotImplementedException();
       }
+
+      ~Anchor() {
+        CloudAnchorId.Dispose();
+      }
     }
 
     public class CameraIntrinsics : ValueType<ArCameraIntrinsics> {
@@ -520,10 +519,15 @@ namespace Mekin.ArCore {
       if (Availability == ArAvailability.SupportedInstalled) {
         outSessionPointer = Session.Create();
         return ArStatus.Success;
-      } else {
-        outSessionPointer = default;
-        return ArStatus.ErrorFatal;
       }
+
+      outSessionPointer = default;
+      return Availability switch {
+        ArAvailability.UnsupportedDeviceNotCapable => ArStatus.UnavailableDeviceNotCompatible,
+        ArAvailability.SupportedApkTooOld => ArStatus.UnavailableApkTooOld,
+        ArAvailability.SupportedNotInstalled => ArStatus.UnavailableArcoreNotInstalled,
+        _ => ArStatus.ErrorFatal
+      };
     }
 
     public override unsafe ArStatus ArSession_createWithFeatures(void* env, void* context, ArSessionFeature* features,

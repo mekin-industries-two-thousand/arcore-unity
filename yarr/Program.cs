@@ -194,7 +194,10 @@ static class Program {
     TypeRegistry.Instance.AddSubTypeConversions("ArTrackable", ARCore.Interfaces.Trackable);
     TypeRegistry.Instance.AddSubTypeConversions("ArFuture", ARCore.Interfaces.Future);
 
-    Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects.");
+    Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects:");
+    foreach (var obj in TypeRegistry.Instance.ARCoreObjects) {
+      Console.WriteLine($"\t{obj}");
+    }
 
     var pinvokes = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
