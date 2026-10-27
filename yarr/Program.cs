@@ -204,7 +204,7 @@ static class Program {
 
     var emulator = new Class {
       Modifiers = Modifier.Public | Modifier.Abstract | Modifier.Partial,
-      Name = "Emulator",
+      Name = "EmulatorBase",
       Members = [.. emulatorMethods],
       Namespace = "Mekin.ArCore",
       SeparateMembers = true,
@@ -213,27 +213,7 @@ static class Program {
     var editorShim = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Members = [
-        new Property {
-          Modifiers = Modifier.Public | Modifier.Static,
-          Name = "Emulator",
-          Type = emulator,
-          Getter = new PropertyMethod {
-            IsExpressionBodied = true,
-            Body = "_emulator",
-          },
-          Setter = new PropertyMethod {
-            IsExpressionBodied = true,
-            Body = "_emulator = value"
-          },
-        },
-        new Field {
-          Modifiers = Modifier.Static,
-          Name = "_emulator",
-          Type = emulator,
-          Value = "new DefaultEmulator()",
-        },
-        .. shimMethods,],
+      Members = [.. shimMethods,],
       Namespace = "Mekin.ArCore.Interop",
       SeparateMembers = true,
     };
@@ -275,7 +255,7 @@ static class Program {
       Comments = [_license],
       Namespace = emulator.Namespace,
       Renderables = [emulator],
-    }, Path.Combine(_packagePath, "Runtime", "Emulator", "Emulator.gen.cs"));
+    }, Path.Combine(_packagePath, "Runtime", "Emulator", "EmulatorBase.gen.cs"));
   }
 
   static void WriteFile(CSharp.File file, string path) {

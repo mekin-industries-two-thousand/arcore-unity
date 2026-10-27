@@ -22,7 +22,7 @@ using Mekin.ArCore.Interop;
 using System;
 
 namespace Mekin.ArCore {
-  public abstract partial class Emulator {
+  public abstract partial class EmulatorBase {
     public virtual unsafe void ArCoreApk_checkAvailability(void* env, void* context, out ArAvailability outAvailability) {
       outAvailability = default;
     }
