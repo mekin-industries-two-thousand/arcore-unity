@@ -28,25 +28,29 @@ namespace Mekin.ArCore {
 
     protected override void OnEnable() {
       base.OnEnable();
+      var e = (MyEmulator) _emulator;
+      e.MinVertexCount = MinVertexCount;
+      e.MaxVertexCount = MaxVertexCount;
+      e.MaxPlaneCount = MaxPlaneCount;
+
       _nextPlaneDetectedFrame = Time.frameCount + Random.Range(100, 200);
     }
 
     public override void Update() {
-      if (Interop.PInvoke.Emulator is MyEmulator emulator) {
-        if (emulator.PlaneCount < MaxPlaneCount && Time.frameCount >= _nextPlaneDetectedFrame) {
-          emulator.CreateRandomPlane(MinVertexCount, MaxVertexCount);
+      if (PInvoke.Emulator is MyEmulator emulator) {
+        if (Time.frameCount >= _nextPlaneDetectedFrame) {
+          emulator.EnqueuePlaneCreation();
           _nextPlaneDetectedFrame = Time.frameCount + Random.Range(100, 200);
         }
       }
     }
 
     protected class MyEmulator : SupportedEmulator {
-      Config _config;
-      List<Trackable> _trackables = new();
-      List<Anchor> _anchors = new();
-      Camera _camera = new();
+      public int MaxPlaneCount;
+      public int MinVertexCount;
+      public int MaxVertexCount;
 
-      public int PlaneCount => _trackables.OfType<Plane>().Count();
+      public int PendingPlanes = 0;
 
       static TARCore Create<T, TARCore>()
         where T : class, new()
@@ -400,9 +404,11 @@ namespace Mekin.ArCore {
         public override ArTrackableType TrackableType => ArTrackableType.Plane;
       }
 
-      public void CreateRandomPlane(int minVertexCount, int maxVertexCount) {
-        if (_config == null || _config.PlaneFindingMode == ArPlaneFindingMode.Disabled) return;
+      public void EnqueuePlaneCreation() {
+        PendingPlanes++;
+      }
 
+      static void CreateRandomPlane(Session session, int minVertexCount, int maxVertexCount) {
         var plane = new Plane {
           Pose = new() {
             position = Random.insideUnitSphere * 10,
@@ -410,7 +416,7 @@ namespace Mekin.ArCore {
           },
         };
 
-        switch (_config.PlaneFindingMode) {
+        switch (session.Config.PlaneFindingMode) {
           case ArPlaneFindingMode.Horizontal:
             plane.PlaneType = ArPlaneType.HorizontalUpwardFacing;
             break;
@@ -446,7 +452,7 @@ namespace Mekin.ArCore {
           plane.Polygon.Add(vertex);
         }
 
-        _trackables.Add(plane);
+        session.Trackables.Add(plane);
       }
 
       class Anchor : ReferenceType<ArAnchor> {
@@ -868,8 +874,14 @@ namespace Mekin.ArCore {
 
       public override void ArFrame_destroy(ArFrame frame) => Get(frame).Destroy<Frame>();
 
-      public override ArStatus ArSession_update(ArSession session, ArFrame frame) =>
-        Get(session).As<Session>().Update(Get(frame).As<Frame>());
+      public override ArStatus ArSession_update(ArSession session, ArFrame frame) {
+        var sessionObj = Get(session).As<Session>();
+        while (sessionObj.Trackables.OfType<Plane>().Count() < MaxPlaneCount && PendingPlanes > 0) {
+          CreateRandomPlane(sessionObj, MinVertexCount, MaxVertexCount);
+          PendingPlanes--;
+        }
+        return sessionObj.Update(Get(frame).As<Frame>());
+      }
 
       public override void ArTrackableList_create(ArSession session, out ArTrackableList outTrackableList) {
         ValidateSessionOrThrow(session);
@@ -970,11 +982,9 @@ namespace Mekin.ArCore {
       }
 
       public override void ArSession_getAllTrackables(ArSession session, ArTrackableType filterType, ArTrackableList outTrackableList) {
-        ValidateSessionOrThrow(session);
-
         var list = GetAs<List<Trackable>>(outTrackableList.ToIntPtr());
         list.Clear();
-        list.AddRange( _trackables.Where(t => t.TrackableType == filterType));
+        list.AddRange( Get(session).As<Session>().Trackables.Where(t => t.TrackableType == filterType));
       }
 
       public override void ArPlane_getCenterPose(ArSession session, ArPlane plane, ArPose outPose) {
