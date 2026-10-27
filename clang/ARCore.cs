@@ -1,13 +1,21 @@
 ﻿using System.Text;
 using Yarr.CSharp;
 using Yarr.Utils;
+using Type = Yarr.CSharp.Type;
 
 namespace Yarr.Clang;
 
 public static class ARCore {
-  public const string Namespace = "Mekin.ArCore";
+  public const string Namespace = Constants.RootNamespace;
 
   public static class Interfaces {
+    public static Interface Object(Type typeparam) => new() {
+      Name = "IObject",
+      Namespace = Namespace,
+      TypeParameters = [typeparam],
+      Implements = [Interface.Disposable],
+    };
+
     public static readonly Interface ValueType = new() {
       Name = "IValueType",
       Implements = [Interface.Disposable],

@@ -69,6 +69,9 @@ namespace Mekin.ArCore.Interop {
       public UnmanagedUTF8String(string str) => _unmanagedString = Marshal.StringToCoTaskMemUTF8(str);
       public sbyte* ToPointer() => (sbyte*) _unmanagedString;
       public void Dispose() => Marshal.FreeCoTaskMem(_unmanagedString);
+      public UnmanagedUTF8String Copy() => new(ToString());
+
+      public override string ToString() => _unmanagedString == 0 ? null : Marshal.PtrToStringUTF8(_unmanagedString);
 
       public JobHandle Dispose(JobHandle dep) => new DisposeJob {
         Str = this,

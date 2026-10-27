@@ -1,6 +1,10 @@
 using System;
 
 namespace Mekin.ArCore {
+  public interface IObject<T> : IDisposable {
+    IntPtr ToIntPtr();
+    T InstanceFromIntPtr(nint ptr);
+  }
 
   /// <summary>
   ///   Value types are owned by application. They are created using a non-parameterless constructor and

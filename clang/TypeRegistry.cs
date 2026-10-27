@@ -188,6 +188,8 @@ public class TypeRegistry {
 
     var implements = new List<CSharp.Type>();
     implements.Add(Interface.Equatable(thisType));
+    var objInterface = ARCore.Interfaces.Object(thisType);
+    implements.Add(objInterface);
 
     var members = new List<Member>();
     members.Add(new Field {
@@ -332,6 +334,18 @@ public class TypeRegistry {
       ],
       IsExpressionBodied = true,
       Body = "lhs._self != rhs._self",
+    });
+
+    members.Add(new Method {
+      Name = $"{objInterface}.InstanceFromIntPtr",
+      Type = thisType,
+      Parameters = [new Parameter {
+          Name = "ptr",
+          Type = Primitive.IntPtr
+        }
+      ],
+      IsExpressionBodied = true,
+      Body = "new(ptr)"
     });
 
     if ((metadata.Ownership & Ownership.ValueType) != 0) {

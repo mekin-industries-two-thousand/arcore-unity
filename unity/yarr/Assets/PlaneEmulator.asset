@@ -12,3 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e461e20a9a1644c0a9602ac8cdaec22f, type: 3}
   m_Name: PlaneEmulator
   m_EditorClassIdentifier: com.mekin.arcore::Mekin.ArCore.PlaneCreatingEmulator
+  MaxPlaneCount: 10
+  MinVertexCount: 13
+  MaxVertexCount: 16
