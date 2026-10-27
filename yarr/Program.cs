@@ -194,6 +194,8 @@ static class Program {
     TypeRegistry.Instance.AddSubTypeConversions("ArTrackable", ARCore.Interfaces.Trackable);
     TypeRegistry.Instance.AddSubTypeConversions("ArFuture", ARCore.Interfaces.Future);
 
+    Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects.");
+
     var pinvokes = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
@@ -210,7 +212,7 @@ static class Program {
       SeparateMembers = true,
     };
 
-    var editorShim = new Class {
+    var emulatorShim = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
       Members = [.. shimMethods,],
@@ -243,10 +245,10 @@ static class Program {
       Namespace = pinvokes.Namespace,
       Renderables = [
         .. TypeRegistry.Instance.ARCoreDelegates,
-        If.Editor,
-        editorShim,
-        Elif.Android,
+        If.AndroidOnly,
         pinvokes,
+        PreprocessorDirective.Else,
+        emulatorShim,
         PreprocessorDirective.Endif,
       ],
     }, Path.Combine(_packagePath, "Runtime", "Interop", "Bindings.gen.cs"));
