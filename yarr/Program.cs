@@ -195,30 +195,29 @@ static class Program {
     TypeRegistry.Instance.AddSubTypeConversions("ArFuture", ARCore.Interfaces.Future);
 
     Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects:");
-    foreach (var obj in TypeRegistry.Instance.ARCoreObjects) {
-      Console.WriteLine($"\t{obj}");
-    }
 
     var pinvokes = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Members = [.. pinvokeMethods,],
+      Renderables = [.. pinvokeMethods,],
       Namespace = Constants.InteropNamespace,
       SeparateMembers = true,
     };
 
-    var emulator = new Class {
+    var emulatorBase = new Class {
       Modifiers = Modifier.Public | Modifier.Abstract | Modifier.Partial,
       Name = "EmulatorBase",
-      Members = [.. emulatorMethods],
+      Renderables = [.. emulatorMethods],
       Namespace = "Mekin.ArCore",
       SeparateMembers = true,
     };
 
+    var emulator = Emulator.GenerateEmulator();
+
     var emulatorShim = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Members = [.. shimMethods,],
+      Renderables = [.. shimMethods,],
       Namespace = "Mekin.ArCore.Interop",
       SeparateMembers = true,
     };
@@ -258,9 +257,15 @@ static class Program {
 
     WriteFile(new CSharp.File {
       Comments = [_license],
-      Namespace = emulator.Namespace,
-      Renderables = [emulator],
+      Namespace = emulatorBase.Namespace,
+      Renderables = [emulatorBase],
     }, Path.Combine(_packagePath, "Runtime", "Emulator", "EmulatorBase.gen.cs"));
+
+    WriteFile(new CSharp.File {
+      Comments = [_license],
+      Namespace = emulator.Namespace,
+      Renderables = [emulator,],
+    }, Path.Combine(_packagePath, "Runtime", "Emulator", "Emulator.gen.cs"));
   }
 
   static void WriteFile(CSharp.File file, string path) {

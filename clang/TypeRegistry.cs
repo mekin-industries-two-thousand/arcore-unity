@@ -472,8 +472,8 @@ public class TypeRegistry {
       });
     }
 
-    thisType.Members = members;
-    thisType.Implements = implements.ToArray();
+    thisType.Renderables = [.. members,];
+    thisType.Implements = [.. implements,];
 
     return thisType;
   }
@@ -502,7 +502,7 @@ public class TypeRegistry {
           var s = new Struct {
             Modifiers = Modifier.Partial | Modifier.Public | Modifier.Readonly,
             Name = typedef.ToString(),
-            Members = [
+            Renderables = [
               .. Enumerable
                 .Range(0, (int) arrayType.Size)
                 .Select(i => new Field {
@@ -632,7 +632,7 @@ public class TypeRegistry {
     foreach (var subType in ARCoreObjects
                .OfType<Struct>()
                .Where(s => s.Implements.Contains(@interface))) {
-      baseType.Members.Add(new ConversionOperator {
+      baseType.Renderables.Add(new ConversionOperator {
         Modifiers = Modifier.Public | Modifier.Static,
         IsExplicit = true,
         Type = subType,

@@ -67,7 +67,7 @@ public static class Extensions {
   }
 }
 
-public abstract class Member {
+public abstract class Member : IRenderable {
   public Attribute[] Attributes = [];
   public Modifier Modifiers;
   public string Keywords => string.Join(' ', Modifiers.ToKeywords());
@@ -83,6 +83,8 @@ public abstract class Member {
       .JoinNotNullOrEmpty(' ');
 
   public abstract IEnumerable<string> GetDefinition();
+
+  public IEnumerable<string> Render() => GetDefinition();
 }
 
 public class Field : Member {
@@ -352,7 +354,7 @@ public abstract class CompoundType : NamedType {
   public Attribute[] Attributes = [];
   public Type[] TypeParameters = [];
   public Type[] Implements = [];
-  public List<Member> Members = new();
+  public List<IRenderable> Renderables = new();
   public bool IsIncomplete;
   public bool SeparateMembers;
 
@@ -375,16 +377,19 @@ public abstract class CompoundType : NamedType {
     yield return string.Join(' ', decl);
 
     var first = true;
-    foreach (var member in Members) {
+    foreach (var renderable in Renderables) {
       if (SeparateMembers) {
         if (!first) yield return "";
         first = false;
       }
 
-      foreach (var attribute in member.Attributes.Select(a => a.ToString()).Indent()) {
-        yield return attribute;
+      if (renderable is Member member) {
+        foreach (var attribute in member.Attributes.Select(a => a.ToString()).Indent()) {
+          yield return attribute;
+        }
       }
-      foreach (var line in member.GetDefinition().Indent()) {
+
+      foreach (var line in renderable.Render().Indent()) {
         yield return line;
       }
     }
@@ -394,7 +399,7 @@ public abstract class CompoundType : NamedType {
 
   public override string ToString() => TypeParameters.Length == 0
     ? Name
-    : $"{Name}<{string.Join(' ', TypeParameters)}>";
+    : $"{Name}<{string.Join(", ", TypeParameters)}>";
 }
 
 public class Interface : CompoundType {
@@ -411,7 +416,7 @@ public class Interface : CompoundType {
 }
 
 public class Struct : CompoundType {
-  public override bool IsUnmanaged => Members
+  public override bool IsUnmanaged => Renderables
     .OfType<Field>()
     .Select(f => f.Type)
     .Where(t => t != this)
@@ -573,9 +578,9 @@ public class File {
         if (type is CompoundType ctype) {
           set.UnionWith(ctype.TypeParameters.Select(p => p.Namespace));
           set.UnionWith(ctype.Implements.Select(i => i.Namespace));
-          set.UnionWith(ctype.Members.Select(m => m.Type?.Namespace));
-          set.UnionWith(ctype.Members.SelectMany(m => m.Attributes).Select(a => a.Namespace));
-          set.UnionWith(ctype.Members.OfType<Method>().SelectMany(m => m.Parameters).Select(p => p.Type.Namespace));
+          set.UnionWith(ctype.Renderables.OfType<Member>().Select(m => m.Type?.Namespace));
+          set.UnionWith(ctype.Renderables.OfType<Member>().SelectMany(m => m.Attributes).Select(a => a.Namespace));
+          set.UnionWith(ctype.Renderables.OfType<Method>().SelectMany(m => m.Parameters).Select(p => p.Type.Namespace));
         }
       }
 

@@ -171,7 +171,7 @@ namespace Mekin.ArCore {
       public int Height;
     }
 
-    public class GeospatialPose : ValueType<GeospatialPose, ArGeospatialPose> {
+    partial class GeospatialPose {
       public double Latitude;
       public double Longitude;
       public double HorizontalAccuracy;
@@ -195,9 +195,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Earth : Trackable<Earth, ArEarth> {
-      public override ArTrackableType TrackableType => ArTrackableType.Earth;
-
+    partial class Earth {
       public ArEarthState EarthState;
 
       public GeospatialPose CameraGeospatialPose = new();
@@ -233,9 +231,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Session : ValueType<Session, ArSession> {
-      public static implicit operator Session(ArSession obj) => From(obj);
-
+    partial class Session {
       public Earth Earth;
       public readonly List<Trackable> Trackables = new();
       public readonly List<Anchor> Anchors = new();
@@ -270,9 +266,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class AugmentedImageDatabase : ValueType<AugmentedImageDatabase, ArAugmentedImageDatabase> {
-      public static implicit operator AugmentedImageDatabase(ArAugmentedImageDatabase obj) => From(obj);
-
+    partial class AugmentedImageDatabase {
       public byte[] Bytes = Array.Empty<byte>();
 
       public void Set(AugmentedImageDatabase other) => Bytes = other.Bytes.ToArray();
@@ -284,9 +278,7 @@ namespace Mekin.ArCore {
       public Span<byte> Serialize() => Bytes;
     }
 
-    public class Config : ValueType<Config, ArConfig> {
-      public static implicit operator Config(ArConfig obj) => From(obj);
-
+    partial class Config {
       public ArPlaneFindingMode PlaneFindingMode;
       public ArLightEstimationMode LightEstimationMode;
       public ArUpdateMode UpdateMode;
@@ -322,9 +314,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class CameraConfig : ValueType<CameraConfig, ArCameraConfig> {
-      public static implicit operator CameraConfig(ArCameraConfig obj) => From(obj);
-
+    partial class CameraConfig {
       public Vector2Int ImageDimensions;
       public Vector2Int TextureDimensions;
       public Vector2Int FpsRange;
@@ -347,9 +337,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class CameraConfigFilter : ValueType<CameraConfigFilter, ArCameraConfigFilter> {
-      public static implicit operator CameraConfigFilter(ArCameraConfigFilter obj) => From(obj);
-
+    partial class CameraConfigFilter {
       public ArCameraConfigTargetFps TargetFps;
       public ArCameraConfigDepthSensorUsage DepthSensorUsage;
       public ArCameraConfigStereoCameraUsage StereoCameraUsage;
@@ -380,9 +368,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public abstract class Trackable : ReferenceType<Trackable, ArTrackable> {
-      public static implicit operator Trackable(ArTrackable obj) => From(obj);
-
+    abstract partial class Trackable {
       public abstract ArTrackableType TrackableType { get; }
       public ArTrackingState TrackingState;
       public List<Anchor> Anchors = new();
@@ -400,11 +386,7 @@ namespace Mekin.ArCore {
       public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();
     }
 
-    public class Plane : Trackable<Plane, ArPlane> {
-      public static implicit operator Plane(ArPlane obj) => From(obj);
-
-      public override ArTrackableType TrackableType => ArTrackableType.Plane;
-
+    partial class Plane {
       public ArPlaneType PlaneType;
 
       public UnityEngine.Pose Pose = UnityEngine.Pose.identity;
@@ -442,9 +424,7 @@ namespace Mekin.ArCore {
       public List<Vector2> Polygon = new();
     }
 
-    public class Anchor : ReferenceType<Anchor, ArAnchor> {
-      public static implicit operator Anchor(ArAnchor obj) => From(obj);
-
+    partial class Anchor {
       public UnityEngine.Pose Pose;
       public ArTerrainAnchorState TerrainAnchorState;
       public ArTrackingState TrackingState;
@@ -458,9 +438,7 @@ namespace Mekin.ArCore {
       ~Anchor() => CloudAnchorId.Dispose();
     }
 
-    public class CameraIntrinsics : ValueType<CameraIntrinsics, ArCameraIntrinsics> {
-      public static implicit operator CameraIntrinsics(ArCameraIntrinsics obj) => From(obj);
-
+    partial class CameraIntrinsics {
       public Vector2 FocalLength;
       public Vector2 PrinicpalPoint;
       public Vector2Int ImageDimensions;
@@ -472,9 +450,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Camera : ReferenceType<Camera, ArCamera> {
-      public static implicit operator Camera(ArCamera obj) => From(obj);
-
+    partial class Camera {
       public UnityEngine.Pose Pose = UnityEngine.Pose.identity;
       public Matrix4x4 ProjectionMatrix;
       public Matrix4x4 ViewMatrix;
@@ -484,18 +460,14 @@ namespace Mekin.ArCore {
       public ArTrackingState TrackingState;
     }
 
-    public class Frame : ValueType<Frame, ArFrame> {
-      public static implicit operator Frame(ArFrame obj) => From(obj);
-
+    partial class Frame {
       public Anchor[] Anchors = Array.Empty<Anchor>();
       public Trackable[] AllTrackables = Array.Empty<Trackable>();
       public Trackable[] UpdatedTrackables = Array.Empty<Trackable>();
       public Camera Camera;
     }
 
-    public class Pose : ValueType<Pose, ArPose> {
-      public static implicit operator Pose(ArPose obj) => From(obj);
-
+    partial class Pose {
       public Quat Rotation = Quat.Identity;
       public Vec3 Position;
 
@@ -537,9 +509,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Future : ReferenceType<Future, ArFuture> {
-      public static implicit operator Future(ArFuture obj) => From(obj);
-
+    partial class Future {
       public ArFutureState State;
     }
 

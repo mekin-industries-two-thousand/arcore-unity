@@ -82,7 +82,7 @@ public static class ARCore {
       method.Modifiers |= Modifier.Unsafe;
     }
 
-    @class.Members.Add(method);
+    @class.Renderables.Add(method);
   }
 
   public static void AddMethodsFromPInvoke(Struct s, Method pinvoke, Overrides.FunctionOverride? @override) {
@@ -94,7 +94,7 @@ public static class ARCore {
 
     if (s.Implements.Contains(Interfaces.ValueType) && method.Name == "Destroy") {
       // Also add the interface method
-      s.Members.Add(new Method {
+      s.Renderables.Add(new Method {
         Name = $"{Interfaces.ValueType.Name}.{method.Name}",
         Type = method.Type,
         IsExpressionBodied = true,
@@ -106,7 +106,7 @@ public static class ARCore {
 
     if (s.Implements.Contains(Interfaces.ReferenceType) && method.Name == "Release") {
       // Also add the interface method
-      s.Members.Add(new Method {
+      s.Renderables.Add(new Method {
         Name = $"{Interface.Disposable}.Dispose",
         Type = method.Type,
         IsExpressionBodied = true,
@@ -208,7 +208,7 @@ public static class ARCore {
 
     if (method.Type != Primitive.Void && method.Parameters.Length == 0 && !method.IsCtor && method.Name.StartsWith("Get")) {
       // Convert method to a property
-      s.Members.Add(new Property {
+      s.Renderables.Add(new Property {
         Modifiers = method.Modifiers,
         Name = method.Name.RemovePrefix("Get"),
         Type = method.Type,
@@ -232,7 +232,7 @@ public static class ARCore {
         method.Attributes = [obsolete];
       }
 
-      s.Members.Add(method);
+      s.Renderables.Add(method);
     }
   }
 
