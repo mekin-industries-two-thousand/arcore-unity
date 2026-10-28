@@ -303,8 +303,8 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArTrackable {
-    public T As<T>() where T : struct, ITrackable, IPointerConstructible<T> {
-      return default(T).FromIntPtrInternal(_self);
+    public T As<T>() where T : struct, ITrackable, IObject<T> {
+      return default(T).InstanceFromIntPtr(_self);
     }
   }
 
@@ -403,10 +403,10 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArTrackableList {
-    public Enumerable<T> ToEnumerable<T>(ArSession session) where T : struct, ITrackable, IPointerConstructible<T>
+    public Enumerable<T> ToEnumerable<T>(ArSession session) where T : struct, ITrackable, IObject<T>
       => new(session, this);
 
-    public readonly struct Enumerable<T> : IReadOnlyCollection<T> where T : struct, ITrackable, IPointerConstructible<T> {
+    public readonly struct Enumerable<T> : IReadOnlyCollection<T> where T : struct, ITrackable, IObject<T> {
       readonly ArSession _session;
       readonly ArTrackableList _list;
 

@@ -472,19 +472,6 @@ public class TypeRegistry {
       });
     }
 
-    var pointerConstructible = ARCore.Interfaces.PointerConstructible(thisType);
-    implements.Add(pointerConstructible);
-    members.Add(new Method {
-      Name = $"{pointerConstructible}.FromIntPtrInternal",
-      Type = thisType,
-      Parameters = [new Parameter {
-        Name = "ptr",
-        Type = Primitive.IntPtr,
-      }],
-      IsExpressionBodied = true,
-      Body = "new(ptr)"
-    });
-
     thisType.Members = members;
     thisType.Implements = implements.ToArray();
 

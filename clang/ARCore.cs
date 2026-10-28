@@ -40,12 +40,6 @@ public static class ARCore {
       Namespace = Namespace,
     };
 
-    public static Interface PointerConstructible(CSharp.Type typeParam) => new() {
-      Name = "IPointerConstructible",
-      Namespace = Namespace,
-      TypeParameters = [typeParam],
-    };
-
     public static readonly Interface Trackable = new() {
       Name = "ITrackable",
       Implements = [ReferenceType],

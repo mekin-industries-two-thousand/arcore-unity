@@ -49,10 +49,6 @@ namespace Mekin.ArCore {
     internal ArTrackableType TrackableTypeInternal { get; }
   }
 
-  public interface IPointerConstructible<T> where T : IPointerConstructible<T> {
-    T FromIntPtrInternal(nint ptr);
-  }
-
   public interface IReferenceList<T> where T : IReferenceType {
     int GetSize(ArSession session);
     T AcquireItem(ArSession session, int index);

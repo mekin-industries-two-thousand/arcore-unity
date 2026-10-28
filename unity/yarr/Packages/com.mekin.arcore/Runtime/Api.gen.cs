@@ -399,7 +399,7 @@ namespace Mekin.ArCore {
     ErrorResourceExhausted = -4,
   }
 
-  public readonly partial struct ArConfig : IEquatable<ArConfig>, IObject<ArConfig>, IValueType, IDisposable, IPointerConstructible<ArConfig> {
+  public readonly partial struct ArConfig : IEquatable<ArConfig>, IObject<ArConfig>, IValueType, IDisposable {
     readonly nint _self;
     ArConfig(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -413,7 +413,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArConfig lhs, ArConfig rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArConfig lhs, ArConfig rhs) => lhs._self != rhs._self;
     ArConfig IObject<ArConfig>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArConfig IPointerConstructible<ArConfig>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArConfig(ArSession session) => ArConfig_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArConfig_destroy(this);
@@ -491,7 +490,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArCameraConfig : IEquatable<ArCameraConfig>, IObject<ArCameraConfig>, IValueType, IDisposable, IPointerConstructible<ArCameraConfig> {
+  public readonly partial struct ArCameraConfig : IEquatable<ArCameraConfig>, IObject<ArCameraConfig>, IValueType, IDisposable {
     readonly nint _self;
     ArCameraConfig(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -505,7 +504,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArCameraConfig lhs, ArCameraConfig rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraConfig lhs, ArCameraConfig rhs) => lhs._self != rhs._self;
     ArCameraConfig IObject<ArCameraConfig>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArCameraConfig IPointerConstructible<ArCameraConfig>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArCameraConfig(ArSession session) => ArCameraConfig_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArCameraConfig_destroy(this);
@@ -530,7 +528,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArCameraConfigList : IEquatable<ArCameraConfigList>, IObject<ArCameraConfigList>, IValueType, IDisposable, IPointerConstructible<ArCameraConfigList> {
+  public readonly partial struct ArCameraConfigList : IEquatable<ArCameraConfigList>, IObject<ArCameraConfigList>, IValueType, IDisposable {
     readonly nint _self;
     ArCameraConfigList(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -544,7 +542,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArCameraConfigList lhs, ArCameraConfigList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraConfigList lhs, ArCameraConfigList rhs) => lhs._self != rhs._self;
     ArCameraConfigList IObject<ArCameraConfigList>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArCameraConfigList IPointerConstructible<ArCameraConfigList>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArCameraConfigList(ArSession session) => ArCameraConfigList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArCameraConfigList_destroy(this);
@@ -555,7 +552,7 @@ namespace Mekin.ArCore {
     public void GetItem(ArSession session, int index, ArCameraConfig outCameraConfig) => ArCameraConfigList_getItem(session, this, index, outCameraConfig);
   }
 
-  public readonly partial struct ArCameraConfigFilter : IEquatable<ArCameraConfigFilter>, IObject<ArCameraConfigFilter>, IValueType, IDisposable, IPointerConstructible<ArCameraConfigFilter> {
+  public readonly partial struct ArCameraConfigFilter : IEquatable<ArCameraConfigFilter>, IObject<ArCameraConfigFilter>, IValueType, IDisposable {
     readonly nint _self;
     ArCameraConfigFilter(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -569,7 +566,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArCameraConfigFilter lhs, ArCameraConfigFilter rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraConfigFilter lhs, ArCameraConfigFilter rhs) => lhs._self != rhs._self;
     ArCameraConfigFilter IObject<ArCameraConfigFilter>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArCameraConfigFilter IPointerConstructible<ArCameraConfigFilter>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArCameraConfigFilter(ArSession session) => ArCameraConfigFilter_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArCameraConfigFilter_destroy(this);
@@ -595,7 +591,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArRecordingConfig : IEquatable<ArRecordingConfig>, IObject<ArRecordingConfig>, IValueType, IDisposable, IPointerConstructible<ArRecordingConfig> {
+  public readonly partial struct ArRecordingConfig : IEquatable<ArRecordingConfig>, IObject<ArRecordingConfig>, IValueType, IDisposable {
     readonly nint _self;
     ArRecordingConfig(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -609,7 +605,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArRecordingConfig lhs, ArRecordingConfig rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArRecordingConfig lhs, ArRecordingConfig rhs) => lhs._self != rhs._self;
     ArRecordingConfig IObject<ArRecordingConfig>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArRecordingConfig IPointerConstructible<ArRecordingConfig>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArRecordingConfig(ArSession session) => ArRecordingConfig_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArRecordingConfig_destroy(this);
@@ -638,7 +633,7 @@ namespace Mekin.ArCore {
     public void AddTrack(ArSession session, ArTrack track) => ArRecordingConfig_addTrack(session, this, track);
   }
 
-  public readonly partial struct ArTrack : IEquatable<ArTrack>, IObject<ArTrack>, IValueType, IDisposable, IPointerConstructible<ArTrack> {
+  public readonly partial struct ArTrack : IEquatable<ArTrack>, IObject<ArTrack>, IValueType, IDisposable {
     readonly nint _self;
     ArTrack(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -652,7 +647,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArTrack lhs, ArTrack rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrack lhs, ArTrack rhs) => lhs._self != rhs._self;
     ArTrack IObject<ArTrack>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArTrack IPointerConstructible<ArTrack>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArTrack(ArSession session) => ArTrack_create(session, out this);
     public void SetId(ArSession session, in Guid trackIdUuid16) => ArTrack_setId(session, this, in trackIdUuid16);
     public unsafe void SetMetadata(ArSession session, byte* trackMetadataBuffer, ulong trackMetadataBufferSize) => ArTrack_setMetadata(session, this, trackMetadataBuffer, trackMetadataBufferSize);
@@ -661,7 +655,7 @@ namespace Mekin.ArCore {
     public void Dispose() => ArTrack_destroy(this);
   }
 
-  public readonly partial struct ArSession : IEquatable<ArSession>, IObject<ArSession>, IValueType, IDisposable, IPointerConstructible<ArSession> {
+  public readonly partial struct ArSession : IEquatable<ArSession>, IObject<ArSession>, IValueType, IDisposable {
     readonly nint _self;
     ArSession(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -675,7 +669,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArSession lhs, ArSession rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArSession lhs, ArSession rhs) => lhs._self != rhs._self;
     ArSession IObject<ArSession>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArSession IPointerConstructible<ArSession>.FromIntPtrInternal(nint ptr) => new(ptr);
     public static unsafe ArStatus Create(void* env, void* context, out ArSession outSessionPointer) => ArSession_create(env, context, out outSessionPointer);
     public static unsafe ArStatus CreateWithFeatures(void* env, void* context, ArSessionFeature* features, out ArSession outSessionPointer) => ArSession_createWithFeatures(env, context, features, out outSessionPointer);
     void IValueType.Destroy() => Dispose();
@@ -747,7 +740,7 @@ namespace Mekin.ArCore {
     public unsafe ArStatus CheckVpsAvailabilityAsync(double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) => ArSession_checkVpsAvailabilityAsync(this, latitudeDegrees, longitudeDegrees, context, callback, out outFuture);
   }
 
-  public readonly partial struct ArPose : IEquatable<ArPose>, IObject<ArPose>, IValueType, IDisposable, IPointerConstructible<ArPose> {
+  public readonly partial struct ArPose : IEquatable<ArPose>, IObject<ArPose>, IValueType, IDisposable {
     readonly nint _self;
     ArPose(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -761,7 +754,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArPose lhs, ArPose rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArPose lhs, ArPose rhs) => lhs._self != rhs._self;
     ArPose IObject<ArPose>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArPose IPointerConstructible<ArPose>.FromIntPtrInternal(nint ptr) => new(ptr);
     public unsafe ArPose(ArSession session, float* poseRaw) => ArPose_create(session, poseRaw, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArPose_destroy(this);
@@ -769,7 +761,7 @@ namespace Mekin.ArCore {
     public unsafe void GetMatrix(ArSession session, float* outMatrixColMajor4x4) => ArPose_getMatrix(session, this, outMatrixColMajor4x4);
   }
 
-  public readonly partial struct ArCamera : IEquatable<ArCamera>, IObject<ArCamera>, IReferenceType, IDisposable, ILongLived, IPointerConstructible<ArCamera> {
+  public readonly partial struct ArCamera : IEquatable<ArCamera>, IObject<ArCamera>, IReferenceType, IDisposable, ILongLived {
     readonly nint _self;
     ArCamera(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -783,7 +775,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArCamera lhs, ArCamera rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCamera lhs, ArCamera rhs) => lhs._self != rhs._self;
     ArCamera IObject<ArCamera>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArCamera IPointerConstructible<ArCamera>.FromIntPtrInternal(nint ptr) => new(ptr);
     public void GetPose(ArSession session, ArPose outPose) => ArCamera_getPose(session, this, outPose);
     public void GetDisplayOrientedPose(ArSession session, ArPose outPose) => ArCamera_getDisplayOrientedPose(session, this, outPose);
     public unsafe void GetViewMatrix(ArSession session, float* outColMajor4x4) => ArCamera_getViewMatrix(session, this, outColMajor4x4);
@@ -802,7 +793,7 @@ namespace Mekin.ArCore {
     public void Release() => ArCamera_release(this);
   }
 
-  public readonly partial struct ArCameraIntrinsics : IEquatable<ArCameraIntrinsics>, IObject<ArCameraIntrinsics>, IValueType, IDisposable, IPointerConstructible<ArCameraIntrinsics> {
+  public readonly partial struct ArCameraIntrinsics : IEquatable<ArCameraIntrinsics>, IObject<ArCameraIntrinsics>, IValueType, IDisposable {
     readonly nint _self;
     ArCameraIntrinsics(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -816,7 +807,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArCameraIntrinsics lhs, ArCameraIntrinsics rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraIntrinsics lhs, ArCameraIntrinsics rhs) => lhs._self != rhs._self;
     ArCameraIntrinsics IObject<ArCameraIntrinsics>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArCameraIntrinsics IPointerConstructible<ArCameraIntrinsics>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArCameraIntrinsics(ArSession session) => ArCameraIntrinsics_create(session, out this);
     public void GetFocalLength(ArSession session, out float outFx, out float outFy) => ArCameraIntrinsics_getFocalLength(session, this, out outFx, out outFy);
     public void GetPrincipalPoint(ArSession session, out float outCx, out float outCy) => ArCameraIntrinsics_getPrincipalPoint(session, this, out outCx, out outCy);
@@ -825,7 +815,7 @@ namespace Mekin.ArCore {
     public void Dispose() => ArCameraIntrinsics_destroy(this);
   }
 
-  public readonly partial struct ArFrame : IEquatable<ArFrame>, IObject<ArFrame>, IValueType, IDisposable, IPointerConstructible<ArFrame> {
+  public readonly partial struct ArFrame : IEquatable<ArFrame>, IObject<ArFrame>, IValueType, IDisposable {
     readonly nint _self;
     ArFrame(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -839,7 +829,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArFrame lhs, ArFrame rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArFrame lhs, ArFrame rhs) => lhs._self != rhs._self;
     ArFrame IObject<ArFrame>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArFrame IPointerConstructible<ArFrame>.FromIntPtrInternal(nint ptr) => new(ptr);
     public unsafe ArStatus RecordTrackData(ArSession session, in Guid trackIdUuid16, void* payload, ulong payloadSize) => ArFrame_recordTrackData(session, this, in trackIdUuid16, payload, payloadSize);
     public ArFrame(ArSession session) => ArFrame_create(session, out this);
     void IValueType.Destroy() => Dispose();
@@ -893,7 +882,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArLightEstimate : IEquatable<ArLightEstimate>, IObject<ArLightEstimate>, IValueType, IDisposable, IPointerConstructible<ArLightEstimate> {
+  public readonly partial struct ArLightEstimate : IEquatable<ArLightEstimate>, IObject<ArLightEstimate>, IValueType, IDisposable {
     readonly nint _self;
     ArLightEstimate(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -907,7 +896,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArLightEstimate lhs, ArLightEstimate rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArLightEstimate lhs, ArLightEstimate rhs) => lhs._self != rhs._self;
     ArLightEstimate IObject<ArLightEstimate>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArLightEstimate IPointerConstructible<ArLightEstimate>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArLightEstimate(ArSession session) => ArLightEstimate_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArLightEstimate_destroy(this);
@@ -933,7 +921,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArPointCloud : IEquatable<ArPointCloud>, IObject<ArPointCloud>, IReferenceType, IDisposable, ITransientLargeData, IPointerConstructible<ArPointCloud> {
+  public readonly partial struct ArPointCloud : IEquatable<ArPointCloud>, IObject<ArPointCloud>, IReferenceType, IDisposable, ITransientLargeData {
     readonly nint _self;
     ArPointCloud(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -947,7 +935,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArPointCloud lhs, ArPointCloud rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArPointCloud lhs, ArPointCloud rhs) => lhs._self != rhs._self;
     ArPointCloud IObject<ArPointCloud>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArPointCloud IPointerConstructible<ArPointCloud>.FromIntPtrInternal(nint ptr) => new(ptr);
     public int GetNumberOfPoints(ArSession session) {
       ArPointCloud_getNumberOfPoints(session, this, out var outNumberOfPoints);
       return outNumberOfPoints;
@@ -968,7 +955,7 @@ namespace Mekin.ArCore {
     public void Release() => ArPointCloud_release(this);
   }
 
-  public readonly partial struct ArImageMetadata : IEquatable<ArImageMetadata>, IObject<ArImageMetadata>, IReferenceType, IDisposable, ITransientLargeData, IPointerConstructible<ArImageMetadata> {
+  public readonly partial struct ArImageMetadata : IEquatable<ArImageMetadata>, IObject<ArImageMetadata>, IReferenceType, IDisposable, ITransientLargeData {
     readonly nint _self;
     ArImageMetadata(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -982,14 +969,13 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArImageMetadata lhs, ArImageMetadata rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArImageMetadata lhs, ArImageMetadata rhs) => lhs._self != rhs._self;
     ArImageMetadata IObject<ArImageMetadata>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArImageMetadata IPointerConstructible<ArImageMetadata>.FromIntPtrInternal(nint ptr) => new(ptr);
     void IDisposable.Dispose() => Release();
     public void Release() => ArImageMetadata_release(this);
     public unsafe void GetAllKeys(ArSession session, out int outNumberOfTags, out uint* outTags) => ArImageMetadata_getAllKeys(session, this, out outNumberOfTags, out outTags);
     public ArStatus GetConstEntry(ArSession session, uint tag, out ArImageMetadata_const_entry outMetadataEntry) => ArImageMetadata_getConstEntry(session, this, tag, out outMetadataEntry);
   }
 
-  public readonly partial struct ArImage : IEquatable<ArImage>, IObject<ArImage>, IReferenceType, IDisposable, ITransientLargeData, IPointerConstructible<ArImage> {
+  public readonly partial struct ArImage : IEquatable<ArImage>, IObject<ArImage>, IReferenceType, IDisposable, ITransientLargeData {
     readonly nint _self;
     ArImage(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1003,7 +989,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArImage lhs, ArImage rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArImage lhs, ArImage rhs) => lhs._self != rhs._self;
     ArImage IObject<ArImage>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArImage IPointerConstructible<ArImage>.FromIntPtrInternal(nint ptr) => new(ptr);
     public int GetWidth(ArSession session) {
       ArImage_getWidth(session, this, out var outWidth);
       return outWidth;
@@ -1037,7 +1022,7 @@ namespace Mekin.ArCore {
     public void Release() => ArImage_release(this);
   }
 
-  public readonly partial struct ArTrackable : IEquatable<ArTrackable>, IObject<ArTrackable>, IReferenceType, IDisposable, ILongLived, IPointerConstructible<ArTrackable> {
+  public readonly partial struct ArTrackable : IEquatable<ArTrackable>, IObject<ArTrackable>, IReferenceType, IDisposable, ILongLived {
     readonly nint _self;
     ArTrackable(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1051,7 +1036,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArTrackable lhs, ArTrackable rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackable lhs, ArTrackable rhs) => lhs._self != rhs._self;
     ArTrackable IObject<ArTrackable>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArTrackable IPointerConstructible<ArTrackable>.FromIntPtrInternal(nint ptr) => new(ptr);
     void IDisposable.Dispose() => Release();
     public void Release() => ArTrackable_release(this);
     public ArTrackableType GetType(ArSession session) {
@@ -1074,7 +1058,7 @@ namespace Mekin.ArCore {
     public static explicit operator ArEarth(ArTrackable trackable) => ArEarth.FromIntPtr(trackable._self);
   }
 
-  public readonly partial struct ArTrackableList : IEquatable<ArTrackableList>, IObject<ArTrackableList>, IValueType, IDisposable, IPointerConstructible<ArTrackableList> {
+  public readonly partial struct ArTrackableList : IEquatable<ArTrackableList>, IObject<ArTrackableList>, IValueType, IDisposable {
     readonly nint _self;
     ArTrackableList(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1088,7 +1072,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArTrackableList lhs, ArTrackableList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackableList lhs, ArTrackableList rhs) => lhs._self != rhs._self;
     ArTrackableList IObject<ArTrackableList>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArTrackableList IPointerConstructible<ArTrackableList>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArTrackableList(ArSession session) => ArTrackableList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArTrackableList_destroy(this);
@@ -1102,7 +1085,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArTrackData : IEquatable<ArTrackData>, IObject<ArTrackData>, IReferenceType, IDisposable, ILongLived, IPointerConstructible<ArTrackData> {
+  public readonly partial struct ArTrackData : IEquatable<ArTrackData>, IObject<ArTrackData>, IReferenceType, IDisposable, ILongLived {
     readonly nint _self;
     ArTrackData(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1116,7 +1099,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArTrackData lhs, ArTrackData rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackData lhs, ArTrackData rhs) => lhs._self != rhs._self;
     ArTrackData IObject<ArTrackData>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArTrackData IPointerConstructible<ArTrackData>.FromIntPtrInternal(nint ptr) => new(ptr);
     public long GetFrameTimestamp(ArSession session) {
       ArTrackData_getFrameTimestamp(session, this, out var outTimestampNs);
       return outTimestampNs;
@@ -1126,7 +1108,7 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackData_release(this);
   }
 
-  public readonly partial struct ArTrackDataList : IEquatable<ArTrackDataList>, IObject<ArTrackDataList>, IValueType, IDisposable, IPointerConstructible<ArTrackDataList> {
+  public readonly partial struct ArTrackDataList : IEquatable<ArTrackDataList>, IObject<ArTrackDataList>, IValueType, IDisposable {
     readonly nint _self;
     ArTrackDataList(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1140,7 +1122,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArTrackDataList lhs, ArTrackDataList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackDataList lhs, ArTrackDataList rhs) => lhs._self != rhs._self;
     ArTrackDataList IObject<ArTrackDataList>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArTrackDataList IPointerConstructible<ArTrackDataList>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArTrackDataList(ArSession session) => ArTrackDataList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArTrackDataList_destroy(this);
@@ -1154,7 +1135,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArPlane : IEquatable<ArPlane>, IObject<ArPlane>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArPlane> {
+  public readonly partial struct ArPlane : IEquatable<ArPlane>, IObject<ArPlane>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArPlane(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1173,7 +1154,6 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArPlane obj) => ArTrackable.FromIntPtr(obj._self);
-    ArPlane IPointerConstructible<ArPlane>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArPlane AcquireSubsumedBy(ArSession session) {
       ArPlane_acquireSubsumedBy(session, this, out var outSubsumedBy);
       return outSubsumedBy;
@@ -1206,7 +1186,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArPoint : IEquatable<ArPoint>, IObject<ArPoint>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArPoint> {
+  public readonly partial struct ArPoint : IEquatable<ArPoint>, IObject<ArPoint>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArPoint(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1225,7 +1205,6 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArPoint obj) => ArTrackable.FromIntPtr(obj._self);
-    ArPoint IPointerConstructible<ArPoint>.FromIntPtrInternal(nint ptr) => new(ptr);
     public void GetPose(ArSession session, ArPose outPose) => ArPoint_getPose(session, this, outPose);
     public ArPointOrientationMode GetOrientationMode(ArSession session) {
       ArPoint_getOrientationMode(session, this, out var outOrientationMode);
@@ -1233,7 +1212,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArDepthPoint : IEquatable<ArDepthPoint>, IObject<ArDepthPoint>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArDepthPoint> {
+  public readonly partial struct ArDepthPoint : IEquatable<ArDepthPoint>, IObject<ArDepthPoint>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArDepthPoint(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1252,10 +1231,9 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArDepthPoint obj) => ArTrackable.FromIntPtr(obj._self);
-    ArDepthPoint IPointerConstructible<ArDepthPoint>.FromIntPtrInternal(nint ptr) => new(ptr);
   }
 
-  public readonly partial struct ArInstantPlacementPoint : IEquatable<ArInstantPlacementPoint>, IObject<ArInstantPlacementPoint>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArInstantPlacementPoint> {
+  public readonly partial struct ArInstantPlacementPoint : IEquatable<ArInstantPlacementPoint>, IObject<ArInstantPlacementPoint>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArInstantPlacementPoint(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1274,7 +1252,6 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArInstantPlacementPoint obj) => ArTrackable.FromIntPtr(obj._self);
-    ArInstantPlacementPoint IPointerConstructible<ArInstantPlacementPoint>.FromIntPtrInternal(nint ptr) => new(ptr);
     public void GetPose(ArSession session, ArPose outPose) => ArInstantPlacementPoint_getPose(session, this, outPose);
     public ArInstantPlacementPointTrackingMethod GetTrackingMethod(ArSession session) {
       ArInstantPlacementPoint_getTrackingMethod(session, this, out var outTrackingMethod);
@@ -1282,7 +1259,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArAugmentedImage : IEquatable<ArAugmentedImage>, IObject<ArAugmentedImage>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArAugmentedImage> {
+  public readonly partial struct ArAugmentedImage : IEquatable<ArAugmentedImage>, IObject<ArAugmentedImage>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArAugmentedImage(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1301,7 +1278,6 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArAugmentedImage obj) => ArTrackable.FromIntPtr(obj._self);
-    ArAugmentedImage IPointerConstructible<ArAugmentedImage>.FromIntPtrInternal(nint ptr) => new(ptr);
     public void GetCenterPose(ArSession session, ArPose outPose) => ArAugmentedImage_getCenterPose(session, this, outPose);
     public float GetExtentX(ArSession session) {
       ArAugmentedImage_getExtentX(session, this, out var outExtentX);
@@ -1325,7 +1301,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArAugmentedFace : IEquatable<ArAugmentedFace>, IObject<ArAugmentedFace>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArAugmentedFace> {
+  public readonly partial struct ArAugmentedFace : IEquatable<ArAugmentedFace>, IObject<ArAugmentedFace>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArAugmentedFace(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1344,7 +1320,6 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArAugmentedFace obj) => ArTrackable.FromIntPtr(obj._self);
-    ArAugmentedFace IPointerConstructible<ArAugmentedFace>.FromIntPtrInternal(nint ptr) => new(ptr);
     public unsafe void GetMeshVertices(ArSession session, out float* outVertices, out int outNumberOfVertices) => ArAugmentedFace_getMeshVertices(session, this, out outVertices, out outNumberOfVertices);
     public unsafe void GetMeshNormals(ArSession session, out float* outNormals, out int outNumberOfNormals) => ArAugmentedFace_getMeshNormals(session, this, out outNormals, out outNumberOfNormals);
     public unsafe void GetMeshTextureCoordinates(ArSession session, out float* outTextureCoordinates, out int outNumberOfTextureCoordinates) => ArAugmentedFace_getMeshTextureCoordinates(session, this, out outTextureCoordinates, out outNumberOfTextureCoordinates);
@@ -1353,7 +1328,7 @@ namespace Mekin.ArCore {
     public void GetCenterPose(ArSession session, ArPose outPose) => ArAugmentedFace_getCenterPose(session, this, outPose);
   }
 
-  public readonly partial struct ArStreetscapeGeometry : IEquatable<ArStreetscapeGeometry>, IObject<ArStreetscapeGeometry>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArStreetscapeGeometry> {
+  public readonly partial struct ArStreetscapeGeometry : IEquatable<ArStreetscapeGeometry>, IObject<ArStreetscapeGeometry>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArStreetscapeGeometry(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1372,7 +1347,6 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArStreetscapeGeometry obj) => ArTrackable.FromIntPtr(obj._self);
-    ArStreetscapeGeometry IPointerConstructible<ArStreetscapeGeometry>.FromIntPtrInternal(nint ptr) => new(ptr);
     public void GetMeshPose(ArSession session, ArPose outPose) => ArStreetscapeGeometry_getMeshPose(session, this, outPose);
     public ArStreetscapeGeometryType GetType(ArSession session) {
       ArStreetscapeGeometry_getType(session, this, out var outType);
@@ -1388,7 +1362,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArEarth : IEquatable<ArEarth>, IObject<ArEarth>, IReferenceType, IDisposable, ILongLived, ITrackable, IPointerConstructible<ArEarth> {
+  public readonly partial struct ArEarth : IEquatable<ArEarth>, IObject<ArEarth>, IReferenceType, IDisposable, ILongLived, ITrackable {
     readonly nint _self;
     ArEarth(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1407,7 +1381,6 @@ namespace Mekin.ArCore {
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArEarth obj) => ArTrackable.FromIntPtr(obj._self);
-    ArEarth IPointerConstructible<ArEarth>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArEarthState GetEarthState(ArSession session) {
       ArEarth_getEarthState(session, this, out var outState);
       return outState;
@@ -1422,7 +1395,7 @@ namespace Mekin.ArCore {
     public unsafe ArStatus ResolveAnchorOnRooftopAsync(ArSession session, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => ArEarth_resolveAnchorOnRooftopAsync(session, this, latitude, longitude, altitudeAboveRooftop, eusQuaternion4, context, callback, out outFuture);
   }
 
-  public readonly partial struct ArGeospatialPose : IEquatable<ArGeospatialPose>, IObject<ArGeospatialPose>, IValueType, IDisposable, IPointerConstructible<ArGeospatialPose> {
+  public readonly partial struct ArGeospatialPose : IEquatable<ArGeospatialPose>, IObject<ArGeospatialPose>, IValueType, IDisposable {
     readonly nint _self;
     ArGeospatialPose(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1436,7 +1409,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArGeospatialPose lhs, ArGeospatialPose rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArGeospatialPose lhs, ArGeospatialPose rhs) => lhs._self != rhs._self;
     ArGeospatialPose IObject<ArGeospatialPose>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArGeospatialPose IPointerConstructible<ArGeospatialPose>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArGeospatialPose(ArSession session) => ArGeospatialPose_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArGeospatialPose_destroy(this);
@@ -1470,7 +1442,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArAugmentedImageDatabase : IEquatable<ArAugmentedImageDatabase>, IObject<ArAugmentedImageDatabase>, IValueType, IDisposable, IPointerConstructible<ArAugmentedImageDatabase> {
+  public readonly partial struct ArAugmentedImageDatabase : IEquatable<ArAugmentedImageDatabase>, IObject<ArAugmentedImageDatabase>, IValueType, IDisposable {
     readonly nint _self;
     ArAugmentedImageDatabase(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1484,7 +1456,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArAugmentedImageDatabase lhs, ArAugmentedImageDatabase rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAugmentedImageDatabase lhs, ArAugmentedImageDatabase rhs) => lhs._self != rhs._self;
     ArAugmentedImageDatabase IObject<ArAugmentedImageDatabase>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArAugmentedImageDatabase IPointerConstructible<ArAugmentedImageDatabase>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArAugmentedImageDatabase(ArSession session) => ArAugmentedImageDatabase_create(session, out this);
     public static unsafe ArStatus Deserialize(ArSession session, byte* databaseRawBytes, long databaseRawBytesSize, out ArAugmentedImageDatabase outAugmentedImageDatabase) => ArAugmentedImageDatabase_deserialize(session, databaseRawBytes, databaseRawBytesSize, out outAugmentedImageDatabase);
     public unsafe void Serialize(ArSession session, out byte* outImageDatabaseRawBytes, out long outImageDatabaseRawBytesSize) => ArAugmentedImageDatabase_serialize(session, this, out outImageDatabaseRawBytes, out outImageDatabaseRawBytesSize);
@@ -1498,7 +1469,7 @@ namespace Mekin.ArCore {
     public void Dispose() => ArAugmentedImageDatabase_destroy(this);
   }
 
-  public readonly partial struct ArAnchor : IEquatable<ArAnchor>, IObject<ArAnchor>, IReferenceType, IDisposable, ILongLived, IPointerConstructible<ArAnchor> {
+  public readonly partial struct ArAnchor : IEquatable<ArAnchor>, IObject<ArAnchor>, IReferenceType, IDisposable, ILongLived {
     readonly nint _self;
     ArAnchor(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1512,7 +1483,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArAnchor lhs, ArAnchor rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAnchor lhs, ArAnchor rhs) => lhs._self != rhs._self;
     ArAnchor IObject<ArAnchor>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArAnchor IPointerConstructible<ArAnchor>.FromIntPtrInternal(nint ptr) => new(ptr);
     public void GetPose(ArSession session, ArPose outPose) => ArAnchor_getPose(session, this, outPose);
     public ArTrackingState GetTrackingState(ArSession session) {
       ArAnchor_getTrackingState(session, this, out var outTrackingState);
@@ -1538,7 +1508,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArAnchorList : IEquatable<ArAnchorList>, IObject<ArAnchorList>, IValueType, IDisposable, IPointerConstructible<ArAnchorList> {
+  public readonly partial struct ArAnchorList : IEquatable<ArAnchorList>, IObject<ArAnchorList>, IValueType, IDisposable {
     readonly nint _self;
     ArAnchorList(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1552,7 +1522,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArAnchorList lhs, ArAnchorList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAnchorList lhs, ArAnchorList rhs) => lhs._self != rhs._self;
     ArAnchorList IObject<ArAnchorList>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArAnchorList IPointerConstructible<ArAnchorList>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArAnchorList(ArSession session) => ArAnchorList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArAnchorList_destroy(this);
@@ -1566,7 +1535,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArMesh : IEquatable<ArMesh>, IObject<ArMesh>, IReferenceType, IDisposable, ITransientLargeData, IPointerConstructible<ArMesh> {
+  public readonly partial struct ArMesh : IEquatable<ArMesh>, IObject<ArMesh>, IReferenceType, IDisposable, ITransientLargeData {
     readonly nint _self;
     ArMesh(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1580,7 +1549,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArMesh lhs, ArMesh rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArMesh lhs, ArMesh rhs) => lhs._self != rhs._self;
     ArMesh IObject<ArMesh>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArMesh IPointerConstructible<ArMesh>.FromIntPtrInternal(nint ptr) => new(ptr);
     void IDisposable.Dispose() => Release();
     public void Release() => ArMesh_release(this);
     public int GetVertexListSize(ArSession session) {
@@ -1601,7 +1569,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArHitResult : IEquatable<ArHitResult>, IObject<ArHitResult>, IValueType, IDisposable, IPointerConstructible<ArHitResult> {
+  public readonly partial struct ArHitResult : IEquatable<ArHitResult>, IObject<ArHitResult>, IValueType, IDisposable {
     readonly nint _self;
     ArHitResult(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1615,7 +1583,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArHitResult lhs, ArHitResult rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArHitResult lhs, ArHitResult rhs) => lhs._self != rhs._self;
     ArHitResult IObject<ArHitResult>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArHitResult IPointerConstructible<ArHitResult>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArHitResult(ArSession session) => ArHitResult_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArHitResult_destroy(this);
@@ -1631,7 +1598,7 @@ namespace Mekin.ArCore {
     public ArStatus AcquireNewAnchor(ArSession session, out ArAnchor outAnchor) => ArHitResult_acquireNewAnchor(session, this, out outAnchor);
   }
 
-  public readonly partial struct ArHitResultList : IEquatable<ArHitResultList>, IObject<ArHitResultList>, IValueType, IDisposable, IPointerConstructible<ArHitResultList> {
+  public readonly partial struct ArHitResultList : IEquatable<ArHitResultList>, IObject<ArHitResultList>, IValueType, IDisposable {
     readonly nint _self;
     ArHitResultList(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1645,7 +1612,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArHitResultList lhs, ArHitResultList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArHitResultList lhs, ArHitResultList rhs) => lhs._self != rhs._self;
     ArHitResultList IObject<ArHitResultList>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArHitResultList IPointerConstructible<ArHitResultList>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArHitResultList(ArSession session) => ArHitResultList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArHitResultList_destroy(this);
@@ -1656,7 +1622,7 @@ namespace Mekin.ArCore {
     public void GetItem(ArSession session, int index, ArHitResult outHitResult) => ArHitResultList_getItem(session, this, index, outHitResult);
   }
 
-  public readonly partial struct ArFuture : IEquatable<ArFuture>, IObject<ArFuture>, IReferenceType, IDisposable, ILongLived, IPointerConstructible<ArFuture> {
+  public readonly partial struct ArFuture : IEquatable<ArFuture>, IObject<ArFuture>, IReferenceType, IDisposable, ILongLived {
     readonly nint _self;
     ArFuture(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1670,7 +1636,6 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArFuture lhs, ArFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArFuture lhs, ArFuture rhs) => lhs._self != rhs._self;
     ArFuture IObject<ArFuture>.InstanceFromIntPtr(nint ptr) => new(ptr);
-    ArFuture IPointerConstructible<ArFuture>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArFutureState GetState(ArSession session) {
       ArFuture_getState(session, this, out var outState);
       return outState;
@@ -1688,7 +1653,7 @@ namespace Mekin.ArCore {
     public static explicit operator ArVpsAvailabilityFuture(ArFuture future) => ArVpsAvailabilityFuture.FromIntPtr(future._self);
   }
 
-  public readonly partial struct ArHostCloudAnchorFuture : IEquatable<ArHostCloudAnchorFuture>, IObject<ArHostCloudAnchorFuture>, IReferenceType, IDisposable, ILongLived, IFuture, IPointerConstructible<ArHostCloudAnchorFuture> {
+  public readonly partial struct ArHostCloudAnchorFuture : IEquatable<ArHostCloudAnchorFuture>, IObject<ArHostCloudAnchorFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
     readonly nint _self;
     ArHostCloudAnchorFuture(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1707,7 +1672,6 @@ namespace Mekin.ArCore {
     void IReferenceType.Release() => Dispose();
     public void Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArHostCloudAnchorFuture future) => ArFuture.FromIntPtr(future._self);
-    ArHostCloudAnchorFuture IPointerConstructible<ArHostCloudAnchorFuture>.FromIntPtrInternal(nint ptr) => new(ptr);
     public unsafe sbyte* AcquireResultCloudAnchorId(ArSession session) {
       ArHostCloudAnchorFuture_acquireResultCloudAnchorId(session, this, out var outCloudAnchorId);
       return outCloudAnchorId;
@@ -1718,7 +1682,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArResolveCloudAnchorFuture : IEquatable<ArResolveCloudAnchorFuture>, IObject<ArResolveCloudAnchorFuture>, IReferenceType, IDisposable, ILongLived, IFuture, IPointerConstructible<ArResolveCloudAnchorFuture> {
+  public readonly partial struct ArResolveCloudAnchorFuture : IEquatable<ArResolveCloudAnchorFuture>, IObject<ArResolveCloudAnchorFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
     readonly nint _self;
     ArResolveCloudAnchorFuture(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1737,7 +1701,6 @@ namespace Mekin.ArCore {
     void IReferenceType.Release() => Dispose();
     public void Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArResolveCloudAnchorFuture future) => ArFuture.FromIntPtr(future._self);
-    ArResolveCloudAnchorFuture IPointerConstructible<ArResolveCloudAnchorFuture>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArAnchor AcquireResultAnchor(ArSession session) {
       ArResolveCloudAnchorFuture_acquireResultAnchor(session, this, out var outAnchor);
       return outAnchor;
@@ -1748,7 +1711,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArResolveAnchorOnTerrainFuture : IEquatable<ArResolveAnchorOnTerrainFuture>, IObject<ArResolveAnchorOnTerrainFuture>, IReferenceType, IDisposable, ILongLived, IFuture, IPointerConstructible<ArResolveAnchorOnTerrainFuture> {
+  public readonly partial struct ArResolveAnchorOnTerrainFuture : IEquatable<ArResolveAnchorOnTerrainFuture>, IObject<ArResolveAnchorOnTerrainFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
     readonly nint _self;
     ArResolveAnchorOnTerrainFuture(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1767,7 +1730,6 @@ namespace Mekin.ArCore {
     void IReferenceType.Release() => Dispose();
     public void Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArResolveAnchorOnTerrainFuture future) => ArFuture.FromIntPtr(future._self);
-    ArResolveAnchorOnTerrainFuture IPointerConstructible<ArResolveAnchorOnTerrainFuture>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArAnchor AcquireResultAnchor(ArSession session) {
       ArResolveAnchorOnTerrainFuture_acquireResultAnchor(session, this, out var outAnchor);
       return outAnchor;
@@ -1778,7 +1740,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArResolveAnchorOnRooftopFuture : IEquatable<ArResolveAnchorOnRooftopFuture>, IObject<ArResolveAnchorOnRooftopFuture>, IReferenceType, IDisposable, ILongLived, IFuture, IPointerConstructible<ArResolveAnchorOnRooftopFuture> {
+  public readonly partial struct ArResolveAnchorOnRooftopFuture : IEquatable<ArResolveAnchorOnRooftopFuture>, IObject<ArResolveAnchorOnRooftopFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
     readonly nint _self;
     ArResolveAnchorOnRooftopFuture(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1797,7 +1759,6 @@ namespace Mekin.ArCore {
     void IReferenceType.Release() => Dispose();
     public void Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArResolveAnchorOnRooftopFuture future) => ArFuture.FromIntPtr(future._self);
-    ArResolveAnchorOnRooftopFuture IPointerConstructible<ArResolveAnchorOnRooftopFuture>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArAnchor AcquireResultAnchor(ArSession session) {
       ArResolveAnchorOnRooftopFuture_acquireResultAnchor(session, this, out var outAnchor);
       return outAnchor;
@@ -1808,7 +1769,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly partial struct ArVpsAvailabilityFuture : IEquatable<ArVpsAvailabilityFuture>, IObject<ArVpsAvailabilityFuture>, IReferenceType, IDisposable, ILongLived, IFuture, IPointerConstructible<ArVpsAvailabilityFuture> {
+  public readonly partial struct ArVpsAvailabilityFuture : IEquatable<ArVpsAvailabilityFuture>, IObject<ArVpsAvailabilityFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
     readonly nint _self;
     ArVpsAvailabilityFuture(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -1827,7 +1788,6 @@ namespace Mekin.ArCore {
     void IReferenceType.Release() => Dispose();
     public void Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArVpsAvailabilityFuture future) => ArFuture.FromIntPtr(future._self);
-    ArVpsAvailabilityFuture IPointerConstructible<ArVpsAvailabilityFuture>.FromIntPtrInternal(nint ptr) => new(ptr);
     public ArVpsAvailability GetResult(ArSession session) {
       ArVpsAvailabilityFuture_getResult(session, this, out var outResultAvailability);
       return outResultAvailability;
