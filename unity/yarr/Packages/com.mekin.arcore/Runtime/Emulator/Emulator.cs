@@ -115,6 +115,9 @@ namespace Mekin.ArCore {
       where T : struct, IObject<T>, IValueType {
       public readonly T ArObject;
       public ValueType() => ArObject = default(T).InstanceFromIntPtr(ToIntPtr());
+
+      public static ValueType<T> From(T obj) => Get(obj).As<ValueType<T>>();
+      public static implicit operator T(ValueType<T> self) => self.ArObject;
     }
 
     public class ReferenceType : Object {
@@ -130,6 +133,8 @@ namespace Mekin.ArCore {
         AddReference();
         return default(T).InstanceFromIntPtr(ToIntPtr());
       }
+
+      public static ReferenceType<T> From(T obj) => Get(obj).As<ReferenceType<T>>();
     }
 
     public struct Vec3 {
@@ -226,13 +231,15 @@ namespace Mekin.ArCore {
     }
 
     public class Session : ValueType<ArSession> {
+      public static implicit operator Session(ArSession obj) => (Session)From(obj);
+
       public Earth Earth;
       public readonly List<Trackable> Trackables = new();
       public readonly List<Anchor> Anchors = new();
       public Config Config = new();
       public CameraConfig CameraConfig = new();
       public List<CameraConfig> SupportedCameraConfigs = new();
-      public Camera Camera;
+      public Camera Camera = new();
       public DisplayGeometry DisplayGeometry;
       public uint[] TextureNames = Array.Empty<uint>();
 
@@ -261,6 +268,8 @@ namespace Mekin.ArCore {
     }
 
     public class AugmentedImageDatabase : ValueType<ArAugmentedImageDatabase> {
+      public static implicit operator AugmentedImageDatabase(ArAugmentedImageDatabase obj) => (AugmentedImageDatabase)From(obj);
+
       public byte[] Bytes = Array.Empty<byte>();
 
       public void Set(AugmentedImageDatabase other) => Bytes = other.Bytes.ToArray();
@@ -273,6 +282,8 @@ namespace Mekin.ArCore {
     }
 
     public class Config : ValueType<ArConfig> {
+      public static implicit operator Config(ArConfig obj) => (Config)From(obj);
+
       public ArPlaneFindingMode PlaneFindingMode;
       public ArLightEstimationMode LightEstimationMode;
       public ArUpdateMode UpdateMode;
@@ -309,6 +320,8 @@ namespace Mekin.ArCore {
     }
 
     public class CameraConfig : ValueType<ArCameraConfig> {
+      public static implicit operator CameraConfig(ArCameraConfig obj) => (CameraConfig)From(obj);
+
       public Vector2Int ImageDimensions;
       public Vector2Int TextureDimensions;
       public Vector2Int FpsRange;
@@ -317,7 +330,7 @@ namespace Mekin.ArCore {
       public ArCameraConfigFacingDirection FacingDirection;
       public ArCameraConfigStereoCameraUsage StereoCameraUsage;
 
-      //~CameraConfig() => CameraId.Dispose();
+      ~CameraConfig() => CameraId.Dispose();
 
       public void Set(CameraConfig other) {
         ImageDimensions = other.ImageDimensions;
@@ -332,6 +345,8 @@ namespace Mekin.ArCore {
     }
 
     public class CameraConfigFilter : ValueType<ArCameraConfigFilter> {
+      public static implicit operator CameraConfigFilter(ArCameraConfigFilter obj) => (CameraConfigFilter)From(obj);
+
       public ArCameraConfigTargetFps TargetFps;
       public ArCameraConfigDepthSensorUsage DepthSensorUsage;
       public ArCameraConfigStereoCameraUsage StereoCameraUsage;
@@ -363,6 +378,8 @@ namespace Mekin.ArCore {
     }
 
     public abstract class Trackable : ReferenceType<ArTrackable> {
+      public static implicit operator Trackable(ArTrackable obj) => (Trackable)From(obj);
+
       public abstract ArTrackableType TrackableType { get; }
       public ArTrackingState TrackingState;
       public List<Anchor> Anchors = new();
@@ -374,9 +391,13 @@ namespace Mekin.ArCore {
         AddReference();
         return default(T).InstanceFromIntPtr(ToIntPtr());
       }
+
+      public static Trackable<T> From(T obj) => Get(obj).As<Trackable<T>>();
     }
 
     public class Plane : Trackable<ArPlane> {
+      public static implicit operator Plane(ArPlane obj) => (Plane)From(obj);
+
       public override ArTrackableType TrackableType => ArTrackableType.Plane;
 
       public ArPlaneType PlaneType;
@@ -417,6 +438,8 @@ namespace Mekin.ArCore {
     }
 
     public class Anchor : ReferenceType<ArAnchor> {
+      public static implicit operator Anchor(ArAnchor obj) => (Anchor)From(obj);
+
       public UnityEngine.Pose Pose;
       public ArTerrainAnchorState TerrainAnchorState;
       public ArTrackingState TrackingState;
@@ -431,6 +454,8 @@ namespace Mekin.ArCore {
     }
 
     public class CameraIntrinsics : ValueType<ArCameraIntrinsics> {
+      public static implicit operator CameraIntrinsics(ArCameraIntrinsics obj) => (CameraIntrinsics)From(obj);
+
       public Vector2 FocalLength;
       public Vector2 PrinicpalPoint;
       public Vector2Int ImageDimensions;
@@ -443,6 +468,8 @@ namespace Mekin.ArCore {
     }
 
     public class Camera : ReferenceType<ArCamera> {
+      public static implicit operator Camera(ArCamera obj) => (Camera)From(obj);
+
       public UnityEngine.Pose Pose = UnityEngine.Pose.identity;
       public Matrix4x4 ProjectionMatrix;
       public Matrix4x4 ViewMatrix;
@@ -453,6 +480,8 @@ namespace Mekin.ArCore {
     }
 
     public class Frame : ValueType<ArFrame> {
+      public static implicit operator Frame(ArFrame obj) => (Frame)From(obj);
+
       public Anchor[] Anchors = Array.Empty<Anchor>();
       public Trackable[] AllTrackables = Array.Empty<Trackable>();
       public Trackable[] UpdatedTrackables = Array.Empty<Trackable>();
@@ -460,10 +489,16 @@ namespace Mekin.ArCore {
     }
 
     public class Pose : ValueType<ArPose> {
+      public static implicit operator Pose(ArPose obj) => (Pose)From(obj);
+
       public Quat Rotation = Quat.Identity;
       public Vec3 Position;
 
-      public unsafe Pose SetPoseRaw(float* poseRaw) {
+      public unsafe Pose(float* poseRaw) {
+        SetPoseRaw(poseRaw);
+      }
+
+      public unsafe void SetPoseRaw(float* poseRaw) {
         // The order of the values is : qx, qy, qz, qw, tx, ty, tz.
         Rotation = new() {
           x = poseRaw[0],
@@ -477,8 +512,6 @@ namespace Mekin.ArCore {
           y = poseRaw[5],
           z = poseRaw[6],
         };
-
-        return this;
       }
 
       public unsafe void GetPoseRaw(float* outPoseRaw7) {
@@ -500,11 +533,13 @@ namespace Mekin.ArCore {
     }
 
     public class Future : ReferenceType<ArFuture> {
+      public static implicit operator Future(ArFuture obj) => (Future)From(obj);
+
       public ArFutureState State;
     }
 
-    public class Future<T> : Future where T : struct, IObject<T>, IReferenceType {
-
+    public abstract class Future<T> : Future where T : struct, IObject<T>, IFuture, IReferenceType {
+      public static Future<T> From(T obj) => Get(obj).As<Future<T>>();
     }
 
     public void ValidateSessionOrThrow(ArSession session) {
@@ -547,9 +582,7 @@ namespace Mekin.ArCore {
 
     public override unsafe ArStatus ArSession_create(void* env, void* context, out ArSession outSessionPointer) {
       if (Availability == ArAvailability.SupportedInstalled) {
-        var session = _typeProvider.Session.Instantiate();
-        session.Camera = _typeProvider.Camera.Instantiate();
-        outSessionPointer = session.ArObject;
+        outSessionPointer = new Session();
         return ArStatus.Success;
       }
 
@@ -582,7 +615,7 @@ namespace Mekin.ArCore {
 
     public override void ArConfig_create(ArSession session, out ArConfig outConfig) {
       ValidateSessionOrThrow(session);
-      outConfig = _typeProvider.Config.Instantiate().ArObject;
+      outConfig = new Config();
     }
 
     public override void ArConfig_destroy(ArConfig config) {
@@ -762,7 +795,7 @@ namespace Mekin.ArCore {
 
     public override void ArCameraConfig_create(ArSession session, out ArCameraConfig outCameraConfig) {
       ValidateSessionOrThrow(session);
-      outCameraConfig = _typeProvider.CameraConfig.Instantiate().ArObject;
+      outCameraConfig = new ArCameraConfig();
     }
 
     public override void ArCameraConfig_destroy(ArCameraConfig cameraConfig) {
@@ -818,7 +851,7 @@ namespace Mekin.ArCore {
 
     public override void ArCameraConfigFilter_create(ArSession session, out ArCameraConfigFilter outFilter) {
       ValidateSessionOrThrow(session);
-      outFilter = _typeProvider.CameraConfigFilter.Instantiate().ArObject;
+      outFilter = new CameraConfigFilter();
     }
 
     public override void ArCameraConfigFilter_destroy(ArCameraConfigFilter filter) {
@@ -1000,16 +1033,16 @@ namespace Mekin.ArCore {
     }
 
     public override ArStatus ArSession_resume(ArSession session) {
-      return Get(session).As<Session>().Resume();
+      return ((Session)session).Resume();
     }
 
     public override ArStatus ArSession_pause(ArSession session) {
-      return Get(session).As<Session>().Pause();
+      return ((Session)session).Pause();
     }
 
     public override void ArFrame_create(ArSession session, out ArFrame outFrame) {
       ValidateSessionOrThrow(session);
-      outFrame = _typeProvider.Frame.Instantiate().ArObject;
+      outFrame = new Frame();
     }
 
     public override void ArFrame_destroy(ArFrame frame) => Get(frame).Destroy<Frame>();
@@ -1453,17 +1486,14 @@ namespace Mekin.ArCore {
 
     public override unsafe void ArPose_create(ArSession session, float* poseRaw, out ArPose outPose) {
       ValidateSessionOrThrow(session);
-      outPose = _typeProvider.Pose
-        .Instantiate()
-        .SetPoseRaw(poseRaw)
-        .ArObject;
+      outPose = new Pose(poseRaw);
     }
 
     public override void ArPose_destroy(ArPose pose) => Get(pose).Destroy<Pose>();
 
     public override unsafe void ArPose_getPoseRaw(ArSession session, ArPose pose, float* outPoseRaw7) {
       ValidateSessionOrThrow(session);
-      Get(pose).As<Pose>().GetPoseRaw(outPoseRaw7);
+      ((Pose)pose).GetPoseRaw(outPoseRaw7);
     }
 
     public override unsafe void ArPose_getMatrix(ArSession session, ArPose pose, float* outMatrixColMajor4x4) {
@@ -1472,7 +1502,7 @@ namespace Mekin.ArCore {
 
     public override void ArFrame_acquireCamera(ArSession session, ArFrame frame, out ArCamera outCamera) {
       ValidateSessionOrThrow(session);
-      outCamera = Get(frame).As<Frame>().Camera.Acquire();
+      outCamera = ((Frame) frame).Camera.Acquire();
     }
 
     public override ArStatus ArFrame_acquireImageMetadata(ArSession session, ArFrame frame, out ArImageMetadata outMetadata) {
@@ -1536,7 +1566,7 @@ namespace Mekin.ArCore {
 
     public override void ArCameraIntrinsics_create(ArSession session, out ArCameraIntrinsics outCameraIntrinsics) {
       ValidateSessionOrThrow(session);
-      outCameraIntrinsics = _typeProvider.CameraIntrinsics.Instantiate().ArObject;
+      outCameraIntrinsics = new CameraIntrinsics();
     }
 
     public override void ArCameraIntrinsics_destroy(ArCameraIntrinsics cameraIntrinsics) =>
@@ -1880,7 +1910,7 @@ namespace Mekin.ArCore {
 
     public override void ArGeospatialPose_create(ArSession session, out ArGeospatialPose outPose) {
       ValidateSessionOrThrow(session);
-      outPose = _typeProvider.GeospatialPose.Instantiate().ArObject;
+      outPose = new GeospatialPose();
     }
 
     public override void ArGeospatialPose_destroy(ArGeospatialPose pose) => Get(pose).Destroy<GeospatialPose>();
