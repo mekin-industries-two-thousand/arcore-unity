@@ -12,12 +12,7 @@ namespace Mekin.ArCore {
 
     public ArAvailability Availability { get; set; } = ArAvailability.UnsupportedDeviceNotCapable;
 
-    protected EmulatedTypeProvider _typeProvider = new();
-
-    public Emulator() { }
-
-    public Emulator(EmulatedTypeProvider typeProvider) {
-      _typeProvider = typeProvider;
+    public Emulator() {
       if (UnityEngine.Camera.main) {
         UnityCameraParams.SetFrom(UnityEngine.Camera.main);
       }

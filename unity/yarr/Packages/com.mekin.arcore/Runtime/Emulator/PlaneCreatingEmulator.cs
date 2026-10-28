@@ -54,7 +54,6 @@ namespace Mekin.ArCore {
 
       public MyEmulator() {
         Availability = ArAvailability.SupportedInstalled;
-        _typeProvider.Session.SetType<MySession>();
       }
 
       public void EnqueuePlaneCreation() {
