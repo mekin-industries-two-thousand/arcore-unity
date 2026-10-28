@@ -111,13 +111,14 @@ namespace Mekin.ArCore {
 
     public class ValueType : Object { }
 
-    public class ValueType<T> : ValueType
-      where T : struct, IObject<T>, IValueType {
-      public readonly T ArObject;
-      public ValueType() => ArObject = default(T).InstanceFromIntPtr(ToIntPtr());
+    public class ValueType<TEmulated, TDevice> : ValueType
+      where TEmulated : class
+      where TDevice : struct, IObject<TDevice>, IValueType {
+      public readonly TDevice ArObject;
+      public ValueType() => ArObject = default(TDevice).InstanceFromIntPtr(ToIntPtr());
 
-      public static ValueType<T> From(T obj) => Get(obj).As<ValueType<T>>();
-      public static implicit operator T(ValueType<T> self) => self.ArObject;
+      public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();
+      public static implicit operator TDevice(ValueType<TEmulated, TDevice> self) => self.ArObject;
     }
 
     public class ReferenceType : Object {
@@ -128,13 +129,15 @@ namespace Mekin.ArCore {
       public virtual void Release() => RemoveReference();
     }
 
-    public class ReferenceType<T> : ReferenceType where T : struct, IObject<T>, IReferenceType {
-      public T Acquire() {
+    public class ReferenceType<TEmulated, TDevice> : ReferenceType
+      where TEmulated : class
+      where TDevice : struct, IObject<TDevice>, IReferenceType {
+      public TDevice Acquire() {
         AddReference();
-        return default(T).InstanceFromIntPtr(ToIntPtr());
+        return default(TDevice).InstanceFromIntPtr(ToIntPtr());
       }
 
-      public static ReferenceType<T> From(T obj) => Get(obj).As<ReferenceType<T>>();
+      public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();
     }
 
     public struct Vec3 {
@@ -168,7 +171,7 @@ namespace Mekin.ArCore {
       public int Height;
     }
 
-    public class GeospatialPose : ValueType<ArGeospatialPose> {
+    public class GeospatialPose : ValueType<GeospatialPose, ArGeospatialPose> {
       public double Latitude;
       public double Longitude;
       public double HorizontalAccuracy;
@@ -192,7 +195,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Earth : Trackable<ArEarth> {
+    public class Earth : Trackable<Earth, ArEarth> {
       public override ArTrackableType TrackableType => ArTrackableType.Earth;
 
       public ArEarthState EarthState;
@@ -230,8 +233,8 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Session : ValueType<ArSession> {
-      public static implicit operator Session(ArSession obj) => (Session)From(obj);
+    public class Session : ValueType<Session, ArSession> {
+      public static implicit operator Session(ArSession obj) => From(obj);
 
       public Earth Earth;
       public readonly List<Trackable> Trackables = new();
@@ -267,8 +270,8 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class AugmentedImageDatabase : ValueType<ArAugmentedImageDatabase> {
-      public static implicit operator AugmentedImageDatabase(ArAugmentedImageDatabase obj) => (AugmentedImageDatabase)From(obj);
+    public class AugmentedImageDatabase : ValueType<AugmentedImageDatabase, ArAugmentedImageDatabase> {
+      public static implicit operator AugmentedImageDatabase(ArAugmentedImageDatabase obj) => From(obj);
 
       public byte[] Bytes = Array.Empty<byte>();
 
@@ -281,8 +284,8 @@ namespace Mekin.ArCore {
       public Span<byte> Serialize() => Bytes;
     }
 
-    public class Config : ValueType<ArConfig> {
-      public static implicit operator Config(ArConfig obj) => (Config)From(obj);
+    public class Config : ValueType<Config, ArConfig> {
+      public static implicit operator Config(ArConfig obj) => From(obj);
 
       public ArPlaneFindingMode PlaneFindingMode;
       public ArLightEstimationMode LightEstimationMode;
@@ -319,8 +322,8 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class CameraConfig : ValueType<ArCameraConfig> {
-      public static implicit operator CameraConfig(ArCameraConfig obj) => (CameraConfig)From(obj);
+    public class CameraConfig : ValueType<CameraConfig, ArCameraConfig> {
+      public static implicit operator CameraConfig(ArCameraConfig obj) => From(obj);
 
       public Vector2Int ImageDimensions;
       public Vector2Int TextureDimensions;
@@ -344,8 +347,8 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class CameraConfigFilter : ValueType<ArCameraConfigFilter> {
-      public static implicit operator CameraConfigFilter(ArCameraConfigFilter obj) => (CameraConfigFilter)From(obj);
+    public class CameraConfigFilter : ValueType<CameraConfigFilter, ArCameraConfigFilter> {
+      public static implicit operator CameraConfigFilter(ArCameraConfigFilter obj) => From(obj);
 
       public ArCameraConfigTargetFps TargetFps;
       public ArCameraConfigDepthSensorUsage DepthSensorUsage;
@@ -377,8 +380,8 @@ namespace Mekin.ArCore {
       }
     }
 
-    public abstract class Trackable : ReferenceType<ArTrackable> {
-      public static implicit operator Trackable(ArTrackable obj) => (Trackable)From(obj);
+    public abstract class Trackable : ReferenceType<Trackable, ArTrackable> {
+      public static implicit operator Trackable(ArTrackable obj) => From(obj);
 
       public abstract ArTrackableType TrackableType { get; }
       public ArTrackingState TrackingState;
@@ -386,17 +389,19 @@ namespace Mekin.ArCore {
       public bool WasUpdated = true;
     }
 
-    public abstract class Trackable<T> : Trackable where T : struct, IObject<T>, IReferenceType {
-      public new T Acquire() {
+    public abstract class Trackable<TEmulated, TDevice> : Trackable
+      where TEmulated : class
+      where TDevice : struct, IObject<TDevice>, IReferenceType {
+      public new TDevice Acquire() {
         AddReference();
-        return default(T).InstanceFromIntPtr(ToIntPtr());
+        return default(TDevice).InstanceFromIntPtr(ToIntPtr());
       }
 
-      public static Trackable<T> From(T obj) => Get(obj).As<Trackable<T>>();
+      public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();
     }
 
-    public class Plane : Trackable<ArPlane> {
-      public static implicit operator Plane(ArPlane obj) => (Plane)From(obj);
+    public class Plane : Trackable<Plane, ArPlane> {
+      public static implicit operator Plane(ArPlane obj) => From(obj);
 
       public override ArTrackableType TrackableType => ArTrackableType.Plane;
 
@@ -437,8 +442,8 @@ namespace Mekin.ArCore {
       public List<Vector2> Polygon = new();
     }
 
-    public class Anchor : ReferenceType<ArAnchor> {
-      public static implicit operator Anchor(ArAnchor obj) => (Anchor)From(obj);
+    public class Anchor : ReferenceType<Anchor, ArAnchor> {
+      public static implicit operator Anchor(ArAnchor obj) => From(obj);
 
       public UnityEngine.Pose Pose;
       public ArTerrainAnchorState TerrainAnchorState;
@@ -450,11 +455,11 @@ namespace Mekin.ArCore {
         throw new NotImplementedException();
       }
 
-      //~Anchor() => CloudAnchorId.Dispose();
+      ~Anchor() => CloudAnchorId.Dispose();
     }
 
-    public class CameraIntrinsics : ValueType<ArCameraIntrinsics> {
-      public static implicit operator CameraIntrinsics(ArCameraIntrinsics obj) => (CameraIntrinsics)From(obj);
+    public class CameraIntrinsics : ValueType<CameraIntrinsics, ArCameraIntrinsics> {
+      public static implicit operator CameraIntrinsics(ArCameraIntrinsics obj) => From(obj);
 
       public Vector2 FocalLength;
       public Vector2 PrinicpalPoint;
@@ -467,8 +472,8 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Camera : ReferenceType<ArCamera> {
-      public static implicit operator Camera(ArCamera obj) => (Camera)From(obj);
+    public class Camera : ReferenceType<Camera, ArCamera> {
+      public static implicit operator Camera(ArCamera obj) => From(obj);
 
       public UnityEngine.Pose Pose = UnityEngine.Pose.identity;
       public Matrix4x4 ProjectionMatrix;
@@ -479,8 +484,8 @@ namespace Mekin.ArCore {
       public ArTrackingState TrackingState;
     }
 
-    public class Frame : ValueType<ArFrame> {
-      public static implicit operator Frame(ArFrame obj) => (Frame)From(obj);
+    public class Frame : ValueType<Frame, ArFrame> {
+      public static implicit operator Frame(ArFrame obj) => From(obj);
 
       public Anchor[] Anchors = Array.Empty<Anchor>();
       public Trackable[] AllTrackables = Array.Empty<Trackable>();
@@ -488,8 +493,8 @@ namespace Mekin.ArCore {
       public Camera Camera;
     }
 
-    public class Pose : ValueType<ArPose> {
-      public static implicit operator Pose(ArPose obj) => (Pose)From(obj);
+    public class Pose : ValueType<Pose, ArPose> {
+      public static implicit operator Pose(ArPose obj) => From(obj);
 
       public Quat Rotation = Quat.Identity;
       public Vec3 Position;
@@ -532,14 +537,16 @@ namespace Mekin.ArCore {
       }
     }
 
-    public class Future : ReferenceType<ArFuture> {
-      public static implicit operator Future(ArFuture obj) => (Future)From(obj);
+    public class Future : ReferenceType<Future, ArFuture> {
+      public static implicit operator Future(ArFuture obj) => From(obj);
 
       public ArFutureState State;
     }
 
-    public abstract class Future<T> : Future where T : struct, IObject<T>, IFuture, IReferenceType {
-      public static Future<T> From(T obj) => Get(obj).As<Future<T>>();
+    public abstract class Future<TEmulated, TDevice> : Future
+      where TEmulated : class
+      where TDevice : struct, IObject<TDevice>, IFuture, IReferenceType {
+      public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();
     }
 
     public void ValidateSessionOrThrow(ArSession session) {
