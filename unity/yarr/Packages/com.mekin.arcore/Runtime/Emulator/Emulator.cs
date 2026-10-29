@@ -460,7 +460,22 @@ namespace Mekin.ArCore {
       public ArTrackingState TrackingState;
     }
 
+    public struct NativePose {
+      public Quat Rotation;
+      public Vec3 Position;
+    }
+
+    partial class PointCloud {
+      public long Timestamp;
+      public Vec3[] Data = Array.Empty<Vec3>();
+      public int[] Ids = Array.Empty<int>();
+    }
+
     partial class Frame {
+      public long Timestamp;
+      public NativePose AndroidSensorPose;
+      public ArStatus PointCloudState;
+      public PointCloud PointCloud = new();
       public Anchor[] Anchors = Array.Empty<Anchor>();
       public Trackable[] AllTrackables = Array.Empty<Trackable>();
       public Trackable[] UpdatedTrackables = Array.Empty<Trackable>();

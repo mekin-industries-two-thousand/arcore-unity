@@ -46,7 +46,7 @@ namespace Mekin.ArCore {
   public interface ITransientLargeData : IReferenceType { }
 
   public interface ITrackable : IReferenceType {
-    internal ArTrackableType TrackableTypeInternal { get; }
+    internal ArTrackableType TrackableTypeInternal { get; } // todo(tim): make this non-internal
   }
 
   public interface IReferenceList<T> where T : IReferenceType {
