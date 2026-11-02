@@ -11,3 +11,7 @@ csharp_other_braces = end_of_line
 # Keeps the catch and finally keywords on the same line as the preceding closing brace
 csharp_new_line_before_catch = false
 csharp_new_line_before_finally = false
+
+# Acccess modifiers
+dotnet_style_require_accessibility_modifiers = omit_if_default:suggestion
+csharp_default_private_modifier = implicit
