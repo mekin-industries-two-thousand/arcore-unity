@@ -438,6 +438,12 @@ namespace Mekin.ArCore {
       ~Anchor() => CloudAnchorId.Dispose();
     }
 
+    partial class HitResult {
+      public float Distance;
+      public UnityEngine.Pose Pose;
+      public Trackable Trackable;
+    }
+
     partial class CameraIntrinsics {
       public Vector2 FocalLength;
       public Vector2 PrinicpalPoint;

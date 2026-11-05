@@ -1,11 +1,12 @@
 ﻿using System;
 using System.IO;
+using System.IO.Compression;
 using Mekin.ArCore.Interop;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace Mekin.ArCore {
-  public static partial class Remote {
+  partial class Remote {
     public static unsafe void Serialize<T>(BinaryWriter writer, T* ptr, int count) where T : unmanaged =>
       writer.Write(new ReadOnlySpan<byte>(ptr, sizeof(T) * count));
 
@@ -83,6 +84,32 @@ namespace Mekin.ArCore {
     public struct Input {
       public float cameraNear;
       public float cameraFar;
+    }
+
+    public static byte[] Serialize(in Input input, ArSession session, ArFrame frame) {
+      using (var memoryStream = new MemoryStream()) {
+        using (var deflateStream = new DeflateStream(memoryStream, System.IO.Compression.CompressionLevel.Fastest)) 
+        // 8KB buffer size protects the compressor from tiny, fragmented writes
+        using (var bufferedStream = new BufferedStream(deflateStream, 8192))
+        using (var writer = new BinaryWriter(bufferedStream)) {
+          Serialize(writer, input, session, frame);
+          writer.Flush();
+        }
+
+        return memoryStream.ToArray();
+      }
+    }
+    
+    public static void Serialize(BinaryWriter writer, ArSession session, ArHitResultList hitResultList) {
+      writer.Write(hitResultList.GetSize(session));
+      using var pose = new ArPose(session, Pose.identity);
+      foreach (var hitResult in hitResultList.ToEnumerable(session)) {
+        writer.Write(hitResult.GetDistance(session));
+        hitResult.GetHitPose(session, pose);
+        Serialize(writer, session, pose);
+        using var trackable = hitResult.AcquireTrackable(session);
+        writer.Write(trackable.ToIntPtr());
+      }
     }
 
     public static unsafe void Serialize(BinaryWriter writer, in Input input, ArSession session, ArFrame frame) {

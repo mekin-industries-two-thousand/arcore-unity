@@ -1,9 +1,10 @@
 {
-    "name": "com.mekin.arcore",
-    "rootNamespace": "Mekin.ArCore",
+    "name": "Mekin.ArCore.Editor",
+    "rootNamespace": "Mekin.ArCore.Editor",
     "references": [
         "Unity.RenderPipelines.Universal.Runtime",
-        "Unity.RenderPipelines.Core.Runtime"
+        "Unity.RenderPipelines.Core.Runtime",
+        "Mekin.ArCore.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

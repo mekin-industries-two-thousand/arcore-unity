@@ -1,11 +1,46 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
-using Mekin.ArCore.Interop;
-using Unity.Collections.LowLevel.Unsafe;
-using UnityEngine;
+using System.IO.Compression;
 
 namespace Mekin.ArCore {
   partial class Remote {
+    Dictionary<IntPtr, object> _objects = new();
+
+    T As<T>(IntPtr ptr) where T : class => _objects.GetValueOrDefault(ptr) as T;
+
+    T GetOrCreate<T>(IntPtr ptr) where T : class, new() {
+      if (_objects.TryGetValue(ptr, out var obj)) {
+        if (obj is T existingObj) {
+          return existingObj;
+        }
+      }
+      
+      var newObj =  new T();
+      _objects.Add(ptr, newObj);
+      return newObj;
+    }
+
+    T GetOrThrow<T>(IntPtr ptr) where T : class {
+      if (_objects.TryGetValue(ptr, out var obj)) {
+        if (obj is T t) {
+          return t;
+        }
+
+        throw new InvalidOperationException(
+          $"The pointer {ptr} exists but is the wrong type ({obj.GetType()} but expected {typeof(T)})");
+      }
+
+      throw new InvalidOperationException($"The pointer {ptr} does not exist.");
+    }
+
+    public static UnityEngine.Pose DeserializePose(BinaryReader reader) {
+      return new() {
+        rotation = new(reader.ReadSingle(), reader.ReadSingle(), -reader.ReadSingle(), -reader.ReadSingle()),
+        position = new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle())
+      };
+    }
+    
     public static unsafe T Deserialize<T>(BinaryReader reader) where T : unmanaged {
       var value = default(T);
       var span = new Span<byte>(&value, sizeof(T));
@@ -29,6 +64,15 @@ namespace Mekin.ArCore {
       }
 
       return array;
+    }
+
+    public static void Deserialize(byte[] data, Emulator.Frame frame) {
+      using (var inputStream = new MemoryStream(data))
+      using (var deflateStream = new DeflateStream(inputStream, CompressionMode.Decompress))
+      using (var bufferedStream = new BufferedStream(deflateStream, 8192))
+      using (var reader = new BinaryReader(bufferedStream)) {
+        Deserialize(reader, frame);
+      }
     }
 
     public static void Deserialize(BinaryReader reader, Emulator.Frame frame) {
