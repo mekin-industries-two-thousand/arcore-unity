@@ -79,13 +79,19 @@ namespace Mekin.ArCore.Editor {
                 );
 
                 if (!string.IsNullOrEmpty(folder)) {
-                  settings.ARCoreImg = folder;
+                  settings.ARCoreImg = Path.GetFullPath(folder);
                   settings.Save();
                 }
               }
             }
 
-            if (string.IsNullOrEmpty(settings.ARCoreImg)) {
+            if (ArCoreImg.IsAvailabile) {
+              EditorGUILayout.HelpBox($"This path appears valid. The arcoreimg CLI for {Application.platform} is at this location:\n{ArCoreImg.ResolveFullPath()}", MessageType.Info);
+            } else {
+              if (!string.IsNullOrEmpty(settings.ARCoreImg)) {
+                // String contains a value, but the tool doesn't exist
+                EditorGUILayout.HelpBox($"The arcoreimg CLI is not present at this location:\n{ArCoreImg.ResolveFullPath()}", MessageType.Warning);
+              }
               using (new EditorGUI.DisabledScope(settings._isDownloading)) {
                 if (GUILayout.Button(GuiContent.DownloadButton)) {
                   var destinationFolder = EditorUtility.SaveFolderPanel(
@@ -136,16 +142,16 @@ namespace Mekin.ArCore.Editor {
 
         Debug.Log($"Downloaded ({string.Join(", ", files.Select(f => f.Length))}) in {stopwatch.ElapsedMilliseconds} ms");
 
-        var linux = Directory.CreateDirectory(System.IO.Path.Combine(destinationFolder, "linux"));
-        var macos = Directory.CreateDirectory(System.IO.Path.Combine(destinationFolder, "macos"));
-        var windows = Directory.CreateDirectory(System.IO.Path.Combine(destinationFolder, "windows"));
+        var linux = Directory.CreateDirectory(Path.Combine(destinationFolder, "linux"));
+        var macos = Directory.CreateDirectory(Path.Combine(destinationFolder, "macos"));
+        var windows = Directory.CreateDirectory(Path.Combine(destinationFolder, "windows"));
 
         await Task.WhenAll(
-          File.WriteAllBytesAsync(System.IO.Path.Combine(linux.FullName, "arcoreimg"), files[0]),
-          File.WriteAllBytesAsync(System.IO.Path.Combine(macos.FullName, "arcoreimg"), files[1]),
-          File.WriteAllBytesAsync(System.IO.Path.Combine(windows.FullName, "arcoreimg.exe"), files[2]));
+          File.WriteAllBytesAsync(Path.Combine(linux.FullName, "arcoreimg"), files[0]), // todo(tim): Make executable
+          File.WriteAllBytesAsync(Path.Combine(macos.FullName, "arcoreimg"), files[1]),
+          File.WriteAllBytesAsync(Path.Combine(windows.FullName, "arcoreimg.exe"), files[2]));
 
-        ARCoreImg = destinationFolder;
+        ARCoreImg = Path.GetFullPath(destinationFolder);
         Save();
       } catch (Exception e) {
         Debug.LogException(e);

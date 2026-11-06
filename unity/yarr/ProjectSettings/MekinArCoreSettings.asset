@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mekin.ArCore.Editor::Mekin.ArCore.Editor.Settings
   CloudApiKey: 
-  ARCoreImg: C:/Users/tim/code/yarr/unity/yarr/Assets/arcoreimg
+  ARCoreImg: C:\Users\tim\code\yarr\unity\yarr\arcoreimg
