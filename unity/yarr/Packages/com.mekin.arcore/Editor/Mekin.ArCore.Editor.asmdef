@@ -6,7 +6,7 @@
         "Unity.RenderPipelines.Core.Runtime",
         "Mekin.ArCore.Runtime"
     ],
-    "includePlatforms": [],
+    "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": true,
     "overrideReferences": false,

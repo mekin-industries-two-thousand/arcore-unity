@@ -20,7 +20,12 @@ namespace Mekin.ARCoreSamples {
 
     [SerializeField] Transform _planePrefab;
 
+    [SerializeField] Transform _augmentedImagePrefab;
+
+    [SerializeField] AugmentedImageDatabase _augmentedImageDatabase;
+
     readonly Dictionary<ArPlane, Transform> _planes = new();
+    readonly Dictionary<ArAugmentedImage, Transform> _augmentedImages = new();
 
     readonly HashSet<ArPlane> _planesToRemove = new();
 
@@ -140,9 +145,31 @@ namespace Mekin.ARCoreSamples {
               Profiler.EndSample();
             }
 
-            // See if we detected any planes
-            Profiler.BeginSample("Update Planes");
             using (var list = new ArTrackableList(session)) {
+              // Images
+              Profiler.BeginSample("Update images");
+              frame.GetUpdatedTrackables<ArAugmentedImage>(session, list);
+              foreach (var augmentedImage in list.ToEnumerable<ArAugmentedImage>(session)) {
+                var imageName = augmentedImage.GetName(session);
+                var trackingMethod = augmentedImage.GetTrackingMethod(session);
+                augmentedImage.GetCenterPose(session, arPose);
+                var pose = arPose.GetPose(session);
+
+                if (_augmentedImages.TryGetValue(augmentedImage, out var imageTransform)) {
+                  augmentedImage.Release();
+                } else {
+                  Debug.Log($"Detected image '{imageName}': {trackingMethod} at {pose}");
+                  imageTransform = Instantiate(_augmentedImagePrefab, parent: transform);
+                  _augmentedImages.Add(augmentedImage, imageTransform);
+                }
+
+                imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+              }
+              Profiler.EndSample(); // Images
+
+              // See if we detected any planes
+              Profiler.BeginSample("Update Planes");
+
               frame.GetUpdatedTrackables<ArPlane>(session, list);
               foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
                 // Note: The enumerator acquires a strong reference to each plane
@@ -232,8 +259,8 @@ namespace Mekin.ARCoreSamples {
                 _planes.Remove(plane);
               }
               Profiler.EndSample();
+              Profiler.EndSample(); // planes
             }
-            Profiler.EndSample();
 
             // Do a raycast
             var hitSomething = false;
@@ -267,11 +294,6 @@ namespace Mekin.ARCoreSamples {
           }
         }
       }
-
-      // var startTime = Time.realtimeSinceStartup;
-      // while ((Time.realtimeSinceStartup - startTime) * 1000f < 30f) {
-      //   Thread.Yield();
-      // }
     }
 
     async void StartArCore() {
@@ -303,6 +325,19 @@ namespace Mekin.ARCoreSamples {
             config.SetPlaneFindingMode(session, ArPlaneFindingMode.HorizontalAndVertical);
             config.SetFocusMode(session, ArFocusMode.Auto);
             config.SetUpdateMode(session, ArUpdateMode.Blocking);
+            if (_augmentedImageDatabase) {
+              var imageDatabaseStatus = ArAugmentedImageDatabase.Deserialize(session, _augmentedImageDatabase.DatabaseRawBytes,
+                out var imageDatabase);
+
+              using (imageDatabase) {
+                if (imageDatabaseStatus == ArStatus.Success) {
+                  Debug.Log($"Setting augmented image database with {imageDatabase.GetNumImages(session)} images");
+                  config.SetAugmentedImageDatabase(session, imageDatabase);
+                } else {
+                  Debug.LogError($"Failed to deserialize augmented image database: {imageDatabaseStatus}");
+                }
+              }
+            }
 
             Debug.Log($"graphicsDeviceType={SystemInfo.graphicsDeviceType}");
 

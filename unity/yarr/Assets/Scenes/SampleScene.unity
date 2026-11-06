@@ -185,6 +185,8 @@ MonoBehaviour:
   _hitTestObject: {fileID: 248070369}
   _rendererData: {fileID: 11400000, guid: 65bc7dbf4170f435aa868c779acfb082, type: 2}
   _planePrefab: {fileID: 5250967073631628609, guid: 6f8dd8066ed4dca4a81ee93e09844ba0, type: 3}
+  _augmentedImagePrefab: {fileID: 2548904106235301737, guid: cb609e1802fcb9f44960bb6443771736, type: 3}
+  _augmentedImageDatabase: {fileID: -6635499618312605692, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
 --- !u!4 &321423402
 Transform:
   m_ObjectHideFlags: 0

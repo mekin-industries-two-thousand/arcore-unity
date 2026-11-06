@@ -1,18 +1,20 @@
 {
   "name": "com.mekin.arcore",
   "version": "1.0.0",
-  "displayName": "ARCore",
-  "description": "A comprehensive description of what this custom package does.",
+  "displayName": "Mekin ARCore",
+  "description": "Plugin integration for Google's ARCore",
   "unity": "6000.6",
   "author": {
-    "name": "Mekin Enterprises, LLC",
+    "name": "Mekin, LLC",
     "email": "support@mekin.net",
     "url": "https://mekin.net"
   },
   "keywords": [
     "arcore",
     "ar",
-    "xr"
+    "xr",
+    "augmented reality",
+    "augment"
   ],
   "license": "MIT",
   "samples": []
