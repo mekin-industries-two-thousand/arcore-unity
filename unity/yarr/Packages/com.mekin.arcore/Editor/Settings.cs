@@ -64,7 +64,7 @@ namespace Mekin.ArCore.Editor {
     public static SettingsProvider CreateProvider() {
       var provider = new SettingsProvider(MenuPath, SettingsScope.Project) {
         label = "Mekin ArCore",
-        guiHandler = _ => {
+        guiHandler = searchContent => {
           var settings = GetOrCreate();
 
           using (var changeCheck = new EditorGUI.ChangeCheckScope()) {
@@ -101,7 +101,7 @@ namespace Mekin.ArCore.Editor {
                   );
 
                   if (!string.IsNullOrEmpty(destinationFolder)) {
-                    settings.DownloadAsync(
+                    _ = settings.DownloadAsync(
                       sourceUrl: "https://github.com/google-ar/arcore-android-sdk/raw/refs/heads/main/tools/arcoreimg",
                       destinationFolder);
                   }

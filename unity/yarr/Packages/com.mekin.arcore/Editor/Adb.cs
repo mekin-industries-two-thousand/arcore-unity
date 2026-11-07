@@ -1,32 +1,11 @@
 ﻿using System.IO;
-using UnityEditor;
 using UnityEditor.Android;
 using UnityEngine;
 using Application = UnityEngine.Device.Application;
-using Debug = UnityEngine.Debug;
 
 namespace Mekin.ArCore.Editor {
   public static class Adb {
-    [MenuItem("Mekin/Test Adb")]
-    static void TestAdb() {
-      var result = ExeCommand("devices");
-
-      Debug.Log(result.Invocation);
-
-      if (!string.IsNullOrEmpty(result.StdOut)) {
-        Debug.Log(result.StdOut);
-      }
-
-      if (!string.IsNullOrEmpty(result.StdErr)) {
-        Debug.LogError(result.StdErr);
-      }
-
-      Debug.unityLogger.Log(
-        result.ExitCode == 0 ? LogType.Log : LogType.Error,
-        $"Exit with code {result.ExitCode}");
-    }
-
-    public static bool HasAdb => !string.IsNullOrEmpty(ResolveFullPath());
+    public static bool IsAvailable => !string.IsNullOrEmpty(ResolveFullPath());
 
     public static string ResolveFullPath() {
       var rootPath = AndroidExternalToolsSettings.sdkRootPath;
