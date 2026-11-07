@@ -72,6 +72,17 @@ namespace Mekin.ArCore.Editor {
     public override void OnInspectorGUI() {
       serializedObject.Update();
 
+      EditorGUILayout.HelpBox(
+        message: $"An Augmented Image Database is constructed from an Augmented Image Database Source. " +
+                 $"This \"source\" consists of a series of images, names, and optionally physical width. " +
+                 $"You can then generate an Augmented Image Database by clicking the \"{Content.GenerateButton.text}\" button. " +
+                 $"This invokes Google's arcoreimg command line tool; " +
+                 $"the resulting {nameof(AugmentedImageDatabase)} is all you need to reference at runtime to use image tracking." +
+                 $"\n\n" +
+                 $"Additionally, the arcoreimg tool generates an \"image list\" that contains metadata about the source images in the database. " +
+                 $"This is not required to use image tracking, but may be useful to correlate an image detected at runtime to its source.",
+        type: MessageType.Info);
+
       _list.DoLayoutList();
 
       var db = serializedObject.FindProperty(nameof(AugmentedImageDatabaseSource._augmentedImageDatabase));
