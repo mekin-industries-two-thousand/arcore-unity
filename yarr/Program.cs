@@ -2,6 +2,7 @@
 using ClangSharp.Interop;
 using Yarr.Clang;
 using Yarr.CSharp;
+using Yarr.Utils;
 using Enum = Yarr.CSharp.Enum;
 using File = System.IO.File;
 
@@ -196,10 +197,39 @@ static class Program {
 
     Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects:");
 
+    Version? sdkVersion = null;
+    {
+      var result = Cli.ExeCommand("git", arguments: "describe --tags", Path.GetDirectoryName(_arcoreIncludePath));
+      if (result.ExitCode != 0)
+        throw new InvalidOperationException(result.StdErr);
+
+      var tags = result.StdOut.Split('\n').Select(l => l.Trim());
+      var firstTag = tags.FirstOrDefault();
+      if (firstTag != null) {
+        if (!Version.TryParse(firstTag, out sdkVersion)) {
+          throw new InvalidOperationException(firstTag);
+        }
+      }
+    }
+
+    if (sdkVersion == null)
+      throw new InvalidOperationException("Could not determine ARCore SDK version");
+
+    var arcoreVersionComment = new Comment {
+      Content = "Interpreted from https://github.com/google-ar/arcore-android-sdk/tags",
+    };
+
+    var versionField = new Field {
+      Modifiers = Modifier.Public | Modifier.Static | Modifier.Readonly,
+      Type = Class.Version,
+      Name = "SdkVersion",
+      Value = $"new({sdkVersion.Major}, {sdkVersion.Minor}, {sdkVersion.Build})",
+    };
+
     var pinvokes = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Renderables = [.. pinvokeMethods,],
+      Renderables = [arcoreVersionComment, versionField, .. pinvokeMethods,],
       Namespace = Constants.InteropNamespace,
       SeparateMembers = true,
     };
@@ -217,7 +247,7 @@ static class Program {
     var emulatorShim = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Renderables = [.. shimMethods,],
+      Renderables = [arcoreVersionComment, versionField, .. shimMethods,],
       Namespace = "Mekin.ArCore.Interop",
       SeparateMembers = true,
     };

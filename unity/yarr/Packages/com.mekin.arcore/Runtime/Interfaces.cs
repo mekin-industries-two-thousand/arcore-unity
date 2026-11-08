@@ -49,13 +49,15 @@ namespace Mekin.ArCore {
     internal ArTrackableType TrackableTypeInternal { get; } // todo(tim): make this non-internal
   }
 
-  public interface IReferenceList<T> where T : IReferenceType {
+  public interface IList {
     int GetSize(ArSession session);
+  }
+
+  public interface IReferenceList<T> : IList where T : IReferenceType {
     T AcquireItem(ArSession session, int index);
   }
 
-  public interface IValueList<T> where T : IValueType {
-    int GetSize(ArSession session);
+  public interface IValueList<T> : IList where T : IValueType {
     void GetItem(ArSession session, int index, T value);
   }
 

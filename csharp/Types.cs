@@ -248,6 +248,18 @@ public interface IRenderable {
   IEnumerable<string> Render();
 }
 
+public class Comment : IRenderable {
+  public string Content;
+
+  public IEnumerable<string> Render() {
+    if (string.IsNullOrEmpty(Content)) yield break;
+
+    foreach (var line in Content.Split('\n')) {
+      yield return $"// {line}";
+    }
+  }
+}
+
 public class PreprocessorDirective : IRenderable {
   public string Text;
 
@@ -432,6 +444,11 @@ public class Class : CompoundType {
   public override string Keyword => "class";
 
   public static readonly Class Object = new() {Name = "object"};
+
+  public static readonly Class Version = new() {
+    Namespace = "System",
+    Name = "Version",
+  };
 }
 
 public class Attribute {

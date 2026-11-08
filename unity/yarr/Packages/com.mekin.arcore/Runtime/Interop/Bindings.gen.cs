@@ -48,6 +48,10 @@ namespace Mekin.ArCore.Interop {
 #if UNITY_ANDROID && !UNITY_EDITOR
 
   public static class PInvoke {
+    // Interpreted from https://github.com/google-ar/arcore-android-sdk/tags
+
+    public static readonly Version SdkVersion = new(1, 57, 0);
+
     [DllImport("arcore_sdk_c")]
     public static unsafe extern void ArCoreApk_checkAvailability(void* env, void* context, out ArAvailability outAvailability);
 
@@ -978,6 +982,10 @@ namespace Mekin.ArCore.Interop {
 #else
 
   public static class PInvoke {
+    // Interpreted from https://github.com/google-ar/arcore-android-sdk/tags
+
+    public static readonly Version SdkVersion = new(1, 57, 0);
+
     public static unsafe void ArCoreApk_checkAvailability(void* env, void* context, out ArAvailability outAvailability) => Emulator.Instance.ArCoreApk_checkAvailability(env, context, out outAvailability);
 
     public static unsafe void ArCoreApk_checkAvailabilityAsync(void* env, void* applicationContext, void* callbackContext, ArAvailabilityCallback callback) => Emulator.Instance.ArCoreApk_checkAvailabilityAsync(env, applicationContext, callbackContext, callback);
