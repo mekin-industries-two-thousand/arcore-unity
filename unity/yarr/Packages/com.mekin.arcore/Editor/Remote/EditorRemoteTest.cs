@@ -82,7 +82,7 @@ namespace Mekin.ArCore.Editor {
       _messenger = new NetworkMessenger(_client.GetStream(), _cts.Token);
 
       // Send some test data
-      Task.Run(TestRoundtripTime);
+      _ = Task.Run(TestRoundtripTime, _cts.Token);
     }
 
     public void OnEnable() {
