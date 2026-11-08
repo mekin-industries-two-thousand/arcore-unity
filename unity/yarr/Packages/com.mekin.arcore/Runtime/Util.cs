@@ -39,6 +39,58 @@ namespace Mekin.ArCore {
       }
     }
 
+    public static void UpdateMeshFromAugmentedFace(ArSession session, ArAugmentedFace face, Mesh mesh, int submesh = 0,
+      bool calculateBounds = true) {
+      try {
+        Profiler.BeginSample(nameof(UpdateMeshFromAugmentedFace));
+
+        if (mesh == null) {
+          throw new ArgumentNullException(nameof(mesh));
+        }
+
+        var rightHandedVertices = face.GetMeshVertices(session);
+
+        if (mesh.vertexCount != rightHandedVertices.Length) {
+          mesh.Clear();
+        }
+
+        using (var leftHandedVertices = new NativeArray<Vector3>(rightHandedVertices.Length, Allocator.Temp)) {
+          var vertices = leftHandedVertices;
+          for (var i = 0; i < vertices.Length; i++) {
+            var v = rightHandedVertices[i];
+            vertices[i] = new(v.x, v.y, -v.z);
+          }
+
+          mesh.SetVertices(vertices);
+        }
+
+        var rightHandedNormals = face.GetMeshNormals(session);
+        using (var leftHandedNormals = new NativeArray<Vector3>(rightHandedNormals.Length, Allocator.Temp)) {
+          var normals = leftHandedNormals;
+          for (var i = 0; i < normals.Length; i++) {
+            var n = rightHandedVertices[i];
+            normals[i] = new(n.x, n.y, -n.z);
+          }
+
+          mesh.SetNormals(normals);
+        }
+
+        var rightHandedIndices = face.GetMeshTriangleIndices(session);
+        using (var leftHandedIndices = new NativeArray<ushort>(rightHandedIndices.Length, Allocator.Temp)) {
+          var indices = leftHandedIndices;
+          for (var i = 0; i < indices.Length; i += 3) {
+            indices[i + 0] = rightHandedIndices[i + 0];
+            indices[i + 1] = rightHandedIndices[i + 1];
+            indices[i + 2] = rightHandedIndices[i + 2];
+          }
+
+          mesh.SetIndices(indices, MeshTopology.Triangles, submesh, calculateBounds);
+        }
+      } finally {
+        Profiler.EndSample();
+      }
+    }
+
     public static void UpdateMeshFromPlanePolygon(ArSession session, ArPlane plane, Mesh mesh, int submesh = 0,
       bool calculateBounds = true) {
       try {

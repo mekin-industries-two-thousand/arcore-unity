@@ -586,7 +586,7 @@ namespace Mekin.ArCore {
     /// </summary>
     /// <remarks>
     /// The memory is owned by ARCore, so the returned span is only valid until the next session update, or the
-    /// reference to this <see cref="ArAugmentedFace"/> is released (see <see cref="Dispose"/>).
+    /// reference to this <see cref="ArAugmentedFace"/> is released (see <see cref="Release"/>).
     /// Copy the vertices if you need them to persist beyond the local scope in which they are obtained.
     ///
     /// To transform these vertices into Unity's left-handed coordinate system, you must negate the Z value of each
