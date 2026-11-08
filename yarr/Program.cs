@@ -191,9 +191,22 @@ static class Program {
       }
     }
 
+    var baseTrackable = (Struct)TypeRegistry.Instance.Get("ArTrackable")!;
+    foreach (var derivedTrackable in TypeRegistry.Instance.ARCoreObjects
+               .OfType<Struct>()
+               .Where(s => s.Implements.Contains(ARCore.Interfaces.Trackable))) {
+      foreach (var method in baseTrackable.Renderables.OfType<Method>()) {
+        if (method is Constructor) continue;
+        if ((method.Modifiers & Modifier.Public) == 0) continue;
+        if (derivedTrackable.Renderables.OfType<Method>().All(m => m.Name != method.Name)) {
+          derivedTrackable.Renderables.Add(method);
+        }
+      }
+    }
+
     // Add conversion operators for "polymorphic" types liike ArTrackable and ArFutures
-    TypeRegistry.Instance.AddSubTypeConversions("ArTrackable", ARCore.Interfaces.Trackable);
-    TypeRegistry.Instance.AddSubTypeConversions("ArFuture", ARCore.Interfaces.Future);
+    TypeRegistry.Instance.AddSubTypeMethodsAndConversions("ArTrackable", ARCore.Interfaces.Trackable);
+    TypeRegistry.Instance.AddSubTypeMethodsAndConversions("ArFuture", ARCore.Interfaces.Future);
 
     Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects:");
 
@@ -216,7 +229,7 @@ static class Program {
       throw new InvalidOperationException("Could not determine ARCore SDK version");
 
     var arcoreVersionComment = new Comment {
-      Content = "Interpreted from https://github.com/google-ar/arcore-android-sdk/tags",
+      Content = "Determined from https://github.com/google-ar/arcore-android-sdk/tags",
     };
 
     var versionField = new Field {

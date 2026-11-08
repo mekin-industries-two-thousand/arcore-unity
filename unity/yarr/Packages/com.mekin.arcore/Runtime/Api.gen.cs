@@ -1151,7 +1151,6 @@ namespace Mekin.ArCore {
     ArPlane IObject<ArPlane>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Plane;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Plane;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArPlane obj) => ArTrackable.FromIntPtr(obj._self);
     public ArPlane AcquireSubsumedBy(ArSession session) {
@@ -1184,6 +1183,13 @@ namespace Mekin.ArCore {
       ArPlane_isPoseInPolygon(session, this, pose, out var outPoseInPolygon);
       return outPoseInPolygon != 0;
     }
+    public void Release() => ArTrackable_release(this);
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArPoint : IEquatable<ArPoint>, IObject<ArPoint>, IReferenceType, IDisposable, ILongLived, ITrackable {
@@ -1202,7 +1208,6 @@ namespace Mekin.ArCore {
     ArPoint IObject<ArPoint>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Point;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Point;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArPoint obj) => ArTrackable.FromIntPtr(obj._self);
     public void GetPose(ArSession session, ArPose outPose) => ArPoint_getPose(session, this, outPose);
@@ -1210,6 +1215,17 @@ namespace Mekin.ArCore {
       ArPoint_getOrientationMode(session, this, out var outOrientationMode);
       return outOrientationMode;
     }
+    public void Release() => ArTrackable_release(this);
+    public ArTrackableType GetType(ArSession session) {
+      ArTrackable_getType(session, this, out var outTrackableType);
+      return outTrackableType;
+    }
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArDepthPoint : IEquatable<ArDepthPoint>, IObject<ArDepthPoint>, IReferenceType, IDisposable, ILongLived, ITrackable {
@@ -1228,9 +1244,19 @@ namespace Mekin.ArCore {
     ArDepthPoint IObject<ArDepthPoint>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.DepthPoint;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.DepthPoint;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArDepthPoint obj) => ArTrackable.FromIntPtr(obj._self);
+    public void Release() => ArTrackable_release(this);
+    public ArTrackableType GetType(ArSession session) {
+      ArTrackable_getType(session, this, out var outTrackableType);
+      return outTrackableType;
+    }
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArInstantPlacementPoint : IEquatable<ArInstantPlacementPoint>, IObject<ArInstantPlacementPoint>, IReferenceType, IDisposable, ILongLived, ITrackable {
@@ -1249,7 +1275,6 @@ namespace Mekin.ArCore {
     ArInstantPlacementPoint IObject<ArInstantPlacementPoint>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.InstantPlacementPoint;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.InstantPlacementPoint;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArInstantPlacementPoint obj) => ArTrackable.FromIntPtr(obj._self);
     public void GetPose(ArSession session, ArPose outPose) => ArInstantPlacementPoint_getPose(session, this, outPose);
@@ -1257,6 +1282,17 @@ namespace Mekin.ArCore {
       ArInstantPlacementPoint_getTrackingMethod(session, this, out var outTrackingMethod);
       return outTrackingMethod;
     }
+    public void Release() => ArTrackable_release(this);
+    public ArTrackableType GetType(ArSession session) {
+      ArTrackable_getType(session, this, out var outTrackableType);
+      return outTrackableType;
+    }
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArAugmentedImage : IEquatable<ArAugmentedImage>, IObject<ArAugmentedImage>, IReferenceType, IDisposable, ILongLived, ITrackable {
@@ -1275,7 +1311,6 @@ namespace Mekin.ArCore {
     ArAugmentedImage IObject<ArAugmentedImage>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.AugmentedImage;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.AugmentedImage;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArAugmentedImage obj) => ArTrackable.FromIntPtr(obj._self);
     public void GetCenterPose(ArSession session, ArPose outPose) => ArAugmentedImage_getCenterPose(session, this, outPose);
@@ -1299,6 +1334,17 @@ namespace Mekin.ArCore {
       ArAugmentedImage_getTrackingMethod(session, this, out var outTrackingMethod);
       return outTrackingMethod;
     }
+    public void Release() => ArTrackable_release(this);
+    public ArTrackableType GetType(ArSession session) {
+      ArTrackable_getType(session, this, out var outTrackableType);
+      return outTrackableType;
+    }
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArAugmentedFace : IEquatable<ArAugmentedFace>, IObject<ArAugmentedFace>, IReferenceType, IDisposable, ILongLived, ITrackable {
@@ -1317,7 +1363,6 @@ namespace Mekin.ArCore {
     ArAugmentedFace IObject<ArAugmentedFace>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Face;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Face;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArAugmentedFace obj) => ArTrackable.FromIntPtr(obj._self);
     public unsafe void GetMeshVertices(ArSession session, out float* outVertices, out int outNumberOfVertices) => ArAugmentedFace_getMeshVertices(session, this, out outVertices, out outNumberOfVertices);
@@ -1326,6 +1371,17 @@ namespace Mekin.ArCore {
     public unsafe void GetMeshTriangleIndices(ArSession session, out ushort* outTriangleIndices, out int outNumberOfTriangles) => ArAugmentedFace_getMeshTriangleIndices(session, this, out outTriangleIndices, out outNumberOfTriangles);
     public void GetRegionPose(ArSession session, ArAugmentedFaceRegionType regionType, ArPose outPose) => ArAugmentedFace_getRegionPose(session, this, regionType, outPose);
     public void GetCenterPose(ArSession session, ArPose outPose) => ArAugmentedFace_getCenterPose(session, this, outPose);
+    public void Release() => ArTrackable_release(this);
+    public ArTrackableType GetType(ArSession session) {
+      ArTrackable_getType(session, this, out var outTrackableType);
+      return outTrackableType;
+    }
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArStreetscapeGeometry : IEquatable<ArStreetscapeGeometry>, IObject<ArStreetscapeGeometry>, IReferenceType, IDisposable, ILongLived, ITrackable {
@@ -1344,7 +1400,6 @@ namespace Mekin.ArCore {
     ArStreetscapeGeometry IObject<ArStreetscapeGeometry>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.StreetscapeGeometry;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.StreetscapeGeometry;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArStreetscapeGeometry obj) => ArTrackable.FromIntPtr(obj._self);
     public void GetMeshPose(ArSession session, ArPose outPose) => ArStreetscapeGeometry_getMeshPose(session, this, outPose);
@@ -1360,6 +1415,13 @@ namespace Mekin.ArCore {
       ArStreetscapeGeometry_acquireMesh(session, this, out var outMesh);
       return outMesh;
     }
+    public void Release() => ArTrackable_release(this);
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public ArStatus AcquireNewAnchor(ArSession session, ArPose pose, out ArAnchor outAnchor) => ArTrackable_acquireNewAnchor(session, this, pose, out outAnchor);
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArEarth : IEquatable<ArEarth>, IObject<ArEarth>, IReferenceType, IDisposable, ILongLived, ITrackable {
@@ -1378,7 +1440,6 @@ namespace Mekin.ArCore {
     ArEarth IObject<ArEarth>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Earth;
     ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Earth;
-    public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArEarth obj) => ArTrackable.FromIntPtr(obj._self);
     public ArEarthState GetEarthState(ArSession session) {
@@ -1393,6 +1454,16 @@ namespace Mekin.ArCore {
     public unsafe ArStatus ResolveAndAcquireNewAnchorOnTerrain(ArSession session, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) => ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, this, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, out outAnchor);
     public unsafe ArStatus ResolveAnchorOnTerrainAsync(ArSession session, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => ArEarth_resolveAnchorOnTerrainAsync(session, this, latitude, longitude, altitudeAboveTerrain, in eusQuaternion4, context, callback, out outFuture);
     public unsafe ArStatus ResolveAnchorOnRooftopAsync(ArSession session, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => ArEarth_resolveAnchorOnRooftopAsync(session, this, latitude, longitude, altitudeAboveRooftop, eusQuaternion4, context, callback, out outFuture);
+    public void Release() => ArTrackable_release(this);
+    public ArTrackableType GetType(ArSession session) {
+      ArTrackable_getType(session, this, out var outTrackableType);
+      return outTrackableType;
+    }
+    public ArTrackingState GetTrackingState(ArSession session) {
+      ArTrackable_getTrackingState(session, this, out var outTrackingState);
+      return outTrackingState;
+    }
+    public void GetAnchors(ArSession session, ArAnchorList outAnchorList) => ArTrackable_getAnchors(session, this, outAnchorList);
   }
 
   public readonly partial struct ArGeospatialPose : IEquatable<ArGeospatialPose>, IObject<ArGeospatialPose>, IValueType, IDisposable {
@@ -1667,10 +1738,7 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArHostCloudAnchorFuture lhs, ArHostCloudAnchorFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArHostCloudAnchorFuture lhs, ArHostCloudAnchorFuture rhs) => lhs._self != rhs._self;
     ArHostCloudAnchorFuture IObject<ArHostCloudAnchorFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
-    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
-    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
-    void IReferenceType.Release() => Dispose();
-    public void Dispose() => ArFuture_release(this);
+    void IDisposable.Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArHostCloudAnchorFuture future) => ArFuture.FromIntPtr(future._self);
     public unsafe sbyte* AcquireResultCloudAnchorId(ArSession session) {
       ArHostCloudAnchorFuture_acquireResultCloudAnchorId(session, this, out var outCloudAnchorId);
@@ -1680,6 +1748,15 @@ namespace Mekin.ArCore {
       ArHostCloudAnchorFuture_getResultCloudAnchorState(session, this, out var outCloudAnchorState);
       return outCloudAnchorState;
     }
+    public ArFutureState GetState(ArSession session) {
+      ArFuture_getState(session, this, out var outState);
+      return outState;
+    }
+    public bool Cancel(ArSession session) {
+      ArFuture_cancel(session, this, out var outWasCancelled);
+      return outWasCancelled != 0;
+    }
+    public void Release() => ArFuture_release(this);
   }
 
   public readonly partial struct ArResolveCloudAnchorFuture : IEquatable<ArResolveCloudAnchorFuture>, IObject<ArResolveCloudAnchorFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
@@ -1696,10 +1773,7 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArResolveCloudAnchorFuture lhs, ArResolveCloudAnchorFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArResolveCloudAnchorFuture lhs, ArResolveCloudAnchorFuture rhs) => lhs._self != rhs._self;
     ArResolveCloudAnchorFuture IObject<ArResolveCloudAnchorFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
-    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
-    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
-    void IReferenceType.Release() => Dispose();
-    public void Dispose() => ArFuture_release(this);
+    void IDisposable.Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArResolveCloudAnchorFuture future) => ArFuture.FromIntPtr(future._self);
     public ArAnchor AcquireResultAnchor(ArSession session) {
       ArResolveCloudAnchorFuture_acquireResultAnchor(session, this, out var outAnchor);
@@ -1709,6 +1783,15 @@ namespace Mekin.ArCore {
       ArResolveCloudAnchorFuture_getResultCloudAnchorState(session, this, out var outCloudAnchorState);
       return outCloudAnchorState;
     }
+    public ArFutureState GetState(ArSession session) {
+      ArFuture_getState(session, this, out var outState);
+      return outState;
+    }
+    public bool Cancel(ArSession session) {
+      ArFuture_cancel(session, this, out var outWasCancelled);
+      return outWasCancelled != 0;
+    }
+    public void Release() => ArFuture_release(this);
   }
 
   public readonly partial struct ArResolveAnchorOnTerrainFuture : IEquatable<ArResolveAnchorOnTerrainFuture>, IObject<ArResolveAnchorOnTerrainFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
@@ -1725,10 +1808,7 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArResolveAnchorOnTerrainFuture lhs, ArResolveAnchorOnTerrainFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArResolveAnchorOnTerrainFuture lhs, ArResolveAnchorOnTerrainFuture rhs) => lhs._self != rhs._self;
     ArResolveAnchorOnTerrainFuture IObject<ArResolveAnchorOnTerrainFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
-    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
-    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
-    void IReferenceType.Release() => Dispose();
-    public void Dispose() => ArFuture_release(this);
+    void IDisposable.Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArResolveAnchorOnTerrainFuture future) => ArFuture.FromIntPtr(future._self);
     public ArAnchor AcquireResultAnchor(ArSession session) {
       ArResolveAnchorOnTerrainFuture_acquireResultAnchor(session, this, out var outAnchor);
@@ -1738,6 +1818,15 @@ namespace Mekin.ArCore {
       ArResolveAnchorOnTerrainFuture_getResultTerrainAnchorState(session, this, out var outTerrainAnchorState);
       return outTerrainAnchorState;
     }
+    public ArFutureState GetState(ArSession session) {
+      ArFuture_getState(session, this, out var outState);
+      return outState;
+    }
+    public bool Cancel(ArSession session) {
+      ArFuture_cancel(session, this, out var outWasCancelled);
+      return outWasCancelled != 0;
+    }
+    public void Release() => ArFuture_release(this);
   }
 
   public readonly partial struct ArResolveAnchorOnRooftopFuture : IEquatable<ArResolveAnchorOnRooftopFuture>, IObject<ArResolveAnchorOnRooftopFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
@@ -1754,10 +1843,7 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArResolveAnchorOnRooftopFuture lhs, ArResolveAnchorOnRooftopFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArResolveAnchorOnRooftopFuture lhs, ArResolveAnchorOnRooftopFuture rhs) => lhs._self != rhs._self;
     ArResolveAnchorOnRooftopFuture IObject<ArResolveAnchorOnRooftopFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
-    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
-    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
-    void IReferenceType.Release() => Dispose();
-    public void Dispose() => ArFuture_release(this);
+    void IDisposable.Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArResolveAnchorOnRooftopFuture future) => ArFuture.FromIntPtr(future._self);
     public ArAnchor AcquireResultAnchor(ArSession session) {
       ArResolveAnchorOnRooftopFuture_acquireResultAnchor(session, this, out var outAnchor);
@@ -1767,6 +1853,15 @@ namespace Mekin.ArCore {
       ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState(session, this, out var outRooftopAnchorState);
       return outRooftopAnchorState;
     }
+    public ArFutureState GetState(ArSession session) {
+      ArFuture_getState(session, this, out var outState);
+      return outState;
+    }
+    public bool Cancel(ArSession session) {
+      ArFuture_cancel(session, this, out var outWasCancelled);
+      return outWasCancelled != 0;
+    }
+    public void Release() => ArFuture_release(this);
   }
 
   public readonly partial struct ArVpsAvailabilityFuture : IEquatable<ArVpsAvailabilityFuture>, IObject<ArVpsAvailabilityFuture>, IReferenceType, IDisposable, ILongLived, IFuture {
@@ -1783,15 +1878,21 @@ namespace Mekin.ArCore {
     public static bool operator ==(ArVpsAvailabilityFuture lhs, ArVpsAvailabilityFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArVpsAvailabilityFuture lhs, ArVpsAvailabilityFuture rhs) => lhs._self != rhs._self;
     ArVpsAvailabilityFuture IObject<ArVpsAvailabilityFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
-    public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
-    public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
-    void IReferenceType.Release() => Dispose();
-    public void Dispose() => ArFuture_release(this);
+    void IDisposable.Dispose() => ArFuture_release(this);
     public static implicit operator ArFuture(ArVpsAvailabilityFuture future) => ArFuture.FromIntPtr(future._self);
     public ArVpsAvailability GetResult(ArSession session) {
       ArVpsAvailabilityFuture_getResult(session, this, out var outResultAvailability);
       return outResultAvailability;
     }
+    public ArFutureState GetState(ArSession session) {
+      ArFuture_getState(session, this, out var outState);
+      return outState;
+    }
+    public bool Cancel(ArSession session) {
+      ArFuture_cancel(session, this, out var outWasCancelled);
+      return outWasCancelled != 0;
+    }
+    public void Release() => ArFuture_release(this);
   }
 
   public readonly partial struct ArImageCubemap : IDisposable, IReadOnlyList<ArImage> {

@@ -369,41 +369,7 @@ public class TypeRegistry {
     if (metadata.IsArFuture) {
       implements.Add(ARCore.Interfaces.Future);
       members.Add(new Method {
-        Modifiers = Modifier.Public,
-        Name = "GetState",
-        Type = _typesByName["ArFutureState"],
-        Parameters = [new Parameter {
-          Name = "session",
-          Type = _typesByName["ArSession"],
-        }],
-        IsExpressionBodied = true,
-        Body = "((ArFuture)this).GetState(session)"
-      });
-
-      members.Add(new Method {
-        Modifiers = Modifier.Public,
-        Name = "Cancel",
-        Type = Primitive.Bool,
-        Parameters = [
-          new Parameter {
-            Name = "session",
-            Type = _typesByName["ArSession"],
-          }
-        ],
-        IsExpressionBodied = true,
-        Body = "((ArFuture)this).Cancel(session)",
-      });
-
-      members.Add(new Method {
-        Name = $"{ARCore.Interfaces.ReferenceType}.Release",
-        Type = Primitive.Void,
-        IsExpressionBodied = true,
-        Body = "Dispose()",
-      });
-
-      members.Add(new Method {
-        Modifiers = Modifier.Public,
-        Name = "Dispose",
+        Name = $"{Interface.Disposable}.Dispose",
         Type = Primitive.Void,
         IsExpressionBodied = true,
         Body = "ArFuture_release(this)",
@@ -424,7 +390,7 @@ public class TypeRegistry {
     if (!string.IsNullOrEmpty(metadata.ArTrackableType)) {
       implements.Add(ARCore.Interfaces.Trackable);
       var arTrackableType = _arcoreEnums.First(e => e.Name == "ArTrackableType");
-      var arTrackable = _typesByName["ArTrackable"] as Struct;
+      var arTrackable = (Struct)_typesByName["ArTrackable"];
 
       var trackableTypeField = new Field {
         Modifiers = Modifier.Public | Modifier.Static | Modifier.Readonly,
@@ -441,14 +407,6 @@ public class TypeRegistry {
           IsExpressionBodied = true,
           Body = trackableTypeField.Value,
         }
-      });
-
-      members.Add(new Method {
-        Modifiers = Modifier.Public,
-        Name = "Release",
-        Type = Primitive.Void,
-        IsExpressionBodied = true,
-        Body = "ArTrackable_release(this)"
       });
 
       members.Add(new Method {
@@ -626,7 +584,7 @@ public class TypeRegistry {
     return csharpType;
   }
 
-  public void AddSubTypeConversions(string baseTypename, Interface @interface) {
+  public void AddSubTypeMethodsAndConversions(string baseTypename, Interface @interface) {
     var paramName = baseTypename.RemovePrefix("Ar").ToCamelCase();
     var baseType = (Struct) Get(baseTypename)!;
     foreach (var subType in ARCoreObjects
@@ -645,6 +603,14 @@ public class TypeRegistry {
         IsExpressionBodied = true,
         Body = $"{subType}.FromIntPtr({paramName}._self)",
       });
+
+      foreach (var method in baseType.Renderables.OfType<Method>()) {
+        if (method is Constructor) continue;
+        if ((method.Modifiers & Modifier.Public) == 0) continue;
+        if (subType.Renderables.OfType<Method>().All(m => m.Name != method.Name)) {
+          subType.Renderables.Add(method);
+        }
+      }
     }
   }
 }

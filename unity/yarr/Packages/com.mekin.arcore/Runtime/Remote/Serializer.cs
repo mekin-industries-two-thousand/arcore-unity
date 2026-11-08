@@ -193,7 +193,7 @@ namespace Mekin.ArCore {
         foreach (var plane in BeginSerializeTrackable<ArPlane>(writer, session, frame, trackableList)) {
           using (plane) {
             writer.Write(plane.ToIntPtr());
-            Serialize(writer, ((ArTrackable) plane).GetTrackingState(session));
+            Serialize(writer, plane.GetTrackingState(session));
             plane.GetCenterPose(session, pose);
             Serialize(writer, session, pose);
             writer.Write(plane.GetExtentX(session));
@@ -205,7 +205,7 @@ namespace Mekin.ArCore {
         foreach (var point in BeginSerializeTrackable<ArPoint>(writer, session, frame, trackableList)) {
           using (point) {
             writer.Write(point.ToIntPtr());
-            Serialize(writer, ((ArTrackable) point).GetTrackingState(session));
+            Serialize(writer, point.GetTrackingState(session));
             point.GetPose(session, pose);
             Serialize(writer, session, pose);
             Serialize(writer, point.GetOrientationMode(session));
@@ -216,7 +216,7 @@ namespace Mekin.ArCore {
                    trackableList)) {
           using (instantPlacementPoint) {
             writer.Write(instantPlacementPoint.ToIntPtr());
-            Serialize(writer, ((ArTrackable) instantPlacementPoint).GetTrackingState(session));
+            Serialize(writer, instantPlacementPoint.GetTrackingState(session));
             instantPlacementPoint.GetPose(session, pose);
             Serialize(writer, session, pose);
             Serialize(writer, instantPlacementPoint.GetTrackingMethod(session));

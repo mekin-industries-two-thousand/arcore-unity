@@ -193,7 +193,7 @@ namespace Mekin.ARCoreSamples {
 
                   faceTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
 
-                  var trackingState = ((ArTrackable) augmentedFace).GetTrackingState(session);
+                  var trackingState = augmentedFace.GetTrackingState(session);
                   if (mesh && trackingState == ArTrackingState.Tracking) {
                     // Mesh will be wrong (looks like a flat disc) if the tracking state is not Tracking
                     Util.UpdateMeshFromAugmentedFace(session, augmentedFace, mesh);
