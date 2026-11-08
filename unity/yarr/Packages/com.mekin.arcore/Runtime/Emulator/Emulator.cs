@@ -35,12 +35,12 @@ namespace Mekin.ArCore {
     public static TDevice Create<TEmulated, TDevice>()
       where TEmulated : class, new()
       where TDevice : struct, IObject<TDevice>
-      => default(TDevice).InstanceFromIntPtr(GCAlloc(new TEmulated()));
+      => default(TDevice).InstanceStaticFromIntPtr(GCAlloc(new TEmulated()));
 
     public static TDevice CreateList<TEmulated, TDevice>()
       where TEmulated : class
       where TDevice : struct, IObject<TDevice>
-      => default(TDevice).InstanceFromIntPtr(Create<List<TEmulated>>());
+      => default(TDevice).InstanceStaticFromIntPtr(Create<List<TEmulated>>());
 
     public static nint Create<T>() where T : class, new() => GCAlloc(new T());
 
@@ -115,7 +115,7 @@ namespace Mekin.ArCore {
       where TEmulated : class
       where TDevice : struct, IObject<TDevice>, IValueType {
       public readonly TDevice ArObject;
-      public ValueType() => ArObject = default(TDevice).InstanceFromIntPtr(ToIntPtr());
+      public ValueType() => ArObject = default(TDevice).InstanceStaticFromIntPtr(ToIntPtr());
 
       public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();
       public static implicit operator TDevice(ValueType<TEmulated, TDevice> self) => self.ArObject;
@@ -134,7 +134,7 @@ namespace Mekin.ArCore {
       where TDevice : struct, IObject<TDevice>, IReferenceType {
       public TDevice Acquire() {
         AddReference();
-        return default(TDevice).InstanceFromIntPtr(ToIntPtr());
+        return default(TDevice).InstanceStaticFromIntPtr(ToIntPtr());
       }
 
       public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();
@@ -380,7 +380,7 @@ namespace Mekin.ArCore {
       where TDevice : struct, IObject<TDevice>, IReferenceType {
       public new TDevice Acquire() {
         AddReference();
-        return default(TDevice).InstanceFromIntPtr(ToIntPtr());
+        return default(TDevice).InstanceStaticFromIntPtr(ToIntPtr());
       }
 
       public static TEmulated From(TDevice obj) => Get(obj).As<TEmulated>();

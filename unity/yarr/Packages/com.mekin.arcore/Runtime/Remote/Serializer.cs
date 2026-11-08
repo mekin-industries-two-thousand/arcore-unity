@@ -39,7 +39,7 @@ namespace Mekin.ArCore {
 
     public static ArTrackableList.Enumerable<T> BeginSerializeTrackable<T>(BinaryWriter writer, ArSession session, ArFrame frame,
       ArTrackableList trackableList) where T : struct, ITrackable, IObject<T> {
-      var trackableType = default(T).TrackableTypeInternal;
+      var trackableType = default(T).InstanceStaticTrackableType;
       Serialize(writer, trackableType);
       frame.GetUpdatedTrackables(session, trackableType, trackableList);
       writer.Write(trackableList.GetSize(session));

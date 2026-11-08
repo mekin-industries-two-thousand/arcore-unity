@@ -71,7 +71,7 @@ namespace Mekin.ArCore {
     }
 
     public void GetAllTrackables<T>(ArTrackableList outTrackableList) where T : struct, ITrackable
-      => GetAllTrackables(default(T).TrackableTypeInternal, outTrackableList);
+      => GetAllTrackables(default(T).InstanceStaticTrackableType, outTrackableList);
 
     public void SetCameraTextureNames(ReadOnlySpan<uint> textureIds) {
       unsafe {
@@ -184,7 +184,7 @@ namespace Mekin.ArCore {
     }
 
     public void GetUpdatedTrackables<T>(ArSession session, ArTrackableList trackableList) where T : struct, ITrackable {
-      GetUpdatedTrackables(session, default(T).TrackableTypeInternal, trackableList);
+      GetUpdatedTrackables(session, default(T).InstanceStaticTrackableType, trackableList);
     }
 
     public void TransformCoordinates2d(ArSession session, ArCoordinates2dType inputCoordinates,
@@ -304,7 +304,7 @@ namespace Mekin.ArCore {
 
   partial struct ArTrackable {
     public T As<T>() where T : struct, ITrackable, IObject<T> {
-      return default(T).InstanceFromIntPtr(_self);
+      return default(T).InstanceStaticFromIntPtr(_self);
     }
   }
 

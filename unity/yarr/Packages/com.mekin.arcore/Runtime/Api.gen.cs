@@ -412,7 +412,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArConfig other) => _self == other._self;
     public static bool operator ==(ArConfig lhs, ArConfig rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArConfig lhs, ArConfig rhs) => lhs._self != rhs._self;
-    ArConfig IObject<ArConfig>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArConfig IObject<ArConfig>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArConfig(ArSession session) => ArConfig_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArConfig_destroy(this);
@@ -503,7 +503,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArCameraConfig other) => _self == other._self;
     public static bool operator ==(ArCameraConfig lhs, ArCameraConfig rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraConfig lhs, ArCameraConfig rhs) => lhs._self != rhs._self;
-    ArCameraConfig IObject<ArCameraConfig>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArCameraConfig IObject<ArCameraConfig>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArCameraConfig(ArSession session) => ArCameraConfig_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArCameraConfig_destroy(this);
@@ -541,7 +541,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArCameraConfigList other) => _self == other._self;
     public static bool operator ==(ArCameraConfigList lhs, ArCameraConfigList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraConfigList lhs, ArCameraConfigList rhs) => lhs._self != rhs._self;
-    ArCameraConfigList IObject<ArCameraConfigList>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArCameraConfigList IObject<ArCameraConfigList>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArCameraConfigList(ArSession session) => ArCameraConfigList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArCameraConfigList_destroy(this);
@@ -565,7 +565,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArCameraConfigFilter other) => _self == other._self;
     public static bool operator ==(ArCameraConfigFilter lhs, ArCameraConfigFilter rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraConfigFilter lhs, ArCameraConfigFilter rhs) => lhs._self != rhs._self;
-    ArCameraConfigFilter IObject<ArCameraConfigFilter>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArCameraConfigFilter IObject<ArCameraConfigFilter>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArCameraConfigFilter(ArSession session) => ArCameraConfigFilter_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArCameraConfigFilter_destroy(this);
@@ -604,7 +604,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArRecordingConfig other) => _self == other._self;
     public static bool operator ==(ArRecordingConfig lhs, ArRecordingConfig rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArRecordingConfig lhs, ArRecordingConfig rhs) => lhs._self != rhs._self;
-    ArRecordingConfig IObject<ArRecordingConfig>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArRecordingConfig IObject<ArRecordingConfig>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArRecordingConfig(ArSession session) => ArRecordingConfig_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArRecordingConfig_destroy(this);
@@ -646,7 +646,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArTrack other) => _self == other._self;
     public static bool operator ==(ArTrack lhs, ArTrack rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrack lhs, ArTrack rhs) => lhs._self != rhs._self;
-    ArTrack IObject<ArTrack>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArTrack IObject<ArTrack>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArTrack(ArSession session) => ArTrack_create(session, out this);
     public void SetId(ArSession session, in Guid trackIdUuid16) => ArTrack_setId(session, this, in trackIdUuid16);
     public unsafe void SetMetadata(ArSession session, byte* trackMetadataBuffer, ulong trackMetadataBufferSize) => ArTrack_setMetadata(session, this, trackMetadataBuffer, trackMetadataBufferSize);
@@ -668,7 +668,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArSession other) => _self == other._self;
     public static bool operator ==(ArSession lhs, ArSession rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArSession lhs, ArSession rhs) => lhs._self != rhs._self;
-    ArSession IObject<ArSession>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArSession IObject<ArSession>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static unsafe ArStatus Create(void* env, void* context, out ArSession outSessionPointer) => ArSession_create(env, context, out outSessionPointer);
     public static unsafe ArStatus CreateWithFeatures(void* env, void* context, ArSessionFeature* features, out ArSession outSessionPointer) => ArSession_createWithFeatures(env, context, features, out outSessionPointer);
     void IValueType.Destroy() => Dispose();
@@ -753,7 +753,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArPose other) => _self == other._self;
     public static bool operator ==(ArPose lhs, ArPose rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArPose lhs, ArPose rhs) => lhs._self != rhs._self;
-    ArPose IObject<ArPose>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArPose IObject<ArPose>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public unsafe ArPose(ArSession session, float* poseRaw) => ArPose_create(session, poseRaw, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArPose_destroy(this);
@@ -774,7 +774,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArCamera other) => _self == other._self;
     public static bool operator ==(ArCamera lhs, ArCamera rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCamera lhs, ArCamera rhs) => lhs._self != rhs._self;
-    ArCamera IObject<ArCamera>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArCamera IObject<ArCamera>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public void GetPose(ArSession session, ArPose outPose) => ArCamera_getPose(session, this, outPose);
     public void GetDisplayOrientedPose(ArSession session, ArPose outPose) => ArCamera_getDisplayOrientedPose(session, this, outPose);
     public unsafe void GetViewMatrix(ArSession session, float* outColMajor4x4) => ArCamera_getViewMatrix(session, this, outColMajor4x4);
@@ -806,7 +806,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArCameraIntrinsics other) => _self == other._self;
     public static bool operator ==(ArCameraIntrinsics lhs, ArCameraIntrinsics rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArCameraIntrinsics lhs, ArCameraIntrinsics rhs) => lhs._self != rhs._self;
-    ArCameraIntrinsics IObject<ArCameraIntrinsics>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArCameraIntrinsics IObject<ArCameraIntrinsics>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArCameraIntrinsics(ArSession session) => ArCameraIntrinsics_create(session, out this);
     public void GetFocalLength(ArSession session, out float outFx, out float outFy) => ArCameraIntrinsics_getFocalLength(session, this, out outFx, out outFy);
     public void GetPrincipalPoint(ArSession session, out float outCx, out float outCy) => ArCameraIntrinsics_getPrincipalPoint(session, this, out outCx, out outCy);
@@ -828,7 +828,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArFrame other) => _self == other._self;
     public static bool operator ==(ArFrame lhs, ArFrame rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArFrame lhs, ArFrame rhs) => lhs._self != rhs._self;
-    ArFrame IObject<ArFrame>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArFrame IObject<ArFrame>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public unsafe ArStatus RecordTrackData(ArSession session, in Guid trackIdUuid16, void* payload, ulong payloadSize) => ArFrame_recordTrackData(session, this, in trackIdUuid16, payload, payloadSize);
     public ArFrame(ArSession session) => ArFrame_create(session, out this);
     void IValueType.Destroy() => Dispose();
@@ -895,7 +895,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArLightEstimate other) => _self == other._self;
     public static bool operator ==(ArLightEstimate lhs, ArLightEstimate rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArLightEstimate lhs, ArLightEstimate rhs) => lhs._self != rhs._self;
-    ArLightEstimate IObject<ArLightEstimate>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArLightEstimate IObject<ArLightEstimate>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArLightEstimate(ArSession session) => ArLightEstimate_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArLightEstimate_destroy(this);
@@ -934,7 +934,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArPointCloud other) => _self == other._self;
     public static bool operator ==(ArPointCloud lhs, ArPointCloud rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArPointCloud lhs, ArPointCloud rhs) => lhs._self != rhs._self;
-    ArPointCloud IObject<ArPointCloud>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArPointCloud IObject<ArPointCloud>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public int GetNumberOfPoints(ArSession session) {
       ArPointCloud_getNumberOfPoints(session, this, out var outNumberOfPoints);
       return outNumberOfPoints;
@@ -968,7 +968,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArImageMetadata other) => _self == other._self;
     public static bool operator ==(ArImageMetadata lhs, ArImageMetadata rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArImageMetadata lhs, ArImageMetadata rhs) => lhs._self != rhs._self;
-    ArImageMetadata IObject<ArImageMetadata>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArImageMetadata IObject<ArImageMetadata>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     void IDisposable.Dispose() => Release();
     public void Release() => ArImageMetadata_release(this);
     public unsafe void GetAllKeys(ArSession session, out int outNumberOfTags, out uint* outTags) => ArImageMetadata_getAllKeys(session, this, out outNumberOfTags, out outTags);
@@ -988,7 +988,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArImage other) => _self == other._self;
     public static bool operator ==(ArImage lhs, ArImage rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArImage lhs, ArImage rhs) => lhs._self != rhs._self;
-    ArImage IObject<ArImage>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArImage IObject<ArImage>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public int GetWidth(ArSession session) {
       ArImage_getWidth(session, this, out var outWidth);
       return outWidth;
@@ -1035,7 +1035,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArTrackable other) => _self == other._self;
     public static bool operator ==(ArTrackable lhs, ArTrackable rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackable lhs, ArTrackable rhs) => lhs._self != rhs._self;
-    ArTrackable IObject<ArTrackable>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArTrackable IObject<ArTrackable>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     void IDisposable.Dispose() => Release();
     public void Release() => ArTrackable_release(this);
     public ArTrackableType GetType(ArSession session) {
@@ -1071,7 +1071,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArTrackableList other) => _self == other._self;
     public static bool operator ==(ArTrackableList lhs, ArTrackableList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackableList lhs, ArTrackableList rhs) => lhs._self != rhs._self;
-    ArTrackableList IObject<ArTrackableList>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArTrackableList IObject<ArTrackableList>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArTrackableList(ArSession session) => ArTrackableList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArTrackableList_destroy(this);
@@ -1098,7 +1098,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArTrackData other) => _self == other._self;
     public static bool operator ==(ArTrackData lhs, ArTrackData rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackData lhs, ArTrackData rhs) => lhs._self != rhs._self;
-    ArTrackData IObject<ArTrackData>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArTrackData IObject<ArTrackData>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public long GetFrameTimestamp(ArSession session) {
       ArTrackData_getFrameTimestamp(session, this, out var outTimestampNs);
       return outTimestampNs;
@@ -1121,7 +1121,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArTrackDataList other) => _self == other._self;
     public static bool operator ==(ArTrackDataList lhs, ArTrackDataList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArTrackDataList lhs, ArTrackDataList rhs) => lhs._self != rhs._self;
-    ArTrackDataList IObject<ArTrackDataList>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArTrackDataList IObject<ArTrackDataList>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArTrackDataList(ArSession session) => ArTrackDataList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArTrackDataList_destroy(this);
@@ -1148,9 +1148,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArPlane other) => _self == other._self;
     public static bool operator ==(ArPlane lhs, ArPlane rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArPlane lhs, ArPlane rhs) => lhs._self != rhs._self;
-    ArPlane IObject<ArPlane>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArPlane IObject<ArPlane>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Plane;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.Plane;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Plane;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArPlane obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1199,9 +1199,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArPoint other) => _self == other._self;
     public static bool operator ==(ArPoint lhs, ArPoint rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArPoint lhs, ArPoint rhs) => lhs._self != rhs._self;
-    ArPoint IObject<ArPoint>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArPoint IObject<ArPoint>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Point;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.Point;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Point;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArPoint obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1225,9 +1225,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArDepthPoint other) => _self == other._self;
     public static bool operator ==(ArDepthPoint lhs, ArDepthPoint rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArDepthPoint lhs, ArDepthPoint rhs) => lhs._self != rhs._self;
-    ArDepthPoint IObject<ArDepthPoint>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArDepthPoint IObject<ArDepthPoint>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.DepthPoint;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.DepthPoint;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.DepthPoint;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArDepthPoint obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1246,9 +1246,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArInstantPlacementPoint other) => _self == other._self;
     public static bool operator ==(ArInstantPlacementPoint lhs, ArInstantPlacementPoint rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArInstantPlacementPoint lhs, ArInstantPlacementPoint rhs) => lhs._self != rhs._self;
-    ArInstantPlacementPoint IObject<ArInstantPlacementPoint>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArInstantPlacementPoint IObject<ArInstantPlacementPoint>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.InstantPlacementPoint;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.InstantPlacementPoint;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.InstantPlacementPoint;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArInstantPlacementPoint obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1272,9 +1272,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArAugmentedImage other) => _self == other._self;
     public static bool operator ==(ArAugmentedImage lhs, ArAugmentedImage rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAugmentedImage lhs, ArAugmentedImage rhs) => lhs._self != rhs._self;
-    ArAugmentedImage IObject<ArAugmentedImage>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArAugmentedImage IObject<ArAugmentedImage>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.AugmentedImage;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.AugmentedImage;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.AugmentedImage;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArAugmentedImage obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1314,9 +1314,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArAugmentedFace other) => _self == other._self;
     public static bool operator ==(ArAugmentedFace lhs, ArAugmentedFace rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAugmentedFace lhs, ArAugmentedFace rhs) => lhs._self != rhs._self;
-    ArAugmentedFace IObject<ArAugmentedFace>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArAugmentedFace IObject<ArAugmentedFace>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Face;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.Face;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Face;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArAugmentedFace obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1341,9 +1341,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArStreetscapeGeometry other) => _self == other._self;
     public static bool operator ==(ArStreetscapeGeometry lhs, ArStreetscapeGeometry rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArStreetscapeGeometry lhs, ArStreetscapeGeometry rhs) => lhs._self != rhs._self;
-    ArStreetscapeGeometry IObject<ArStreetscapeGeometry>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArStreetscapeGeometry IObject<ArStreetscapeGeometry>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.StreetscapeGeometry;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.StreetscapeGeometry;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.StreetscapeGeometry;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArStreetscapeGeometry obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1375,9 +1375,9 @@ namespace Mekin.ArCore {
     public bool Equals(ArEarth other) => _self == other._self;
     public static bool operator ==(ArEarth lhs, ArEarth rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArEarth lhs, ArEarth rhs) => lhs._self != rhs._self;
-    ArEarth IObject<ArEarth>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArEarth IObject<ArEarth>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public static readonly ArTrackableType TrackableType = ArTrackableType.Earth;
-    ArTrackableType ITrackable.TrackableTypeInternal => ArTrackableType.Earth;
+    ArTrackableType ITrackable.InstanceStaticTrackableType => ArTrackableType.Earth;
     public void Release() => ArTrackable_release(this);
     void IDisposable.Dispose() => Release();
     public static implicit operator ArTrackable(ArEarth obj) => ArTrackable.FromIntPtr(obj._self);
@@ -1408,7 +1408,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArGeospatialPose other) => _self == other._self;
     public static bool operator ==(ArGeospatialPose lhs, ArGeospatialPose rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArGeospatialPose lhs, ArGeospatialPose rhs) => lhs._self != rhs._self;
-    ArGeospatialPose IObject<ArGeospatialPose>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArGeospatialPose IObject<ArGeospatialPose>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArGeospatialPose(ArSession session) => ArGeospatialPose_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArGeospatialPose_destroy(this);
@@ -1455,7 +1455,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArAugmentedImageDatabase other) => _self == other._self;
     public static bool operator ==(ArAugmentedImageDatabase lhs, ArAugmentedImageDatabase rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAugmentedImageDatabase lhs, ArAugmentedImageDatabase rhs) => lhs._self != rhs._self;
-    ArAugmentedImageDatabase IObject<ArAugmentedImageDatabase>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArAugmentedImageDatabase IObject<ArAugmentedImageDatabase>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArAugmentedImageDatabase(ArSession session) => ArAugmentedImageDatabase_create(session, out this);
     public static unsafe ArStatus Deserialize(ArSession session, byte* databaseRawBytes, long databaseRawBytesSize, out ArAugmentedImageDatabase outAugmentedImageDatabase) => ArAugmentedImageDatabase_deserialize(session, databaseRawBytes, databaseRawBytesSize, out outAugmentedImageDatabase);
     public unsafe void Serialize(ArSession session, out byte* outImageDatabaseRawBytes, out long outImageDatabaseRawBytesSize) => ArAugmentedImageDatabase_serialize(session, this, out outImageDatabaseRawBytes, out outImageDatabaseRawBytesSize);
@@ -1482,7 +1482,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArAnchor other) => _self == other._self;
     public static bool operator ==(ArAnchor lhs, ArAnchor rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAnchor lhs, ArAnchor rhs) => lhs._self != rhs._self;
-    ArAnchor IObject<ArAnchor>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArAnchor IObject<ArAnchor>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public void GetPose(ArSession session, ArPose outPose) => ArAnchor_getPose(session, this, outPose);
     public ArTrackingState GetTrackingState(ArSession session) {
       ArAnchor_getTrackingState(session, this, out var outTrackingState);
@@ -1521,7 +1521,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArAnchorList other) => _self == other._self;
     public static bool operator ==(ArAnchorList lhs, ArAnchorList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArAnchorList lhs, ArAnchorList rhs) => lhs._self != rhs._self;
-    ArAnchorList IObject<ArAnchorList>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArAnchorList IObject<ArAnchorList>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArAnchorList(ArSession session) => ArAnchorList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArAnchorList_destroy(this);
@@ -1548,7 +1548,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArMesh other) => _self == other._self;
     public static bool operator ==(ArMesh lhs, ArMesh rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArMesh lhs, ArMesh rhs) => lhs._self != rhs._self;
-    ArMesh IObject<ArMesh>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArMesh IObject<ArMesh>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     void IDisposable.Dispose() => Release();
     public void Release() => ArMesh_release(this);
     public int GetVertexListSize(ArSession session) {
@@ -1582,7 +1582,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArHitResult other) => _self == other._self;
     public static bool operator ==(ArHitResult lhs, ArHitResult rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArHitResult lhs, ArHitResult rhs) => lhs._self != rhs._self;
-    ArHitResult IObject<ArHitResult>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArHitResult IObject<ArHitResult>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArHitResult(ArSession session) => ArHitResult_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArHitResult_destroy(this);
@@ -1611,7 +1611,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArHitResultList other) => _self == other._self;
     public static bool operator ==(ArHitResultList lhs, ArHitResultList rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArHitResultList lhs, ArHitResultList rhs) => lhs._self != rhs._self;
-    ArHitResultList IObject<ArHitResultList>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArHitResultList IObject<ArHitResultList>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArHitResultList(ArSession session) => ArHitResultList_create(session, out this);
     void IValueType.Destroy() => Dispose();
     public void Dispose() => ArHitResultList_destroy(this);
@@ -1635,7 +1635,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArFuture other) => _self == other._self;
     public static bool operator ==(ArFuture lhs, ArFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArFuture lhs, ArFuture rhs) => lhs._self != rhs._self;
-    ArFuture IObject<ArFuture>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArFuture IObject<ArFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArFutureState GetState(ArSession session) {
       ArFuture_getState(session, this, out var outState);
       return outState;
@@ -1666,7 +1666,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArHostCloudAnchorFuture other) => _self == other._self;
     public static bool operator ==(ArHostCloudAnchorFuture lhs, ArHostCloudAnchorFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArHostCloudAnchorFuture lhs, ArHostCloudAnchorFuture rhs) => lhs._self != rhs._self;
-    ArHostCloudAnchorFuture IObject<ArHostCloudAnchorFuture>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArHostCloudAnchorFuture IObject<ArHostCloudAnchorFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
     public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
     void IReferenceType.Release() => Dispose();
@@ -1695,7 +1695,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArResolveCloudAnchorFuture other) => _self == other._self;
     public static bool operator ==(ArResolveCloudAnchorFuture lhs, ArResolveCloudAnchorFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArResolveCloudAnchorFuture lhs, ArResolveCloudAnchorFuture rhs) => lhs._self != rhs._self;
-    ArResolveCloudAnchorFuture IObject<ArResolveCloudAnchorFuture>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArResolveCloudAnchorFuture IObject<ArResolveCloudAnchorFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
     public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
     void IReferenceType.Release() => Dispose();
@@ -1724,7 +1724,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArResolveAnchorOnTerrainFuture other) => _self == other._self;
     public static bool operator ==(ArResolveAnchorOnTerrainFuture lhs, ArResolveAnchorOnTerrainFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArResolveAnchorOnTerrainFuture lhs, ArResolveAnchorOnTerrainFuture rhs) => lhs._self != rhs._self;
-    ArResolveAnchorOnTerrainFuture IObject<ArResolveAnchorOnTerrainFuture>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArResolveAnchorOnTerrainFuture IObject<ArResolveAnchorOnTerrainFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
     public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
     void IReferenceType.Release() => Dispose();
@@ -1753,7 +1753,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArResolveAnchorOnRooftopFuture other) => _self == other._self;
     public static bool operator ==(ArResolveAnchorOnRooftopFuture lhs, ArResolveAnchorOnRooftopFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArResolveAnchorOnRooftopFuture lhs, ArResolveAnchorOnRooftopFuture rhs) => lhs._self != rhs._self;
-    ArResolveAnchorOnRooftopFuture IObject<ArResolveAnchorOnRooftopFuture>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArResolveAnchorOnRooftopFuture IObject<ArResolveAnchorOnRooftopFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
     public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
     void IReferenceType.Release() => Dispose();
@@ -1782,7 +1782,7 @@ namespace Mekin.ArCore {
     public bool Equals(ArVpsAvailabilityFuture other) => _self == other._self;
     public static bool operator ==(ArVpsAvailabilityFuture lhs, ArVpsAvailabilityFuture rhs) => lhs._self == rhs._self;
     public static bool operator !=(ArVpsAvailabilityFuture lhs, ArVpsAvailabilityFuture rhs) => lhs._self != rhs._self;
-    ArVpsAvailabilityFuture IObject<ArVpsAvailabilityFuture>.InstanceFromIntPtr(nint ptr) => new(ptr);
+    ArVpsAvailabilityFuture IObject<ArVpsAvailabilityFuture>.InstanceStaticFromIntPtr(nint ptr) => new(ptr);
     public ArFutureState GetState(ArSession session) => ((ArFuture)this).GetState(session);
     public bool Cancel(ArSession session) => ((ArFuture)this).Cancel(session);
     void IReferenceType.Release() => Dispose();

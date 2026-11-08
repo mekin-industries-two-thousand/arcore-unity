@@ -337,7 +337,7 @@ public class TypeRegistry {
     });
 
     members.Add(new Method {
-      Name = $"{objInterface}.InstanceFromIntPtr",
+      Name = $"{objInterface}.InstanceStaticFromIntPtr",
       Type = thisType,
       Parameters = [new Parameter {
           Name = "ptr",
@@ -435,7 +435,7 @@ public class TypeRegistry {
       members.Add(trackableTypeField);
 
       members.Add(new Property {
-        Name = $"{ARCore.Interfaces.Trackable.Name}.TrackableTypeInternal",
+        Name = $"{ARCore.Interfaces.Trackable.Name}.InstanceStaticTrackableType",
         Type = arTrackableType,
         Getter = new PropertyMethod {
           IsExpressionBodied = true,

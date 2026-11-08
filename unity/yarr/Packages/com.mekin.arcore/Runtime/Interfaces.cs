@@ -3,7 +3,20 @@ using System;
 namespace Mekin.ArCore {
   public interface IObject<T> : IDisposable {
     IntPtr ToIntPtr();
-    T InstanceFromIntPtr(nint ptr);
+    /// <summary>
+    /// Constructs an <typeparamref name="T"/> from an `IntPtr`, as an instance method.
+    /// </summary>
+    /// <remarks>
+    /// This function does not depend on this specific instance; it behaves as if a static method.
+    ///
+    /// Useful if you need to construct a <typeparamref name="T"/> from an `IntPtr` in a generic function:
+    /// <![CDATA[
+    ///   var someT = default(T).InstanceStaticFromIntPtr(ptr);
+    /// ]]>
+    /// </remarks>
+    /// <param name="ptr">The pointer from which to construct the `IObject`.</param>
+    /// <returns>Returns an instance of <typeparamref name="T"/> with underlying pointer <paramref name="ptr"/>.</returns>
+    T InstanceStaticFromIntPtr(nint ptr);
   }
 
   /// <summary>
@@ -46,7 +59,10 @@ namespace Mekin.ArCore {
   public interface ITransientLargeData : IReferenceType { }
 
   public interface ITrackable : IReferenceType {
-    internal ArTrackableType TrackableTypeInternal { get; } // todo(tim): make this non-internal
+    /// <summary>
+    /// This property is the same for every instance, as if a static property.
+    /// </summary>
+    ArTrackableType InstanceStaticTrackableType { get; }
   }
 
   public interface IList {
