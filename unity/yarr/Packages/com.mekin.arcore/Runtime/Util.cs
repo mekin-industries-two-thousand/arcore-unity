@@ -64,6 +64,12 @@ namespace Mekin.ArCore {
           mesh.SetVertices(vertices);
         }
 
+        var arcoreTextureCoordinates = face.GetMeshTextureCoordinates(session);
+        using (var unityTextureCoordinates =
+               new NativeArray<Vector2>(arcoreTextureCoordinates.Length, Allocator.Temp)) {
+          mesh.SetUVs(0, unityTextureCoordinates);
+        }
+
         var rightHandedNormals = face.GetMeshNormals(session);
         using (var leftHandedNormals = new NativeArray<Vector3>(rightHandedNormals.Length, Allocator.Temp)) {
           var normals = leftHandedNormals;
@@ -85,6 +91,7 @@ namespace Mekin.ArCore {
           }
 
           mesh.SetIndices(indices, MeshTopology.Triangles, submesh, calculateBounds);
+          mesh.RecalculateTangents();
         }
       } finally {
         Profiler.EndSample();
