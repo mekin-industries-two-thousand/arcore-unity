@@ -27,11 +27,10 @@ namespace Mekin.ArCore.Editor {
       if (manifest != null) {
         _ = GetOrCreate(manifest, "uses-permission", "name", "android.permission.CAMERA");
 
-        var hardwareCamera = GetOrCreate(manifest, "uses-feature", "name", "android.hardware.camera");
-        hardwareCamera.SetAttribute("required", namespaceUri,  isRequired ? "true" : "false");
-
-        var hardwareCameraAr = GetOrCreate(manifest, "uses-feature", "name", "android.hardware.camera.ar");
-        hardwareCameraAr.SetAttribute("required", namespaceUri, isRequired ? "true" : "false");
+        if (isRequired) {
+          var hardwareCameraAr = GetOrCreate(manifest, "uses-feature", "name", "android.hardware.camera.ar");
+          hardwareCameraAr.SetAttribute("required", namespaceUri, "true");
+        }
 
         var application = (XmlElement) doc.SelectSingleNode("/manifest/application");
         if (application != null) {
@@ -48,9 +47,13 @@ namespace Mekin.ArCore.Editor {
       doc.Save(path);
       return;
 
-      XmlElement GetOrCreate(XmlElement parent, string tag, string attribute, string value) {
+      XmlElement Get(XmlElement parent, string tag, string attribute, string value) {
         var xpath = $"{tag}[@android:{attribute}='{value}']";
-        var node = (XmlElement)parent.SelectSingleNode(xpath, ns);
+        return (XmlElement) parent.SelectSingleNode(xpath, ns);
+      }
+
+      XmlElement GetOrCreate(XmlElement parent, string tag, string attribute, string value) {
+        var node = Get(parent, tag, attribute, value);
         if (node == null) {
           node = doc.CreateElement(tag, namespaceUri);
           node.SetAttribute(attribute, namespaceUri, value);
