@@ -14,8 +14,8 @@ using Debug = UnityEngine.Debug;
 namespace Mekin.ArCore.Editor {
   [FilePath(SettingsFilePath, FilePathAttribute.Location.ProjectFolder)]
   public class Settings : ScriptableSingleton<Settings> {
-    public const string SettingsFilePath = "ProjectSettings/MekinArCoreSettings.asset";
-    public const string MenuPath = "Project/Mekin ArCore";
+    public const string SettingsFilePath = "ProjectSettings/MekinARCoreSettings.asset";
+    public const string MenuPath = "Project/Mekin ARCore";
 
     bool _isDownloading;
 
@@ -202,7 +202,7 @@ namespace Mekin.ArCore.Editor {
 
     [SettingsProvider]
     public static SettingsProvider CreateProvider() => new MekinArCoreSettingsProvider(MenuPath, SettingsScope.Project) {
-      label = "Mekin ArCore",
+      label = "Mekin ARCore",
       keywords = new[] {
         "arcore",
         "mekin",
