@@ -250,6 +250,7 @@ public static class ARCore {
 
     var emulatorMethod = new Method {
       Modifiers = Modifier.Public | Modifier.Virtual,
+      Attributes = [.. pinvokeMethod.Attributes.Where(a => a is not DllImport),],
       Name = pinvokeMethod.Name,
       Type = pinvokeMethod.Type,
       Parameters = pinvokeMethod.Parameters,
@@ -269,6 +270,7 @@ public static class ARCore {
 
     return new Method {
       Modifiers = pinvokeMethod.Modifiers & ~Modifier.Extern,
+      Attributes = [.. pinvokeMethod.Attributes.Where(a => a is not DllImport),],
       Name = pinvokeMethod.Name,
       Type = pinvokeMethod.Type,
       Parameters = pinvokeMethod.Parameters,

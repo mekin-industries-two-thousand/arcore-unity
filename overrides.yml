@@ -93,6 +93,9 @@ Functions:
     eus_quaternion_4: array
   ArGeospatialPose_getEastUpSouthQuaternion:
     out_quaternion_4: array
+  ArFrame_transformCoordinates3d:
+    vertices_2d: array
+    out_vertices_3d: array
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]

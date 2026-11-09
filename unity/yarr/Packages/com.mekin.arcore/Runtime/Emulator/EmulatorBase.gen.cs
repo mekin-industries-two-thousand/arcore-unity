@@ -51,6 +51,7 @@ namespace Mekin.ArCore {
 
     public virtual void ArSession_destroy(ArSession session) { }
 
+    [Obsolete("Deprecated in release 1.2.0. Please see function documentation")]
     public virtual ArStatus ArSession_checkSupported(ArSession session, ArConfig config) {
       return default;
     }
@@ -93,16 +94,19 @@ namespace Mekin.ArCore {
       return default;
     }
 
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public virtual ArStatus ArSession_hostAndAcquireNewCloudAnchor(ArSession session, ArAnchor anchor, out ArAnchor outCloudAnchor) {
       outCloudAnchor = default;
       return default;
     }
 
+    [Obsolete("Use @c ::ArSession_resolveCloudAnchorAsync instead.")]
     public virtual unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId, out ArAnchor outCloudAnchor) {
       outCloudAnchor = default;
       return default;
     }
 
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public virtual ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) {
       outCloudAnchor = default;
       return default;
@@ -118,6 +122,7 @@ namespace Mekin.ArCore {
       return default;
     }
 
+    [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     public virtual void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list) { }
 
     public virtual ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig) {
@@ -132,6 +137,7 @@ namespace Mekin.ArCore {
       outEarth = default;
     }
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public virtual unsafe ArStatus ArSession_setPlaybackDataset(ArSession session, sbyte* mp4DatasetFilePath) {
       return default;
     }
@@ -366,10 +372,12 @@ namespace Mekin.ArCore {
 
     public virtual void ArRecordingConfig_destroy(ArRecordingConfig config) { }
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public virtual unsafe void ArRecordingConfig_getMp4DatasetFilePath(ArSession session, ArRecordingConfig config, out sbyte* outMp4DatasetFilePath) {
       outMp4DatasetFilePath = default;
     }
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public virtual unsafe void ArRecordingConfig_setMp4DatasetFilePath(ArSession session, ArRecordingConfig config, sbyte* mp4DatasetFilePath) { }
 
     public virtual unsafe void ArRecordingConfig_getMp4DatasetUri(ArSession session, ArRecordingConfig config, out sbyte* outMp4DatasetUri) {
@@ -440,13 +448,12 @@ namespace Mekin.ArCore {
 
     public virtual void ArFrame_getAndroidSensorPose(ArSession session, ArFrame frame, ArPose outPose) { }
 
+    [Obsolete("Deprecated in release 1.7.0. Please see function documentation.")]
     public virtual unsafe void ArFrame_transformDisplayUvCoords(ArSession session, ArFrame frame, int numElements, float* uvsIn, float* uvsOut) { }
 
     public virtual unsafe void ArFrame_transformCoordinates2d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d) { }
 
-    public virtual void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates, out float outVertices3d) {
-      outVertices3d = default;
-    }
+    public virtual unsafe void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates3dType outputCoordinates, float* outVertices3d) { }
 
     public virtual void ArFrame_hitTest(ArSession session, ArFrame frame, float pixelX, float pixelY, ArHitResultList hitResultList) { }
 
@@ -481,6 +488,7 @@ namespace Mekin.ArCore {
 
     public virtual void ArFrame_getUpdatedTrackData(ArSession session, ArFrame frame, in Guid trackIdUuid16, ArTrackDataList outTrackDataList) { }
 
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public virtual ArStatus ArFrame_acquireDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) {
       outDepthImage = default;
       return default;
@@ -496,6 +504,7 @@ namespace Mekin.ArCore {
       return default;
     }
 
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireRawDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireRawDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public virtual ArStatus ArFrame_acquireRawDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) {
       outDepthImage = default;
       return default;
@@ -755,14 +764,17 @@ namespace Mekin.ArCore {
 
     public virtual void ArAnchor_release(ArAnchor anchor) { }
 
+    [Obsolete("For anchors hosted using ArSession_hostCloudAnchorAsync, the cloud anchor ID can be obtained from the callback or future object. This function will always return the empty string except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public virtual unsafe void ArAnchor_acquireCloudAnchorId(ArSession session, ArAnchor anchor, out sbyte* outCloudAnchorId) {
       outCloudAnchorId = default;
     }
 
+    [Obsolete("For anchors hosted or resolved using async cloud anchor APIs, the state can be obtained from the callback or future object. This function will always return AR_CLOUD_ANCHOR_STATE_NONE except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public virtual void ArAnchor_getCloudAnchorState(ArSession session, ArAnchor anchor, out ArCloudAnchorState outState) {
       outState = default;
     }
 
+    [Obsolete("For anchors resolved using async terrain anchor APIs, the state can be obtained from the callback or future object.")]
     public virtual void ArAnchor_getTerrainAnchorState(ArSession session, ArAnchor anchor, out ArTerrainAnchorState outState) {
       outState = default;
     }
@@ -974,6 +986,7 @@ namespace Mekin.ArCore {
       return default;
     }
 
+    [Obsolete("Use ArEarth_resolveAnchorOnTerrainAsync instead.")]
     public virtual unsafe ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) {
       outAnchor = default;
       return default;
@@ -1005,6 +1018,7 @@ namespace Mekin.ArCore {
       outRooftopAnchorState = default;
     }
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_getState instead.")]
     public virtual void ArVpsAvailabilityFuture_getState(ArSession session, ArVpsAvailabilityFuture future, out ArFutureState outState) {
       outState = default;
     }
@@ -1013,10 +1027,12 @@ namespace Mekin.ArCore {
       outResultAvailability = default;
     }
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_cancel instead.")]
     public virtual void ArVpsAvailabilityFuture_cancel(ArSession session, ArVpsAvailabilityFuture future, out int outWasCancelled) {
       outWasCancelled = default;
     }
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_release instead.")]
     public virtual void ArVpsAvailabilityFuture_release(ArVpsAvailabilityFuture future) { }
 
     public virtual void ArGeospatialPose_create(ArSession session, out ArGeospatialPose outPose) {
@@ -1042,10 +1058,12 @@ namespace Mekin.ArCore {
       outVerticalAccuracyMeters = default;
     }
 
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getEastUpSouthQuaternion instead.")]
     public virtual void ArGeospatialPose_getHeading(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingDegrees) {
       outHeadingDegrees = default;
     }
 
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getOrientationYawAccuracy instead.")]
     public virtual void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees) {
       outHeadingAccuracyDegrees = default;
     }

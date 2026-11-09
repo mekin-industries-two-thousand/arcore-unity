@@ -845,10 +845,7 @@ namespace Mekin.ArCore {
     [Obsolete("Deprecated in release 1.7.0. Please see function documentation.")]
     public unsafe void TransformDisplayUvCoords(ArSession session, int numElements, float* uvsIn, float* uvsOut) => ArFrame_transformDisplayUvCoords(session, this, numElements, uvsIn, uvsOut);
     public unsafe void TransformCoordinates2d(ArSession session, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d) => ArFrame_transformCoordinates2d(session, this, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, outVertices2d);
-    public float TransformCoordinates3d(ArSession session, ArCoordinates2dType inputCoordinates, int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates) {
-      ArFrame_transformCoordinates3d(session, this, inputCoordinates, numberOfVertices, in vertices2d, outputCoordinates, out var outVertices3d);
-      return outVertices3d;
-    }
+    public unsafe void TransformCoordinates3d(ArSession session, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates3dType outputCoordinates, float* outVertices3d) => ArFrame_transformCoordinates3d(session, this, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, outVertices3d);
     public void HitTest(ArSession session, float pixelX, float pixelY, ArHitResultList hitResultList) => ArFrame_hitTest(session, this, pixelX, pixelY, hitResultList);
     public void HitTestInstantPlacement(ArSession session, float pixelX, float pixelY, float approximateDistanceMeters, ArHitResultList hitResultList) => ArFrame_hitTestInstantPlacement(session, this, pixelX, pixelY, approximateDistanceMeters, hitResultList);
     public unsafe void HitTestRay(ArSession session, float* rayOrigin3, float* rayDirection3, ArHitResultList hitResultList) => ArFrame_hitTestRay(session, this, rayOrigin3, rayDirection3, hitResultList);

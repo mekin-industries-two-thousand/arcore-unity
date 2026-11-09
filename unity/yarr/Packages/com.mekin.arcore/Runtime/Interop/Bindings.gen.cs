@@ -443,7 +443,7 @@ namespace Mekin.ArCore.Interop {
     public static unsafe extern void ArFrame_transformCoordinates2d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d);
 
     [DllImport("arcore_sdk_c")]
-    public static extern void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates, out float outVertices3d);
+    public static unsafe extern void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates3dType outputCoordinates, float* outVertices3d);
 
     [DllImport("arcore_sdk_c")]
     public static extern void ArFrame_hitTest(ArSession session, ArFrame frame, float pixelX, float pixelY, ArHitResultList hitResultList);
@@ -983,7 +983,6 @@ namespace Mekin.ArCore.Interop {
 
   public static class PInvoke {
     // Determined from https://github.com/google-ar/arcore-android-sdk/tags
-
     public static readonly Version SdkVersion = new(1, 57, 0);
 
     public static unsafe void ArCoreApk_checkAvailability(void* env, void* context, out ArAvailability outAvailability) => Emulator.Instance.ArCoreApk_checkAvailability(env, context, out outAvailability);
@@ -1000,6 +999,7 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArSession_destroy(ArSession session) => Emulator.Instance.ArSession_destroy(session);
 
+    [Obsolete("Deprecated in release 1.2.0. Please see function documentation")]
     public static ArStatus ArSession_checkSupported(ArSession session, ArConfig config) => Emulator.Instance.ArSession_checkSupported(session, config);
 
     public static ArStatus ArSession_configure(ArSession session, ArConfig config) => Emulator.Instance.ArSession_configure(session, config);
@@ -1026,16 +1026,20 @@ namespace Mekin.ArCore.Interop {
 
     public static ArStatus ArSession_estimateFeatureMapQualityForHosting(ArSession session, ArPose pose, out ArFeatureMapQuality outFeatureMapQuality) => Emulator.Instance.ArSession_estimateFeatureMapQualityForHosting(session, pose, out outFeatureMapQuality);
 
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public static ArStatus ArSession_hostAndAcquireNewCloudAnchor(ArSession session, ArAnchor anchor, out ArAnchor outCloudAnchor) => Emulator.Instance.ArSession_hostAndAcquireNewCloudAnchor(session, anchor, out outCloudAnchor);
 
+    [Obsolete("Use @c ::ArSession_resolveCloudAnchorAsync instead.")]
     public static unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId, out ArAnchor outCloudAnchor) => Emulator.Instance.ArSession_resolveAndAcquireNewCloudAnchor(session, cloudAnchorId, out outCloudAnchor);
 
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public static ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) => Emulator.Instance.ArSession_hostAndAcquireNewCloudAnchorWithTtl(session, anchor, ttlDays, out outCloudAnchor);
 
     public static unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) => Emulator.Instance.ArSession_hostCloudAnchorAsync(session, anchor, ttlDays, context, callback, out outFuture);
 
     public static unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) => Emulator.Instance.ArSession_resolveCloudAnchorAsync(session, cloudAnchorId, context, callback, out outFuture);
 
+    [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     public static void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list) => Emulator.Instance.ArSession_getSupportedCameraConfigs(session, list);
 
     public static ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig) => Emulator.Instance.ArSession_setCameraConfig(session, cameraConfig);
@@ -1046,6 +1050,7 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArSession_acquireEarth(ArSession session, out ArEarth outEarth) => Emulator.Instance.ArSession_acquireEarth(session, out outEarth);
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public static unsafe ArStatus ArSession_setPlaybackDataset(ArSession session, sbyte* mp4DatasetFilePath) => Emulator.Instance.ArSession_setPlaybackDataset(session, mp4DatasetFilePath);
 
     public static unsafe ArStatus ArSession_setPlaybackDatasetUri(ArSession session, sbyte* mp4DatasetUri) => Emulator.Instance.ArSession_setPlaybackDatasetUri(session, mp4DatasetUri);
@@ -1188,8 +1193,10 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArRecordingConfig_destroy(ArRecordingConfig config) => Emulator.Instance.ArRecordingConfig_destroy(config);
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public static unsafe void ArRecordingConfig_getMp4DatasetFilePath(ArSession session, ArRecordingConfig config, out sbyte* outMp4DatasetFilePath) => Emulator.Instance.ArRecordingConfig_getMp4DatasetFilePath(session, config, out outMp4DatasetFilePath);
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public static unsafe void ArRecordingConfig_setMp4DatasetFilePath(ArSession session, ArRecordingConfig config, sbyte* mp4DatasetFilePath) => Emulator.Instance.ArRecordingConfig_setMp4DatasetFilePath(session, config, mp4DatasetFilePath);
 
     public static unsafe void ArRecordingConfig_getMp4DatasetUri(ArSession session, ArRecordingConfig config, out sbyte* outMp4DatasetUri) => Emulator.Instance.ArRecordingConfig_getMp4DatasetUri(session, config, out outMp4DatasetUri);
@@ -1236,11 +1243,12 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArFrame_getAndroidSensorPose(ArSession session, ArFrame frame, ArPose outPose) => Emulator.Instance.ArFrame_getAndroidSensorPose(session, frame, outPose);
 
+    [Obsolete("Deprecated in release 1.7.0. Please see function documentation.")]
     public static unsafe void ArFrame_transformDisplayUvCoords(ArSession session, ArFrame frame, int numElements, float* uvsIn, float* uvsOut) => Emulator.Instance.ArFrame_transformDisplayUvCoords(session, frame, numElements, uvsIn, uvsOut);
 
     public static unsafe void ArFrame_transformCoordinates2d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates2dType outputCoordinates, float* outVertices2d) => Emulator.Instance.ArFrame_transformCoordinates2d(session, frame, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, outVertices2d);
 
-    public static void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates, out float outVertices3d) => Emulator.Instance.ArFrame_transformCoordinates3d(session, frame, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, out outVertices3d);
+    public static unsafe void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates, int numberOfVertices, float* vertices2d, ArCoordinates3dType outputCoordinates, float* outVertices3d) => Emulator.Instance.ArFrame_transformCoordinates3d(session, frame, inputCoordinates, numberOfVertices, vertices2d, outputCoordinates, outVertices3d);
 
     public static void ArFrame_hitTest(ArSession session, ArFrame frame, float pixelX, float pixelY, ArHitResultList hitResultList) => Emulator.Instance.ArFrame_hitTest(session, frame, pixelX, pixelY, hitResultList);
 
@@ -1264,12 +1272,14 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArFrame_getUpdatedTrackData(ArSession session, ArFrame frame, in Guid trackIdUuid16, ArTrackDataList outTrackDataList) => Emulator.Instance.ArFrame_getUpdatedTrackData(session, frame, trackIdUuid16, outTrackDataList);
 
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public static ArStatus ArFrame_acquireDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) => Emulator.Instance.ArFrame_acquireDepthImage(session, frame, out outDepthImage);
 
     public static ArStatus ArFrame_acquireDepthImage16Bits(ArSession session, ArFrame frame, out ArImage outDepthImage) => Emulator.Instance.ArFrame_acquireDepthImage16Bits(session, frame, out outDepthImage);
 
     public static ArStatus ArFrame_acquireDepthImageMeters(ArSession session, ArFrame frame, out ArImage outDepthImage) => Emulator.Instance.ArFrame_acquireDepthImageMeters(session, frame, out outDepthImage);
 
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireRawDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireRawDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public static ArStatus ArFrame_acquireRawDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) => Emulator.Instance.ArFrame_acquireRawDepthImage(session, frame, out outDepthImage);
 
     public static ArStatus ArFrame_acquireRawDepthImage16Bits(ArSession session, ArFrame frame, out ArImage outDepthImage) => Emulator.Instance.ArFrame_acquireRawDepthImage16Bits(session, frame, out outDepthImage);
@@ -1418,10 +1428,13 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArAnchor_release(ArAnchor anchor) => Emulator.Instance.ArAnchor_release(anchor);
 
+    [Obsolete("For anchors hosted using ArSession_hostCloudAnchorAsync, the cloud anchor ID can be obtained from the callback or future object. This function will always return the empty string except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public static unsafe void ArAnchor_acquireCloudAnchorId(ArSession session, ArAnchor anchor, out sbyte* outCloudAnchorId) => Emulator.Instance.ArAnchor_acquireCloudAnchorId(session, anchor, out outCloudAnchorId);
 
+    [Obsolete("For anchors hosted or resolved using async cloud anchor APIs, the state can be obtained from the callback or future object. This function will always return AR_CLOUD_ANCHOR_STATE_NONE except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public static void ArAnchor_getCloudAnchorState(ArSession session, ArAnchor anchor, out ArCloudAnchorState outState) => Emulator.Instance.ArAnchor_getCloudAnchorState(session, anchor, out outState);
 
+    [Obsolete("For anchors resolved using async terrain anchor APIs, the state can be obtained from the callback or future object.")]
     public static void ArAnchor_getTerrainAnchorState(ArSession session, ArAnchor anchor, out ArTerrainAnchorState outState) => Emulator.Instance.ArAnchor_getTerrainAnchorState(session, anchor, out outState);
 
     public static void ArTrackableList_create(ArSession session, out ArTrackableList outTrackableList) => Emulator.Instance.ArTrackableList_create(session, out outTrackableList);
@@ -1540,6 +1553,7 @@ namespace Mekin.ArCore.Interop {
 
     public static unsafe ArStatus ArEarth_acquireNewAnchor(ArSession session, ArEarth earth, double latitude, double longitude, double altitude, float* eusQuaternion4, out ArAnchor outAnchor) => Emulator.Instance.ArEarth_acquireNewAnchor(session, earth, latitude, longitude, altitude, eusQuaternion4, out outAnchor);
 
+    [Obsolete("Use ArEarth_resolveAnchorOnTerrainAsync instead.")]
     public static unsafe ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) => Emulator.Instance.ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, out outAnchor);
 
     public static unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => Emulator.Instance.ArEarth_resolveAnchorOnTerrainAsync(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, context, callback, out outFuture);
@@ -1554,12 +1568,15 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState(ArSession session, ArResolveAnchorOnRooftopFuture future, out ArRooftopAnchorState outRooftopAnchorState) => Emulator.Instance.ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState(session, future, out outRooftopAnchorState);
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_getState instead.")]
     public static void ArVpsAvailabilityFuture_getState(ArSession session, ArVpsAvailabilityFuture future, out ArFutureState outState) => Emulator.Instance.ArVpsAvailabilityFuture_getState(session, future, out outState);
 
     public static void ArVpsAvailabilityFuture_getResult(ArSession session, ArVpsAvailabilityFuture future, out ArVpsAvailability outResultAvailability) => Emulator.Instance.ArVpsAvailabilityFuture_getResult(session, future, out outResultAvailability);
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_cancel instead.")]
     public static void ArVpsAvailabilityFuture_cancel(ArSession session, ArVpsAvailabilityFuture future, out int outWasCancelled) => Emulator.Instance.ArVpsAvailabilityFuture_cancel(session, future, out outWasCancelled);
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_release instead.")]
     public static void ArVpsAvailabilityFuture_release(ArVpsAvailabilityFuture future) => Emulator.Instance.ArVpsAvailabilityFuture_release(future);
 
     public static void ArGeospatialPose_create(ArSession session, out ArGeospatialPose outPose) => Emulator.Instance.ArGeospatialPose_create(session, out outPose);
@@ -1574,22 +1591,8 @@ namespace Mekin.ArCore.Interop {
 
     public static void ArGeospatialPose_getVerticalAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outVerticalAccuracyMeters) => Emulator.Instance.ArGeospatialPose_getVerticalAccuracy(session, geospatialPose, out outVerticalAccuracyMeters);
 
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getEastUpSouthQuaternion instead.")]
     public static void ArGeospatialPose_getHeading(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingDegrees) => Emulator.Instance.ArGeospatialPose_getHeading(session, geospatialPose, out outHeadingDegrees);
 
-    public static void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees) => Emulator.Instance.ArGeospatialPose_getHeadingAccuracy(session, geospatialPose, out outHeadingAccuracyDegrees);
-
-    public static unsafe void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, float* outQuaternion4) => Emulator.Instance.ArGeospatialPose_getEastUpSouthQuaternion(session, geospatialPose, outQuaternion4);
-
-    public static void ArGeospatialPose_getOrientationYawAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outOrientationYawAccuracyDegrees) => Emulator.Instance.ArGeospatialPose_getOrientationYawAccuracy(session, geospatialPose, out outOrientationYawAccuracyDegrees);
-
-    public static void ArStreetscapeGeometry_getMeshPose(ArSession session, ArStreetscapeGeometry streetscapeGeometry, ArPose outPose) => Emulator.Instance.ArStreetscapeGeometry_getMeshPose(session, streetscapeGeometry, outPose);
-
-    public static void ArStreetscapeGeometry_getType(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArStreetscapeGeometryType outType) => Emulator.Instance.ArStreetscapeGeometry_getType(session, streetscapeGeometry, out outType);
-
-    public static void ArStreetscapeGeometry_getQuality(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArStreetscapeGeometryQuality outQuality) => Emulator.Instance.ArStreetscapeGeometry_getQuality(session, streetscapeGeometry, out outQuality);
-
-    public static void ArStreetscapeGeometry_acquireMesh(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArMesh outMesh) => Emulator.Instance.ArStreetscapeGeometry_acquireMesh(session, streetscapeGeometry, out outMesh);
-  }
-
-#endif
-}
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getOrientationYawAccuracy instead.")]
+    public static void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees) => Emulator.Instance.ArGeospatialPose_getHeadingAccuracy(session, geospatialPose, out outHe

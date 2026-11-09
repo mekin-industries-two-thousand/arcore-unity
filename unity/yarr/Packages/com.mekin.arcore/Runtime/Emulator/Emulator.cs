@@ -1064,8 +1064,8 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
-    public override void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates,
-      int numberOfVertices, in float vertices2d, ArCoordinates3dType outputCoordinates, out float outVertices3d) {
+    public override unsafe void ArFrame_transformCoordinates3d(ArSession session, ArFrame frame, ArCoordinates2dType inputCoordinates,
+      int numberOfVertices, float* vertices2d, ArCoordinates3dType outputCoordinates, float* outVertices3d) {
       throw new NotImplementedException();
     }
 

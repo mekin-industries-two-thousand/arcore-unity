@@ -145,6 +145,10 @@ static class Program {
               Console.WriteLine($"WARNING: {functionDecl} {paramName} changed from pointer to 'out'");
             }
 
+            if ((modifiers & Modifier.In) != 0) {
+              Console.WriteLine($"WARNING: {functionDecl} {paramName} changed from pointer to 'in'");
+            }
+
             if (functionOverride?.GetArgumentOverride(p.Name) == Overrides.ParamKind.Out) {
               modifiers |= Modifier.Out;
             }
