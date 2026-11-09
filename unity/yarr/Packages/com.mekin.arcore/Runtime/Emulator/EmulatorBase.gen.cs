@@ -992,7 +992,7 @@ namespace Mekin.ArCore {
       return default;
     }
 
-    public virtual unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) {
+    public virtual unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) {
       outFuture = default;
       return default;
     }

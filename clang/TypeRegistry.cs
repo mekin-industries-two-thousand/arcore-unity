@@ -607,7 +607,19 @@ public class TypeRegistry {
       foreach (var method in baseType.Renderables.OfType<Method>()) {
         if (method is Constructor) continue;
         if ((method.Modifiers & Modifier.Public) == 0) continue;
-        if (subType.Renderables.OfType<Method>().All(m => m.Name != method.Name)) {
+        var shouldAddMethod = true;
+        foreach (var existingMethod in subType.Renderables.OfType<Method>()) {
+          if (existingMethod.Name == method.Name) {
+            shouldAddMethod = false;
+            if (existingMethod.Attributes.OfType<Obsolete>().Any()) {
+              shouldAddMethod = true;
+              subType.Renderables.Remove(existingMethod);
+              break;
+            }
+          }
+        }
+
+        if (shouldAddMethod) {
           subType.Renderables.Add(method);
         }
       }

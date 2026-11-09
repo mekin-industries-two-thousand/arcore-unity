@@ -8,6 +8,15 @@ using File = System.IO.File;
 
 namespace Yarr;
 
+public class SuggestedFunctionOverrides {
+  public struct Param {
+    public string Name;
+    public string Override;
+  }
+
+  public List<Param> Parameters = new();
+}
+
 static class Program {
   const string _arcoreIncludePath = "arcore/libraries/include/arcore_c_api.h";
   const string _yaml = "overrides.yml";
@@ -81,6 +90,9 @@ static class Program {
       functions[typename].Add(func);
     }
 
+
+    var suggestions = new Dictionary<string, SuggestedFunctionOverrides>();
+
     var typeRegistry = TypeRegistry.Instance;
     var pinvokeMethods = new List<Method>();
     var shimMethods = new List<Method>();
@@ -90,10 +102,11 @@ static class Program {
       var artype = TypeRegistry.Instance.Get(typename) as CompoundType;
       foreach (var functionDecl in functionDecls) {
         var functionOverride = overrides.GetFunctionOverride(functionDecl.ToString());
+        var functionName = functionDecl.ToString();
         var pinvokeMethod = new Method {
           Attributes = [dllimport],
           Modifiers = Modifier.Public | Modifier.Static | Modifier.Extern,
-          Name = functionDecl.ToString(),
+          Name = functionName,
           Body = null,
           Type = typeRegistry.ResolveCSharpType(functionDecl.ReturnType),
           Parameters = functionDecl.Parameters.Select(p => {
@@ -102,31 +115,43 @@ static class Program {
             Modifier modifiers = 0;
             var type = typeRegistry.ResolveCSharpType(p.Type);
             if (type is Pointer pointer) {
-              if (functionOverride?.GetArgumentOverride(p.Name) == Overrides.ParamKind.Array) {
+              var paramOverride = functionOverride?.GetArgumentOverride(p.Name);
+              if (paramOverride?.HasFlag(Overrides.ParamKind.Array) == true) {
                 // Okay; leave it as it is
               } else if (pointer.Pointee is Struct pointee && pointee.Name.StartsWith("Ar")) {
                 modifiers |= Modifier.Out;
                 type = pointee;
-              } else if (pointer.Pointee is Struct s2 && s2.Name.StartsWith("Ar")) {
-                type = pointer.Pointee;
               } else if (pointer.Pointee != Primitive.Void && pointer.Pointee != Primitive.Int8) {
-                if (p.Type.PointeeType.IsLocalConstQualified) {
-                  modifiers |= Modifier.In;
-                } else {
-                  modifiers |= Modifier.Out;
-                }
+                if (paramOverride.HasValue) {
+                  if (paramOverride.Value.HasFlag(Overrides.ParamKind.Out)) {
+                    modifiers |= Modifier.Out;
+                    type = pointer.Pointee;
+                  }
 
-                if (functionOverride?.GetArgumentOverride(p.Name) == Overrides.ParamKind.Uuid) {
-                  type = Struct.Guid;
+                  if (paramOverride.Value.HasFlag(Overrides.ParamKind.In)) {
+                    modifiers |= Modifier.In;
+                    type = pointer.Pointee;
+                  }
+
+                  if (paramOverride.Value.HasFlag(Overrides.ParamKind.Uuid)) {
+                    type = Struct.Guid;
+                  }
                 } else {
-                  type = pointer.Pointee;
+                  if (!suggestions.TryGetValue(functionName, out var suggestion)) {
+                    suggestions.Add(functionName, new());
+                  }
+
+                  suggestions[functionName].Parameters.Add(new() {
+                    Name = p.Name,
+                    Override = p.Type.PointeeType.IsLocalConstQualified ? "in" : "out",
+                  });
                 }
               }
             }
 
             string comment = null;
 
-            if (functionOverride?.GetArgumentOverride(p.Name) == Overrides.ParamKind.Custom) {
+            if (functionOverride?.GetArgumentOverride(p.Name)?.HasFlag(Overrides.ParamKind.Custom) == true) {
               var typeOverride = TypeRegistry.Instance.Get(functionOverride.ParameterTypenames[p.Name]);
               if (typeOverride is Enum @enum) {
                 if (type is Primitive originalParamType) {
@@ -141,15 +166,7 @@ static class Program {
               }
             }
 
-            if ((modifiers & Modifier.Out) != 0) {
-              Console.WriteLine($"WARNING: {functionDecl} {paramName} changed from pointer to 'out'");
-            }
-
-            if ((modifiers & Modifier.In) != 0) {
-              Console.WriteLine($"WARNING: {functionDecl} {paramName} changed from pointer to 'in'");
-            }
-
-            if (functionOverride?.GetArgumentOverride(p.Name) == Overrides.ParamKind.Out) {
+            if (functionOverride?.GetArgumentOverride(p.Name)?.HasFlag(Overrides.ParamKind.Out) == true) {
               modifiers |= Modifier.Out;
             }
 
@@ -310,6 +327,17 @@ static class Program {
       Namespace = emulator.Namespace,
       Renderables = [emulator,],
     }, Path.Combine(_packagePath, "Runtime", "Emulator", "Emulator.gen.cs"));
+
+    foreach (var (functionName, suggestion) in suggestions) {
+      Console.WriteLine($"  {functionName}:");
+      foreach (var param in suggestion.Parameters) {
+        Console.WriteLine($"    {param.Name}: {param.Override}");
+      }
+    }
+
+    if (suggestions.Count > 0) {
+      throw new InvalidDataException($"Missing override specifier for {suggestions.Count} parameters.");
+    }
   }
 
   static void WriteFile(CSharp.File file, string path) {

@@ -8,13 +8,15 @@ public class Overrides {
   Dictionary<string, EnumOverride> _enums = new();
   Dictionary<string, ObjectOverride> _objects = new();
 
-  public enum ParamKind {
-    Array = 1,
-    Bool,
-    Uuid,
-    NotSelf,
-    Out,
-    Custom,
+  [Flags]
+  public enum ParamKind : uint {
+    Array = 1 << 0,
+    Bool = 1 << 1,
+    Uuid = 1 << 2,
+    NotSelf = 1 << 3,
+    Out = 1 << 4,
+    In = 1 << 5,
+    Custom = 1 << 6,
   }
 
   public class FunctionOverride {
@@ -53,19 +55,26 @@ public class Overrides {
         } else if (args is Dictionary<object, object> dict) {
           foreach (var kvp in dict) {
             var paramName = (string) kvp.Key;
-            var kind = kvp.Value switch {
-              "array" => ParamKind.Array,
-              "bool" => ParamKind.Bool,
-              "uuid" => ParamKind.Uuid,
-              "not-self" => ParamKind.NotSelf,
-              "out" => ParamKind.Out,
-              _ => ParamKind.Custom,
-            };
+            ParamKind kinds = 0;
+            foreach (var kindSpelling in ((string) kvp.Value).Split('|')) {
+              var kind = kindSpelling switch {
+                "array" => ParamKind.Array,
+                "bool" => ParamKind.Bool,
+                "uuid" => ParamKind.Uuid,
+                "not-self" => ParamKind.NotSelf,
+                "out" => ParamKind.Out,
+                "in" => ParamKind.In,
+                _ => ParamKind.Custom,
+              };
 
-            @override.Parameters.Add(paramName, kind);
-            if (kind == ParamKind.Custom) {
-              @override.ParameterTypenames.Add(paramName, (string) kvp.Value);
+              kinds |= kind;
+
+              if (kind == ParamKind.Custom) {
+                @override.ParameterTypenames.Add(paramName, kindSpelling);
+              }
             }
+
+            @override.Parameters.Add(paramName, kinds);
           }
         }
 
@@ -109,6 +118,16 @@ public class Overrides {
   public static Overrides ReadEntireFile(string path) {
     var deserializer = new DeserializerBuilder()
       .Build();
+
+    var lines = File.ReadAllLines(path);
+    var set = new HashSet<string>();
+    foreach (var line in lines) {
+      if (line.Length - line.TrimStart().Length == 2) {
+        if (!set.Add(line))
+          throw new InvalidDataException($"Duplicate entry {line}");
+      }
+    }
+
     return new Overrides(deserializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(path)));
   }
 }

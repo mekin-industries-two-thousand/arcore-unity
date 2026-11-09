@@ -25,19 +25,19 @@ Functions:
   ArPlane_getPolygon:
     out_polygon_xz: array
   ArSession_isDepthModeSupported:
-    out_is_supported: bool
+    out_is_supported: bool|out
   ArPlane_isPoseInExtents:
-    out_pose_in_extents: bool
+    out_pose_in_extents: bool|out
   ArPlane_isPoseInPolygon:
-    out_pose_in_polygon: bool
+    out_pose_in_polygon: bool|out
   ArFrame_getDisplayGeometryChanged:
-    out_geometry_changed: bool
+    out_geometry_changed: bool|out
   ArFrame_recordTrackData:
-    track_id_uuid_16: uuid
+    track_id_uuid_16: uuid|in
   ArFrame_getUpdatedTrackData:
-    track_id_uuid_16: uuid
+    track_id_uuid_16: uuid|in
   ArTrack_setId:
-    track_id_uuid_16: uuid
+    track_id_uuid_16: uuid|in
   ArTrack_setMetadata:
     track_metadata_buffer: array
   ArFrame_transformDisplayUvCoords:
@@ -48,8 +48,10 @@ Functions:
     out_vertices_2d: array
   ArAugmentedImageDatabase_addImage:
     image_grayscale_pixels: array
+    out_index: out
   ArAugmentedImageDatabase_addImageWithPhysicalSize:
     image_grayscale_pixels: array
+    out_index: out
   ArAugmentedImageDatabase_deserialize:
     database_raw_bytes: array
     out_augmented_image_database: not-self
@@ -66,23 +68,23 @@ Functions:
   ArVpsAvailabilityFuture_cancel: ignore
   ArVpsAvailabilityFuture_release: ignore
   ArFuture_cancel:
-    out_was_cancelled: bool
+    out_was_cancelled: bool|out
   ArSession_setDisplayGeometry:
     rotation: ASurfaceRotation
   ArCameraConfigFilter_setTargetFps:
     fps_filters: ArCameraConfigTargetFps
   ArCameraConfigFilter_getTargetFps:
-    out_fps_filters: ArCameraConfigTargetFps
+    out_fps_filters: ArCameraConfigTargetFps|out
   ArCameraConfigFilter_setDepthSensorUsage:
     depth_sensor_usage_filters: ArCameraConfigDepthSensorUsage
   ArCameraConfigFilter_getDepthSensorUsage:
-    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage
+    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage|out
   ArCameraConfigFilter_setStereoCameraUsage:
     stereo_camera_usage_filters: ArCameraConfigStereoCameraUsage
   ArCameraConfigFilter_getStereoCameraUsage:
-    out_stereo_camera_usage: ArCameraConfigStereoCameraUsage
+    out_stereo_camera_usage: ArCameraConfigStereoCameraUsage|out
   ArCameraConfig_getDepthSensorUsage:
-    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage
+    out_depth_sensor_usage: ArCameraConfigDepthSensorUsage|out
   ArEarth_getPose:
     eus_quaternion_4: array
   ArEarth_acquireNewAnchor:
@@ -96,6 +98,249 @@ Functions:
   ArFrame_transformCoordinates3d:
     vertices_2d: array
     out_vertices_3d: array
+  ArCoreApk_checkAvailability:
+    out_availability: out
+  ArCoreApk_requestInstall:
+    out_install_status: out
+  ArCoreApk_requestInstallCustom:
+    out_install_status: out
+  ArSession_estimateFeatureMapQualityForHosting:
+    out_feature_map_quality: out
+  ArSession_getPlaybackStatus:
+    out_playback_status: out
+  ArSession_getRecordingStatus:
+    out_recording_status: out
+  ArFuture_getState:
+    out_state: out
+  ArConfig_getLightEstimationMode:
+    light_estimation_mode: out
+  ArConfig_getPlaneFindingMode:
+    plane_finding_mode: out
+  ArConfig_getUpdateMode:
+    update_mode: out
+  ArConfig_getCloudAnchorMode:
+    out_cloud_anchor_mode: out
+  ArConfig_getTextureUpdateMode:
+    out_texture_update_mode: out
+  ArConfig_getAugmentedFaceMode:
+    augmented_face_mode: out
+  ArConfig_getFocusMode:
+    focus_mode: out
+  ArConfig_getFlashMode:
+    out_flash_mode: out
+  ArConfig_getImageStabilizationMode:
+    out_image_stabilization_mode: out
+  ArConfig_getGeospatialMode:
+    out_geospatial_mode: out
+  ArConfig_getStreetscapeGeometryMode:
+    out_streetscape_geometry_mode: out
+  ArConfig_getDepthMode:
+    out_depth_mode: out
+  ArConfig_getSemanticMode:
+    out_semantic_mode: out
+  ArConfig_getInstantPlacementMode:
+    instant_placement_mode: out
+  ArCameraConfigList_getSize:
+    out_size: out
+  ArCameraConfig_getImageDimensions:
+    out_width: out
+    out_height: out
+  ArCameraConfig_getTextureDimensions:
+    out_width: out
+    out_height: out
+  ArCameraConfig_getFpsRange:
+    out_min_fps: out
+    out_max_fps: out
+  ArCameraConfig_getCameraId:
+    out_camera_id: out
+  ArCameraConfig_getFacingDirection:
+    out_facing: out
+  ArCameraConfig_getStereoCameraUsage:
+    out_stereo_camera_usage: out
+  ArCameraConfigFilter_getFacingDirection:
+    out_facing_direction_filter: out
+  ArRecordingConfig_getMp4DatasetFilePath:
+    out_mp4_dataset_file_path: out
+  ArRecordingConfig_getMp4DatasetUri:
+    out_mp4_dataset_uri: out
+  ArRecordingConfig_getAutoStopOnPause:
+    out_config_enabled: out
+  ArRecordingConfig_getRecordingRotation:
+    out_recording_rotation: out
+  ArHostCloudAnchorFuture_acquireResultCloudAnchorId:
+    out_cloud_anchor_id: out
+  ArHostCloudAnchorFuture_getResultCloudAnchorState:
+    out_cloud_anchor_state: out
+  ArResolveCloudAnchorFuture_getResultCloudAnchorState:
+    out_cloud_anchor_state: out
+  ArFrame_getTimestamp:
+    out_timestamp_ns: out
+  ArFrame_getSemanticLabelFraction:
+    out_fraction: out
+  ArFrame_getHardwareBuffer:
+    out_hardware_buffer: out
+  ArFrame_getCameraTextureName:
+    out_texture_id: out
+  ArCamera_getTrackingState:
+    out_tracking_state: out
+  ArCamera_getTrackingFailureReason:
+    out_tracking_failure_reason: out
+  ArCameraIntrinsics_getFocalLength:
+    out_fx: out
+    out_fy: out
+  ArCameraIntrinsics_getPrincipalPoint:
+    out_cx: out
+    out_cy: out
+  ArCameraIntrinsics_getImageDimensions:
+    out_width: out
+    out_height: out
+  ArTrackData_getFrameTimestamp:
+    out_timestamp_ns: out
+  ArTrackData_getData:
+    out_data: out
+    out_size: out
+  ArTrackDataList_getSize:
+    out_size: out
+  ArMesh_getVertexListSize:
+    out_num_vertices: out
+  ArMesh_getVertexList:
+    out_vertex_positions_xyz: out
+  ArMesh_getIndexListSize:
+    out_num_indices: out
+  ArMesh_getIndexList:
+    out_indices: out
+  ArPointCloud_getNumberOfPoints:
+    out_number_of_points: out
+  ArPointCloud_getData:
+    out_point_cloud_data: out
+  ArPointCloud_getPointIds:
+    out_point_ids: out
+  ArPointCloud_getTimestamp:
+    out_timestamp_ns: out
+  ArImageMetadata_getAllKeys:
+    out_number_of_tags: out
+    out_tags: out
+  ArImage_getWidth:
+    out_width: out
+  ArImage_getHeight:
+    out_height: out
+  ArImage_getTimestamp:
+    out_timestamp_ns: out
+  ArImage_getFormat:
+    out_format: out
+  ArImage_getNumberOfPlanes:
+    out_num_planes: out
+  ArImage_getPlanePixelStride:
+    out_pixel_stride: out
+  ArImage_getPlaneRowStride:
+    out_row_stride: out
+  ArImage_getPlaneData:
+    out_data: out
+    out_data_length: out
+  ArLightEstimate_getState:
+    out_light_estimate_state: out
+  ArLightEstimate_getPixelIntensity:
+    out_pixel_intensity: out
+  ArLightEstimate_getTimestamp:
+    out_timestamp_ns: out
+  ArAnchorList_getSize:
+    out_size: out
+  ArAnchor_getTrackingState:
+    out_tracking_state: out
+  ArAnchor_acquireCloudAnchorId:
+    out_cloud_anchor_id: out
+  ArAnchor_getCloudAnchorState:
+    out_state: out
+  ArAnchor_getTerrainAnchorState:
+    out_state: out
+  ArTrackableList_getSize:
+    out_size: out
+  ArTrackable_getType:
+    out_trackable_type: out
+  ArTrackable_getTrackingState:
+    out_tracking_state: out
+  ArPlane_getType:
+    out_plane_type: out
+  ArPlane_getExtentX:
+    out_extent_x: out
+  ArPlane_getExtentZ:
+    out_extent_z: out
+  ArPlane_getPolygonSize:
+    out_polygon_size: out
+  ArPoint_getOrientationMode:
+    out_orientation_mode: out
+  ArInstantPlacementPoint_getTrackingMethod:
+    out_tracking_method: out
+  ArAugmentedImage_getExtentX:
+    out_extent_x: out
+  ArAugmentedImage_getExtentZ:
+    out_extent_z: out
+  ArAugmentedImage_getIndex:
+    out_index: out
+  ArAugmentedImage_acquireName:
+    out_augmented_image_name: out
+  ArAugmentedImage_getTrackingMethod:
+    out_tracking_method: out
+  ArAugmentedFace_getMeshVertices:
+    out_vertices: out
+    out_number_of_vertices: out
+  ArAugmentedFace_getMeshNormals:
+    out_normals: out
+    out_number_of_normals: out
+  ArAugmentedFace_getMeshTextureCoordinates:
+    out_texture_coordinates: out
+    out_number_of_texture_coordinates: out
+  ArAugmentedFace_getMeshTriangleIndices:
+    out_triangle_indices: out
+    out_number_of_triangles: out
+  ArAugmentedImageDatabase_serialize:
+    out_image_database_raw_bytes: out
+    out_image_database_raw_bytes_size: out
+  ArAugmentedImageDatabase_getNumImages:
+    out_number_of_images: out
+  ArHitResultList_getSize:
+    out_size: out
+  ArHitResult_getDistance:
+    out_distance: out
+  ArEarth_getEarthState:
+    out_state: out
+  ArEarth_resolveAnchorOnTerrainAsync:
+    eus_quaternion_4: array
+  ArResolveAnchorOnTerrainFuture_getResultTerrainAnchorState:
+    out_terrain_anchor_state: out
+  ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState:
+    out_rooftop_anchor_state: out
+  ArVpsAvailabilityFuture_getState:
+    out_state: out
+  ArVpsAvailabilityFuture_getResult:
+    out_result_availability: out
+  ArVpsAvailabilityFuture_cancel:
+    out_was_cancelled: bool|out
+  ArGeospatialPose_getLatitudeLongitude:
+    out_latitude_degrees: out
+    out_longitude_degrees: out
+  ArGeospatialPose_getHorizontalAccuracy:
+    out_horizontal_accuracy_meters: out
+  ArGeospatialPose_getAltitude:
+    out_altitude_meters: out
+  ArGeospatialPose_getVerticalAccuracy:
+    out_vertical_accuracy_meters: out
+  ArGeospatialPose_getHeading:
+    out_heading_degrees: out
+  ArGeospatialPose_getHeadingAccuracy:
+    out_heading_accuracy_degrees: out
+  ArGeospatialPose_getOrientationYawAccuracy:
+    out_orientation_yaw_accuracy_degrees: out
+  ArStreetscapeGeometry_getType:
+    out_type: out
+  ArStreetscapeGeometry_getQuality:
+    out_quality: out
+  ArSession_isImageStabilizationModeSupported:
+    out_is_supported: bool|out
+  ArSession_isSemanticModeSupported:
+    out_is_supported: bool|out
+  ArSession_isGeospatialModeSupported:
+    out_is_supported: bool|out
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]

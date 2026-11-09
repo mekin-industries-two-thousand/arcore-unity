@@ -901,7 +901,7 @@ namespace Mekin.ArCore.Interop {
     public static unsafe extern ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor);
 
     [DllImport("arcore_sdk_c")]
-    public static unsafe extern ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture);
+    public static unsafe extern ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture);
 
     [DllImport("arcore_sdk_c")]
     public static unsafe extern ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture);
@@ -1555,7 +1555,7 @@ namespace Mekin.ArCore.Interop {
     [Obsolete("Use ArEarth_resolveAnchorOnTerrainAsync instead.")]
     public static unsafe ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) => Emulator.Instance.ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, out outAnchor);
 
-    public static unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => Emulator.Instance.ArEarth_resolveAnchorOnTerrainAsync(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, context, callback, out outFuture);
+    public static unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => Emulator.Instance.ArEarth_resolveAnchorOnTerrainAsync(session, earth, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, context, callback, out outFuture);
 
     public static unsafe ArStatus ArEarth_resolveAnchorOnRooftopAsync(ArSession session, ArEarth earth, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => Emulator.Instance.ArEarth_resolveAnchorOnRooftopAsync(session, earth, latitude, longitude, altitudeAboveRooftop, eusQuaternion4, context, callback, out outFuture);
 

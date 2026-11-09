@@ -120,7 +120,7 @@ public static class ARCore {
     IEnumerable<Parameter> GetParameters() {
       foreach (var parameter in pinvoke.Parameters) {
         var mayConvertToThis = @override?.Parameters
-          .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == parameter.Name).Value != Overrides.ParamKind.NotSelf;
+          .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == parameter.Name).Value.HasFlag(Overrides.ParamKind.NotSelf) != true;
 
         if (parameter.Type == s && mayConvertToThis) continue;
         if (parameter == returnedOutParameter) continue;
@@ -131,10 +131,10 @@ public static class ARCore {
     if (pinvoke.Type == Primitive.Void) {
       var convertToReturnCount = 0;
       foreach (var param in pinvoke.Parameters) {
-        if ((param.Modifiers & Modifier.Out) != 0) {
+        if (param.Modifiers.HasFlag(Modifier.Out)) {
           var mayConvertToReturn = @override?.Parameters
-                                     .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == param.Name).Value !=
-                                   Overrides.ParamKind.NotSelf;
+                                     .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == param.Name).Value
+                                     .HasFlag(Overrides.ParamKind.NotSelf) != true;
 
           if (mayConvertToReturn) {
             returnedOutParameter = param;
@@ -188,7 +188,7 @@ public static class ARCore {
         var paramOverride = @override?.Parameters
           .FirstOrDefault(kvp => kvp.Key.SnakeCaseToCamelCase() == returnedOutParameter.Name);
 
-        if (paramOverride?.Value == Overrides.ParamKind.Bool) {
+        if (paramOverride?.Value.HasFlag(Overrides.ParamKind.Bool) == true) {
           if (returnedOutParameter.Type != Primitive.Int32) {
             throw new InvalidOperationException($"Expected {returnedOutParameter} to be an int");
           }
@@ -239,7 +239,7 @@ public static class ARCore {
   public static Method CreateEmulatorMethod(Method pinvokeMethod) {
     var body = new StringBuilder();
     foreach (var param in pinvokeMethod.Parameters) {
-      if ((param.Modifiers & Modifier.Out) != 0) {
+      if (param.Modifiers.HasFlag(Modifier.Out)) {
         body.AppendLine($"{param.Name} = default;");
       }
     }
@@ -266,7 +266,7 @@ public static class ARCore {
 
   public static Method CreateShimMethod(Method pinvokeMethod) {
     var arguments = pinvokeMethod.Parameters
-      .Select(p => (p.Modifiers & Modifier.Out) != 0 ? $"out {p.Name}" : p.Name);
+      .Select(p => p.Modifiers.HasFlag(Modifier.Out) ? $"out {p.Name}" : p.Name);
 
     return new Method {
       Modifiers = pinvokeMethod.Modifiers & ~Modifier.Extern,

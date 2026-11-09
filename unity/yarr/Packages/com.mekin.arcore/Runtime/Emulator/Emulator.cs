@@ -1875,7 +1875,7 @@ namespace Mekin.ArCore {
     }
 
     public override unsafe ArStatus ArEarth_resolveAnchorOnTerrainAsync(ArSession session, ArEarth earth, double latitude, double longitude,
-      double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback,
+      double altitudeAboveTerrain, float* eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback,
       out ArResolveAnchorOnTerrainFuture outFuture) {
       throw new NotImplementedException();
     }

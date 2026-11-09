@@ -175,6 +175,14 @@ namespace Mekin.ArCore.Editor {
         var macos = Directory.CreateDirectory(Path.Combine(destinationFolder, "macos"));
         var windows = Directory.CreateDirectory(Path.Combine(destinationFolder, "windows"));
 
+        if (Application.platform == RuntimePlatform.LinuxEditor) {
+          Cli.ExeCommand("chmod", $"+x {Path.Combine(linux.FullName, "arcoreimg")}");
+        }
+
+        if (Application.platform == RuntimePlatform.OSXEditor) {
+          Cli.ExeCommand("chmod", $"+x \"{Path.Combine(macos.FullName, "arcoreimg")}\"");
+        }
+
         await Task.WhenAll(
           File.WriteAllBytesAsync(Path.Combine(linux.FullName, "arcoreimg"), files[0]), // todo(tim): Make executable
           File.WriteAllBytesAsync(Path.Combine(macos.FullName, "arcoreimg"), files[1]),

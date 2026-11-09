@@ -725,17 +725,17 @@ namespace Mekin.ArCore {
       ArSession_isDepthModeSupported(this, depthMode, out var outIsSupported);
       return outIsSupported != 0;
     }
-    public int IsImageStabilizationModeSupported(ArImageStabilizationMode imageStabilizationMode) {
+    public bool IsImageStabilizationModeSupported(ArImageStabilizationMode imageStabilizationMode) {
       ArSession_isImageStabilizationModeSupported(this, imageStabilizationMode, out var outIsSupported);
-      return outIsSupported;
+      return outIsSupported != 0;
     }
-    public int IsSemanticModeSupported(ArSemanticMode semanticMode) {
+    public bool IsSemanticModeSupported(ArSemanticMode semanticMode) {
       ArSession_isSemanticModeSupported(this, semanticMode, out var outIsSupported);
-      return outIsSupported;
+      return outIsSupported != 0;
     }
-    public int IsGeospatialModeSupported(ArGeospatialMode geospatialMode) {
+    public bool IsGeospatialModeSupported(ArGeospatialMode geospatialMode) {
       ArSession_isGeospatialModeSupported(this, geospatialMode, out var outIsSupported);
-      return outIsSupported;
+      return outIsSupported != 0;
     }
     public unsafe ArStatus CheckVpsAvailabilityAsync(double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) => ArSession_checkVpsAvailabilityAsync(this, latitudeDegrees, longitudeDegrees, context, callback, out outFuture);
   }
@@ -1449,7 +1449,7 @@ namespace Mekin.ArCore {
     public unsafe ArStatus AcquireNewAnchor(ArSession session, double latitude, double longitude, double altitude, float* eusQuaternion4, out ArAnchor outAnchor) => ArEarth_acquireNewAnchor(session, this, latitude, longitude, altitude, eusQuaternion4, out outAnchor);
     [Obsolete("Use ArEarth_resolveAnchorOnTerrainAsync instead.")]
     public unsafe ArStatus ResolveAndAcquireNewAnchorOnTerrain(ArSession session, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) => ArEarth_resolveAndAcquireNewAnchorOnTerrain(session, this, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, out outAnchor);
-    public unsafe ArStatus ResolveAnchorOnTerrainAsync(ArSession session, double latitude, double longitude, double altitudeAboveTerrain, in float eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => ArEarth_resolveAnchorOnTerrainAsync(session, this, latitude, longitude, altitudeAboveTerrain, in eusQuaternion4, context, callback, out outFuture);
+    public unsafe ArStatus ResolveAnchorOnTerrainAsync(ArSession session, double latitude, double longitude, double altitudeAboveTerrain, float* eusQuaternion4, void* context, ArResolveAnchorOnTerrainCallback callback, out ArResolveAnchorOnTerrainFuture outFuture) => ArEarth_resolveAnchorOnTerrainAsync(session, this, latitude, longitude, altitudeAboveTerrain, eusQuaternion4, context, callback, out outFuture);
     public unsafe ArStatus ResolveAnchorOnRooftopAsync(ArSession session, double latitude, double longitude, double altitudeAboveRooftop, float* eusQuaternion4, void* context, ArResolveAnchorOnRooftopCallback callback, out ArResolveAnchorOnRooftopFuture outFuture) => ArEarth_resolveAnchorOnRooftopAsync(session, this, latitude, longitude, altitudeAboveRooftop, eusQuaternion4, context, callback, out outFuture);
     public void Release() => ArTrackable_release(this);
     public ArTrackableType GetType(ArSession session) {
