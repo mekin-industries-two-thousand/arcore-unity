@@ -64,12 +64,6 @@ namespace Mekin.ArCore {
           mesh.SetVertices(vertices);
         }
 
-        var arcoreTextureCoordinates = face.GetMeshTextureCoordinates(session);
-        using (var unityTextureCoordinates =
-               new NativeArray<Vector2>(arcoreTextureCoordinates.Length, Allocator.Temp)) {
-          mesh.SetUVs(0, unityTextureCoordinates);
-        }
-
         var rightHandedNormals = face.GetMeshNormals(session);
         using (var leftHandedNormals = new NativeArray<Vector3>(rightHandedNormals.Length, Allocator.Temp)) {
           var normals = leftHandedNormals;
@@ -79,6 +73,16 @@ namespace Mekin.ArCore {
           }
 
           mesh.SetNormals(normals);
+        }
+
+        var arcoreTextureCoordinates = face.GetMeshTextureCoordinates(session);
+        using (var unityTextureCoordinates =
+               new NativeArray<Vector2>(arcoreTextureCoordinates.Length, Allocator.Temp)) {
+          var uvs = unityTextureCoordinates;
+          for (var i = 0; i < uvs.Length; i++) {
+            uvs[i] = arcoreTextureCoordinates[i];
+          }
+          mesh.SetUVs(0, unityTextureCoordinates);
         }
 
         var rightHandedIndices = face.GetMeshTriangleIndices(session);
@@ -98,7 +102,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    public static void UpdateMeshFromPlanePolygon(ArSession session, ArPlane plane, Mesh mesh, int submesh = 0,
+    public static void UpdateMeshFromPlanePolygon(ArSession session, ArPlane plane, Pose pose, Mesh mesh, int submesh = 0,
       bool calculateBounds = true) {
       try {
         Profiler.BeginSample(nameof(UpdateMeshFromPlanePolygon));
@@ -118,6 +122,18 @@ namespace Mekin.ArCore {
         var vertices = vertexArray;
         for (var i = 0; i < polygon.Length; i++) {
           vertices[i] = new(polygon[i].x, 0, polygon[i].y);
+        }
+        // intentionally leave the last one at zero
+
+        using var uvArray = new NativeArray<Vector2>(vertexArray.Length, Allocator.Temp);
+        var uvs = uvArray;
+        var planeRight = pose.rotation * Vector3.right;
+        var planeForward = pose.rotation * Vector3.forward;
+        for (var i = 0; i < uvs.Length; i++) {
+          var vertex = pose.rotation * vertices[i];
+          var u = Vector3.Dot(vertex, planeRight);
+          var v = Vector3.Dot(vertex, planeForward);
+          uvs[i] = new(u, v);
         }
 
         using var normalArray = new NativeArray<Vector3>(vertices.Length, Allocator.Temp);
@@ -140,7 +156,9 @@ namespace Mekin.ArCore {
 
         mesh.SetVertices(vertices);
         mesh.SetNormals(normals);
+        mesh.SetUVs(0, uvs);
         mesh.SetIndices(indices, MeshTopology.Triangles, submesh, calculateBounds);
+        mesh.RecalculateTangents();
       } finally {
         Profiler.EndSample();
       }

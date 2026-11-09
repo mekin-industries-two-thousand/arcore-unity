@@ -297,7 +297,7 @@ namespace Mekin.ARCoreSamples {
                 planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
 
                 if (mesh) {
-                  Util.UpdateMeshFromPlanePolygon(session, plane, mesh);
+                  Util.UpdateMeshFromPlanePolygon(session, plane, pose, mesh);
                 }
               }
 
