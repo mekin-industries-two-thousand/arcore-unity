@@ -35,9 +35,15 @@ namespace Mekin.ARCoreSamples {
     [Header("Face Tracking")]
     [SerializeField] ArAugmentedFaceMode _augmentedFaceMode;
     [SerializeField] Transform _augmentedFacePrefab;
+    [SerializeField] Transform _augmentedFaceRegionPrefab;
+
+    struct FaceTransforms {
+      public Transform Center;
+      public List<Transform> Regions;
+    }
 
     readonly Dictionary<ArPlane, Transform> _planes = new();
-    readonly Dictionary<ArAugmentedFace, Transform> _faces = new();
+    readonly Dictionary<ArAugmentedFace, FaceTransforms> _faces = new();
     readonly Dictionary<ArAugmentedImage, Transform> _augmentedImages = new();
 
     readonly HashSet<ArPlane> _planesToRemove = new();
@@ -120,9 +126,9 @@ namespace Mekin.ARCoreSamples {
           lock (_arCoreManager.Mutex) {
             Profiler.EndSample();
 
-            Profiler.BeginSample("SetDisplayGeometry");
-            session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
-            Profiler.EndSample();
+            using (new ProfilerScope("SetDisplayGeometry")) {
+              session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
+            }
 
             if (_renderFeature) {
               using (new ProfilerScope("Render Params")) {
@@ -136,8 +142,6 @@ namespace Mekin.ARCoreSamples {
                   intrinsics.GetImageDimensions(session, out var width, out var height);
 
                   _renderFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
-                } else {
-                  // Debug.LogWarning($"camera texture is 0 -- skipping camera render");
                 }
               }
             }
@@ -169,31 +173,58 @@ namespace Mekin.ARCoreSamples {
 
                   Mesh mesh = null;
 
-                  if (_faces.TryGetValue(augmentedFace, out var faceTransform)) {
+                  if (_faces.TryGetValue(augmentedFace, out var transforms)) {
                     augmentedFace.Release();
-                    if (faceTransform.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                    if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
                       mesh = meshFilter.sharedMesh;
                     }
                   } else {
                     Debug.Log($"Detected face at {pose}");
+                    transforms = new FaceTransforms {
+                      Regions = new(),
+                    };
+
                     if (_augmentedFacePrefab) {
-                      faceTransform = Instantiate(_augmentedFacePrefab, transform, false);
+                      transforms.Center = Instantiate(_augmentedFacePrefab, transform, false);
                     } else {
-                      faceTransform = new GameObject().transform;
-                      faceTransform.parent = transform;
+                      transforms.Center = new GameObject().transform;
+                      transforms.Center.parent = transform;
                     }
 
-                    faceTransform.gameObject.name = $"Augmented Face {augmentedFace.ToIntPtr()}";
-                    _faces.Add(augmentedFace, faceTransform);
-
-                    if (faceTransform.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                    transforms.Center.gameObject.name = $"Augmented Face {augmentedFace.ToIntPtr()}";
+                    if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
                       mesh = meshFilter.mesh; // creates a new mesh for this face
+                    }
+
+                    for (var i = 0; i <= (int)ArAugmentedFaceRegionType.ForeheadRight; i++) {
+                      Transform regionTransform;
+                      if (_augmentedFaceRegionPrefab) {
+                        regionTransform = Instantiate(_augmentedFaceRegionPrefab, transform, false);
+                      } else {
+                        regionTransform = new GameObject().transform;
+                        regionTransform.parent = transform;
+                      }
+
+                      transforms.Regions.Add(regionTransform);
+                    }
+
+                    _faces.Add(augmentedFace, transforms);
+                  }
+
+                  var trackingState = augmentedFace.GetTrackingState(session);
+
+                  transforms.Center.SetLocalPositionAndRotation(pose.position, pose.rotation);
+                  transforms.Center.gameObject.SetActive(trackingState == ArTrackingState.Tracking);
+
+                  if (transforms.Regions != null) {
+                    for (var i = 0; i < transforms.Regions.Count; i++) {
+                      augmentedFace.GetRegionPose(session, (ArAugmentedFaceRegionType)i, arPose);
+                      var regionPose = arPose.GetPose(session);
+                      transforms.Regions[i].SetLocalPositionAndRotation(regionPose.position, regionPose.rotation);
+                      transforms.Regions[i].gameObject.SetActive(trackingState == ArTrackingState.Tracking);
                     }
                   }
 
-                  faceTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
-
-                  var trackingState = augmentedFace.GetTrackingState(session);
                   if (mesh && trackingState == ArTrackingState.Tracking) {
                     // Mesh will be wrong (looks like a flat disc) if the tracking state is not Tracking
                     Util.UpdateMeshFromAugmentedFace(session, augmentedFace, mesh);
@@ -321,24 +352,22 @@ namespace Mekin.ARCoreSamples {
             if (Touchscreen.current != null) {
               var touch = Touchscreen.current.primaryTouch;
               if (touch is {isInProgress: true}) {
-                Profiler.BeginSample("Raycast");
+                using (new ProfilerScope("Raycast")) {
+                  using var rayHitList = new ArHitResultList(session);
+                  frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
 
-                using var rayHitList = new ArHitResultList(session);
-                frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
+                  foreach (var hit in rayHitList.ToEnumerable(session)) {
+                    hit.GetHitPose(session, arPose);
+                    var hitPose = arPose.GetPose(session);
 
-                foreach (var hit in rayHitList.ToEnumerable(session)) {
-                  hit.GetHitPose(session, arPose);
-                  var hitPose = arPose.GetPose(session);
+                    // First is closest, so only set position if first
+                    if (_hitTestObject && !hitSomething) {
+                      _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+                    }
 
-                  // First is closest, so only set position if first
-                  if (_hitTestObject && !hitSomething) {
-                    _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+                    hitSomething = true;
                   }
-
-                  hitSomething = true;
                 }
-
-                Profiler.EndSample();
               }
             }
 
@@ -376,8 +405,8 @@ namespace Mekin.ARCoreSamples {
           if (status == ArStatus.Success) {
             using var config = new ArConfig(session);
 
-            config.SetLightEstimationMode(session, _lightEstimationMode);
             config.SetUpdateMode(session, ArUpdateMode.Blocking);
+            config.SetLightEstimationMode(session, _lightEstimationMode);
             config.SetFocusMode(session, _focusMode);
             config.SetPlaneFindingMode(session, _planeFindingMode);
 

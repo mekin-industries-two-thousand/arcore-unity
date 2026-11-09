@@ -193,6 +193,7 @@ MonoBehaviour:
   _augmentedImagePrefab: {fileID: 0}
   _augmentedFaceMode: 2
   _augmentedFacePrefab: {fileID: 5250967073631628609, guid: 6f8dd8066ed4dca4a81ee93e09844ba0, type: 3}
+  _augmentedFaceRegionPrefab: {fileID: 4922568158997911235, guid: 8138bc742927c174d815ea64bb440739, type: 3}
 --- !u!4 &321423402
 Transform:
   m_ObjectHideFlags: 0
