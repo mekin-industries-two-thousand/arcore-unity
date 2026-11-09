@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &1
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 53
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11d8137ae349456ba29e8cb80d723dae, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mekin.ArCore.Editor::Mekin.ArCore.Editor.Settings
-  ModifyGradle: 1
-  ModifyAndroidManifest: 1
-  Requirement: 0
-  CloudApiKey: 
-  ARCoreImg: C:\Users\tim\code\yarr\unity\yarr\arcoreimg
+  _modifyGradle: 1
+  _modifyAndroidManifest: 1
+  _requirement: 0
+  _cloudApiKey: 
+  _arcoreimgPath: C:\Users\tim\code\yarr\unity\yarr\arcoreimg

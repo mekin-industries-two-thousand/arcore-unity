@@ -23,9 +23,10 @@ namespace Mekin.ArCore.Editor {
     public static bool IsAvailabile => File.Exists(ResolveFullPath());
 
     public static string ResolveFullPath() {
-      var settings = Settings.GetOrCreate();
-      var fullPath = Path.Combine(settings.ARCoreImg, GetSubDirectory(Application.platform), "arcoreimg" + GetExtension(Application.platform));
-      return fullPath;
+      var settings = Settings.instance;
+      return string.IsNullOrEmpty(settings.ArcoreimgPath)
+        ? null
+        : Path.Combine(settings.ArcoreimgPath, GetSubDirectory(Application.platform), "arcoreimg" + GetExtension(Application.platform));
     }
 
     public static Cli.Result ExeCommand(string arguments) => Cli.ExeCommand(ResolveFullPath(), arguments);

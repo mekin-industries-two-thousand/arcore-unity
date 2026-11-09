@@ -9,7 +9,7 @@ namespace Mekin.ArCore.Editor {
     public int callbackOrder => 0;
 
     public void OnPostGenerateGradleAndroidProject(string path) {
-      if (!Settings.GetOrCreate().ModifyGradle) return;
+      if (!Settings.instance.ModifyGradle) return;
 
       var gradlePath = Path.Combine(path, "build.gradle");
 

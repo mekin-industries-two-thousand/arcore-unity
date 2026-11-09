@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -12,14 +11,14 @@ namespace Mekin.ArCore.Editor {
     public int callbackOrder => 0;
 
     public void OnPostGenerateGradleAndroidProject(string path) {
-      if (Settings.GetOrCreate().ModifyAndroidManifest) {
+      if (Settings.instance.ModifyAndroidManifest) {
         ModifyAndroidManifest(Path.Combine(path, "src", "main", "AndroidManifest.xml"));
       }
     }
 
     public static void ModifyAndroidManifest(string path) {
       var report = new StringBuilder();
-      var settings = Settings.GetOrCreate();
+      var settings = Settings.instance;
       var isRequired = settings.Requirement == Settings.ARCoreRequirement.Required;
 
       var doc = new XmlDocument();
