@@ -45,17 +45,6 @@ namespace Mekin.ArCore.Interop {
           }
         }
 
-        // todo(tim): is this necessary?
-        foreach (var texture in textures) {
-          // Set up initial OES filtering states immediately while we have the context
-          glBindTexture(target: GL_TEXTURE_EXTERNAL_OES, texture); LogErrors("glBindTexture (texture)");
-          glTexParameteri(target: GL_TEXTURE_EXTERNAL_OES, pname: GL_TEXTURE_MIN_FILTER, param: GL_LINEAR); LogErrors("glTexParameteri (GL_TEXTURE_MIN_FILTER)");
-          glTexParameteri(target: GL_TEXTURE_EXTERNAL_OES, pname: GL_TEXTURE_MAG_FILTER, param: GL_LINEAR); LogErrors("glTexParameteri (GL_TEXTURE_MAG_FILTER)");
-          glTexParameteri(target: GL_TEXTURE_EXTERNAL_OES, pname: GL_TEXTURE_WRAP_S, param: GL_CLAMP_TO_EDGE); LogErrors("glTexParameteri (GL_TEXTURE_WRAP_S)");
-          glTexParameteri(target: GL_TEXTURE_EXTERNAL_OES, pname: GL_TEXTURE_WRAP_T, param: GL_CLAMP_TO_EDGE); LogErrors("glTexParameteri (GL_TEXTURE_WRAP_T)");
-          glBindTexture(target: GL_TEXTURE_EXTERNAL_OES, texture: 0); LogErrors("glBindTexture(0)");
-        }
-
         tcs.SetResult(textures);
       } finally {
         handle.Free();

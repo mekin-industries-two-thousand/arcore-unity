@@ -41,19 +41,7 @@ namespace Mekin.ArCore {
     /// <inheritdoc/>
     public override void Create() {
       _scriptablePass = new RenderPass(_settings);
-
-      // Configures where the render pass should be injected.
       _scriptablePass.renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
-
-      // You can request URP color texture and depth buffer as inputs by uncommenting the line below,
-      // URP will ensure copies of these resources are available for sampling before executing the render pass.
-      // Only uncomment it if necessary, it will have a performance impact, especially on mobiles and other TBDR GPUs where it will break render passes.
-      //m_ScriptablePass.ConfigureInput(ScriptableRenderPassInput.Color | ScriptableRenderPassInput.Depth);
-
-      // You can request URP to render to an intermediate texture by uncommenting the line below.
-      // Use this option for passes that do not support rendering directly to the backbuffer.
-      // Only uncomment it if necessary, it will have a performance impact, especially on mobiles and other TBDR GPUs where it will break render passes.
-      //m_ScriptablePass.requiresIntermediateTexture = true;
     }
 
     // Here you can inject one or multiple render passes in the renderer.
