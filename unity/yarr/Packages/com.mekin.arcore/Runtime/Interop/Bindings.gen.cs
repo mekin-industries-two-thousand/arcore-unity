@@ -49,7 +49,6 @@ namespace Mekin.ArCore.Interop {
 
   public static class PInvoke {
     // Determined from https://github.com/google-ar/arcore-android-sdk/tags
-
     public static readonly Version SdkVersion = new(1, 57, 0);
 
     [DllImport("arcore_sdk_c")]
@@ -1595,4 +1594,20 @@ namespace Mekin.ArCore.Interop {
     public static void ArGeospatialPose_getHeading(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingDegrees) => Emulator.Instance.ArGeospatialPose_getHeading(session, geospatialPose, out outHeadingDegrees);
 
     [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getOrientationYawAccuracy instead.")]
-    public static void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees) => Emulator.Instance.ArGeospatialPose_getHeadingAccuracy(session, geospatialPose, out outHe
+    public static void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outHeadingAccuracyDegrees) => Emulator.Instance.ArGeospatialPose_getHeadingAccuracy(session, geospatialPose, out outHeadingAccuracyDegrees);
+
+    public static unsafe void ArGeospatialPose_getEastUpSouthQuaternion(ArSession session, ArGeospatialPose geospatialPose, float* outQuaternion4) => Emulator.Instance.ArGeospatialPose_getEastUpSouthQuaternion(session, geospatialPose, outQuaternion4);
+
+    public static void ArGeospatialPose_getOrientationYawAccuracy(ArSession session, ArGeospatialPose geospatialPose, out double outOrientationYawAccuracyDegrees) => Emulator.Instance.ArGeospatialPose_getOrientationYawAccuracy(session, geospatialPose, out outOrientationYawAccuracyDegrees);
+
+    public static void ArStreetscapeGeometry_getMeshPose(ArSession session, ArStreetscapeGeometry streetscapeGeometry, ArPose outPose) => Emulator.Instance.ArStreetscapeGeometry_getMeshPose(session, streetscapeGeometry, outPose);
+
+    public static void ArStreetscapeGeometry_getType(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArStreetscapeGeometryType outType) => Emulator.Instance.ArStreetscapeGeometry_getType(session, streetscapeGeometry, out outType);
+
+    public static void ArStreetscapeGeometry_getQuality(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArStreetscapeGeometryQuality outQuality) => Emulator.Instance.ArStreetscapeGeometry_getQuality(session, streetscapeGeometry, out outQuality);
+
+    public static void ArStreetscapeGeometry_acquireMesh(ArSession session, ArStreetscapeGeometry streetscapeGeometry, out ArMesh outMesh) => Emulator.Instance.ArStreetscapeGeometry_acquireMesh(session, streetscapeGeometry, out outMesh);
+  }
+
+#endif
+}

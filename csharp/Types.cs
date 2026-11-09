@@ -68,6 +68,7 @@ public static class Extensions {
 }
 
 public abstract class Member : IRenderable {
+  public string Comment = "";
   public Attribute[] Attributes = [];
   public Modifier Modifiers;
   public string Keywords => string.Join(' ', Modifiers.ToKeywords());
@@ -90,6 +91,12 @@ public abstract class Member : IRenderable {
 public class Field : Member {
   public string? Value;
   public override IEnumerable<string> GetDefinition() {
+    if (!string.IsNullOrEmpty(Comment)) {
+      foreach (var line in Comment.Split('\n')) {
+        yield return $"// {line}";
+      }
+    }
+
     if (Value != null) {
       yield return $"{Decl} = {Value};";
     } else {
@@ -124,6 +131,12 @@ public class Method : Member {
   public override string Decl => $"{base.Decl}({string.Join(", ", Parameters)})";
 
   public override IEnumerable<string> GetDefinition() {
+    if (!string.IsNullOrEmpty(Comment)) {
+      foreach (var line in Comment.Split('\n')) {
+        yield return $"// {line}";
+      }
+    }
+
     if ((Modifiers & Modifier.Extern) != 0 || (Modifiers & Modifier.Abstract) != 0) {
       yield return $"{Decl};";
     } else if (Body == null) {

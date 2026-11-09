@@ -232,12 +232,9 @@ static class Program {
     if (sdkVersion == null)
       throw new InvalidOperationException("Could not determine ARCore SDK version");
 
-    var arcoreVersionComment = new Comment {
-      Content = "Determined from https://github.com/google-ar/arcore-android-sdk/tags",
-    };
-
     var versionField = new Field {
       Modifiers = Modifier.Public | Modifier.Static | Modifier.Readonly,
+      Comment = "Determined from https://github.com/google-ar/arcore-android-sdk/tags",
       Type = Class.Version,
       Name = "SdkVersion",
       Value = $"new({sdkVersion.Major}, {sdkVersion.Minor}, {sdkVersion.Build})",
@@ -246,7 +243,7 @@ static class Program {
     var pinvokes = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Renderables = [arcoreVersionComment, versionField, .. pinvokeMethods,],
+      Renderables = [versionField, .. pinvokeMethods,],
       Namespace = Constants.InteropNamespace,
       SeparateMembers = true,
     };
@@ -264,7 +261,7 @@ static class Program {
     var emulatorShim = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
       Name = "PInvoke",
-      Renderables = [arcoreVersionComment, versionField, .. shimMethods,],
+      Renderables = [versionField, .. shimMethods,],
       Namespace = "Mekin.ArCore.Interop",
       SeparateMembers = true,
     };
