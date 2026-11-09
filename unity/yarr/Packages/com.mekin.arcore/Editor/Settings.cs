@@ -45,7 +45,6 @@ namespace Mekin.ArCore.Editor {
     }
 
     public void Save() {
-      Debug.Log("Save");
       InternalEditorUtility.SaveToSerializedFileAndForget(new Object[] { this }, FilePath, allowTextSerialization: true);
     }
 
@@ -86,18 +85,39 @@ namespace Mekin.ArCore.Editor {
 
           using (var changeCheck = new EditorGUI.ChangeCheckScope()) {
             EditorGUILayout.LabelField($"ARCore SDK Version: {PInvoke.SdkVersion}");
-            settings.Requirement = (ARCoreRequirement)EditorGUILayout.EnumPopup(Label.Requirement, settings.Requirement);
-            if (settings.Requirement == ARCoreRequirement.Required) {
-              EditorGUILayout.HelpBox("When ARCore is required, ARCore always assumes it is running on a " +
-                                      "supported device. If you side-load an APK (e.g., Build and Run from Unity), ARCore " +
-                                      "does not check whether ARCore is actually installed and may falsely report that it is." +
-                                      "\n\n" +
-                                      "Although this is the as-designed behavior, it is surprising to many developers new to ARCore.",
-                MessageType.Warning);
+
+            GUILayout.Label("Build settings", EditorStyles.boldLabel);
+            using (new EditorGUI.IndentLevelScope(1))
+            using (new EditorGUILayout.VerticalScope("box")) {
+              settings.Requirement =
+                (ARCoreRequirement) EditorGUILayout.EnumPopup(Label.Requirement, settings.Requirement);
+              if (settings.Requirement == ARCoreRequirement.Required) {
+                EditorGUILayout.HelpBox("When ARCore is required, ARCore always assumes it is running on a " +
+                                        "supported device. If you side-load an APK (e.g., Build and Run from Unity), ARCore " +
+                                        "does not check whether ARCore is actually installed and may falsely report that it is." +
+                                        "\n\n" +
+                                        "Although this is the as-designed behavior, it is surprising to many developers new to ARCore.",
+                  MessageType.Warning);
+              }
+
+              settings.ModifyGradle = EditorGUILayout.Toggle(Label.ModifyGradle, settings.ModifyGradle);
+              settings.ModifyAndroidManifest =
+                EditorGUILayout.Toggle(Label.ModifyAndroidManifest, settings.ModifyAndroidManifest);
+              settings.CloudApiKey = EditorGUILayout.TextField(Label.CloudApiKey, settings.CloudApiKey);
             }
-            settings.ModifyGradle = EditorGUILayout.Toggle(Label.ModifyGradle, settings.ModifyGradle);
-            settings.ModifyAndroidManifest = EditorGUILayout.Toggle(Label.ModifyAndroidManifest, settings.ModifyAndroidManifest);
-            settings.CloudApiKey = EditorGUILayout.TextField(Label.CloudApiKey, settings.CloudApiKey);
+
+            if (GUILayout.Button("Update custom AndroidManifest")) {
+              var path = EditorUtility.OpenFilePanel(
+                title: "AndroidManifest",
+                directory: "Assets",
+                @extension: "xml"
+              );
+
+              if (!string.IsNullOrEmpty(path)) {
+                AndroidManifest.ModifyAndroidManifest(path);
+              }
+            }
+
             using (new EditorGUILayout.HorizontalScope()) {
               settings.ARCoreImg = EditorGUILayout.TextField(Label.ARCoreImg, settings.ARCoreImg);
               if (GUILayout.Button("Browse", EditorStyles.miniButton, GUILayout.Width(60))) {
@@ -115,7 +135,9 @@ namespace Mekin.ArCore.Editor {
             }
 
             if (ArCoreImg.IsAvailabile) {
-              EditorGUILayout.HelpBox($"This path appears valid. The arcoreimg CLI for {Application.platform} is at this location:\n{ArCoreImg.ResolveFullPath()}", MessageType.Info);
+              EditorGUILayout.HelpBox(message: $"This path appears valid. The arcoreimg CLI for {Application.platform} " +
+                                      $"was found at this location:\n{ArCoreImg.ResolveFullPath()}",
+                MessageType.Info);
             } else {
               if (!string.IsNullOrEmpty(settings.ARCoreImg)) {
                 // String contains a value, but the tool doesn't exist
