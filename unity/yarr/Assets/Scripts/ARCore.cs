@@ -85,7 +85,7 @@ namespace Mekin.ARCoreSamples {
 
     void OnEndContextRendering(ScriptableRenderContext context, List<Camera> cameras) {
       if (Application.isPlaying && Time.frameCount != _lastRenderedFrame) {
-        StartNextARCoreFrame();
+        _ = StartNextARCoreFrame();
         _lastRenderedFrame = Time.frameCount;
       }
     }

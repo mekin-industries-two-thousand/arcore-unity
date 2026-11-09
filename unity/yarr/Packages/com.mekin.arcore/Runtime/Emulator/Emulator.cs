@@ -598,6 +598,7 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Deprecated in release 1.2.0. Please see function documentation")]
     public override ArStatus ArSession_checkSupported(ArSession session, ArConfig config) {
       throw new NotImplementedException();
     }
@@ -875,11 +876,13 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public override unsafe void ArRecordingConfig_getMp4DatasetFilePath(ArSession session, ArRecordingConfig config,
       out sbyte* outMp4DatasetFilePath) {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public override unsafe void ArRecordingConfig_setMp4DatasetFilePath(ArSession session, ArRecordingConfig config,
       sbyte* mp4DatasetFilePath) {
       throw new NotImplementedException();
@@ -1054,6 +1057,7 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Deprecated in release 1.7.0. Please see function documentation.")]
     public override unsafe void ArFrame_transformDisplayUvCoords(ArSession session, ArFrame frame, int numElements, float* uvsIn,
       float* uvsOut) {
       throw new NotImplementedException();
@@ -1154,6 +1158,7 @@ namespace Mekin.ArCore {
       Get(outPose).As<Pose>().Set(Get(anchor).As<Anchor>().Pose);
     }
 
+    [Obsolete("For anchors resolved using async terrain anchor APIs, the state can be obtained from the callback or future object.")]
     public override void ArAnchor_getTerrainAnchorState(ArSession session, ArAnchor anchor,
       out ArTerrainAnchorState outState) {
       ValidateSessionOrThrow(session);
@@ -1168,12 +1173,14 @@ namespace Mekin.ArCore {
 
     public override void ArAnchor_release(ArAnchor anchor) => Get(anchor).Release<Anchor>();
 
+    [Obsolete("For anchors hosted using ArSession_hostCloudAnchorAsync, the cloud anchor ID can be obtained from the callback or future object. This function will always return the empty string except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public override unsafe void ArAnchor_acquireCloudAnchorId(ArSession session, ArAnchor anchor,
       out sbyte* outCloudAnchorId) {
       ValidateSessionOrThrow(session);
       outCloudAnchorId = Get(anchor).As<Anchor>().CloudAnchorId.ToPointer();
     }
 
+    [Obsolete("For anchors hosted or resolved using async cloud anchor APIs, the state can be obtained from the callback or future object. This function will always return AR_CLOUD_ANCHOR_STATE_NONE except for anchors created using the deprecated functions ArSession_resolveAndAcquireNewCloudAnchor, ArSession_hostAndAcquireNewCloudAnchor, and ArSession_hostAndAcquireNewCloudAnchorWithTtl.")]
     public override void ArAnchor_getCloudAnchorState(ArSession session, ArAnchor anchor,
       out ArCloudAnchorState outState) {
       ValidateSessionOrThrow(session);
@@ -1218,6 +1225,7 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public override ArStatus ArFrame_acquireDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) {
       throw new NotImplementedException();
     }
@@ -1227,6 +1235,8 @@ namespace Mekin.ArCore {
     public override ArStatus ArFrame_acquireDepthImageMeters(ArSession session, ArFrame frame, out ArImage outDepthImage) {
       throw new NotImplementedException();
     }
+
+    [Obsolete("Deprecated in release 1.31.0. Please use ArFrame_acquireRawDepthImage16Bits instead, which expands the depth range from 8191mm to 65535mm. This deprecated version may be slower than ArFrame_acquireRawDepthImage16Bits due to the clearing of the top 3 bits per pixel.")]
     public override ArStatus ArFrame_acquireRawDepthImage(ArSession session, ArFrame frame, out ArImage outDepthImage) {
       throw new NotImplementedException();
     }
@@ -1273,15 +1283,18 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public override ArStatus ArSession_hostAndAcquireNewCloudAnchor(ArSession session, ArAnchor anchor, out ArAnchor outCloudAnchor) {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Use @c ::ArSession_resolveCloudAnchorAsync instead.")]
     public override unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId,
       out ArAnchor outCloudAnchor) {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public override ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays,
       out ArAnchor outCloudAnchor) {
       throw new NotImplementedException();
@@ -1788,6 +1801,7 @@ namespace Mekin.ArCore {
       Get(session).As<Session>().TextureNames = names;
     }
 
+    [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     public override void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list) {
       var configList = Get(list).As<List<CameraConfig>>();
       configList.Clear();
@@ -1812,6 +1826,7 @@ namespace Mekin.ArCore {
       }
     }
 
+    [Obsolete("Deprecated in release 1.26.0. Please see function documentation")]
     public override unsafe ArStatus ArSession_setPlaybackDataset(ArSession session, sbyte* mp4DatasetFilePath) {
       throw new NotImplementedException();
     }
@@ -1853,6 +1868,7 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Use ArEarth_resolveAnchorOnTerrainAsync instead.")]
     public override unsafe ArStatus ArEarth_resolveAndAcquireNewAnchorOnTerrain(ArSession session, ArEarth earth, double latitude,
       double longitude, double altitudeAboveTerrain, float* eusQuaternion4, out ArAnchor outAnchor) {
       throw new NotImplementedException();
@@ -1890,6 +1906,7 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_getState instead.")]
     public override void ArVpsAvailabilityFuture_getState(ArSession session, ArVpsAvailabilityFuture future, out ArFutureState outState) {
       throw new NotImplementedException();
     }
@@ -1899,9 +1916,12 @@ namespace Mekin.ArCore {
       throw new NotImplementedException();
     }
 
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_cancel instead.")]
     public override void ArVpsAvailabilityFuture_cancel(ArSession session, ArVpsAvailabilityFuture future, out int outWasCancelled) {
       throw new NotImplementedException();
     }
+
+    [Obsolete("Deprecated in release 1.37. Use ArFuture_release instead.")]
     public override void ArVpsAvailabilityFuture_release(ArVpsAvailabilityFuture future) {
       throw new NotImplementedException();
     }
@@ -1939,12 +1959,14 @@ namespace Mekin.ArCore {
       outVerticalAccuracyMeters = Get(geospatialPose).As<GeospatialPose>().VerticalAccuracy;
     }
 
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getEastUpSouthQuaternion instead.")]
     public override void ArGeospatialPose_getHeading(ArSession session, ArGeospatialPose geospatialPose,
       out double outHeadingDegrees) {
       ValidateSessionOrThrow(session);
       outHeadingDegrees = Get(geospatialPose).As<GeospatialPose>().Heading;
     }
 
+    [Obsolete("Deprecated in release 1.35.0. Please use ArGeospatialPose_getOrientationYawAccuracy instead.")]
     public override void ArGeospatialPose_getHeadingAccuracy(ArSession session, ArGeospatialPose geospatialPose,
       out double outHeadingAccuracyDegrees) {
       ValidateSessionOrThrow(session);
