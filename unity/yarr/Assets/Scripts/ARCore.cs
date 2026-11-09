@@ -109,271 +109,261 @@ namespace Mekin.ARCoreSamples {
     }
 
     void Update() {
-      var frameCount = Time.frameCount;
       if (_arCoreManager != null) {
-        // if (_arCoreManager.UpdatePending) {
-        //   Debug.Log($"{frameCount} Skiping ARCore update because an updating is pending");
-        //   return;
-        // }
-
         var session = _arCoreManager.Session;
         var frame = _frame;
 
-        /*if (status != ArStatus.Success) {
-          Debug.LogError($"ARCore update => {status}");
-        } else*/ {
-          Profiler.BeginSample("Acquire Mutex");
-          lock (_arCoreManager.Mutex) {
-            Profiler.EndSample();
+        Profiler.BeginSample("Acquire Mutex");
+        lock (_arCoreManager.Mutex) {
+          Profiler.EndSample();
 
-            using (new ProfilerScope("SetDisplayGeometry")) {
-              session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
-            }
+          using (new ProfilerScope("SetDisplayGeometry")) {
+            session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
+          }
 
-            if (_renderFeature) {
-              using (new ProfilerScope("Render Params")) {
-                var cameraName = frame.GetCameraTextureName(session);
-                if (cameraName != 0) {
-                  var displayTransform = Util.ComputeDisplayTransform(session, frame);
+          if (_renderFeature) {
+            using (new ProfilerScope("Render Params")) {
+              var cameraName = frame.GetCameraTextureName(session);
+              if (cameraName != 0) {
+                var displayTransform = Util.ComputeDisplayTransform(session, frame);
 
-                  using var camera = frame.AcquireCamera(session);
-                  using var intrinsics = new ArCameraIntrinsics(session);
-                  camera.GetTextureIntrinsics(session, intrinsics);
-                  intrinsics.GetImageDimensions(session, out var width, out var height);
+                using var camera = frame.AcquireCamera(session);
+                using var intrinsics = new ArCameraIntrinsics(session);
+                camera.GetTextureIntrinsics(session, intrinsics);
+                intrinsics.GetImageDimensions(session, out var width, out var height);
 
-                  _renderFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
-                }
+                _renderFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
               }
             }
+          }
 
-            // Get a temporary pose object to be reused a few times below
-            using var arPose = new ArPose(session, Pose.identity);
+          // Get a temporary pose object to be reused a few times below
+          using var arPose = new ArPose(session, Pose.identity);
 
-            // Update camera properties
-            if (_camera) {
-              using (new ProfilerScope("Camera Params")) {
-                using var arCamera = frame.AcquireCamera(session);
+          // Update camera properties
+          if (_camera) {
+            using (new ProfilerScope("Camera Params")) {
+              using var arCamera = frame.AcquireCamera(session);
 
-                arCamera.GetDisplayOrientedPose(session, arPose);
-                var cameraPose = arPose.GetPose(session);
-                _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
+              arCamera.GetDisplayOrientedPose(session, arPose);
+              var cameraPose = arPose.GetPose(session);
+              _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
 
-                _camera.projectionMatrix =
-                  arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
-              }
+              _camera.projectionMatrix =
+                arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
             }
+          }
 
-            using (var list = new ArTrackableList(session)) {
-              // Faces
-              using (new ProfilerScope("Update faces")) {
-                frame.GetUpdatedTrackables<ArAugmentedFace>(session, list);
-                foreach (var augmentedFace in list.ToEnumerable<ArAugmentedFace>(session)) {
-                  augmentedFace.GetCenterPose(session, arPose);
-                  var pose = arPose.GetPose(session);
+          using (var list = new ArTrackableList(session)) {
+            // Faces
+            using (new ProfilerScope("Update faces")) {
+              frame.GetUpdatedTrackables<ArAugmentedFace>(session, list);
+              foreach (var augmentedFace in list.ToEnumerable<ArAugmentedFace>(session)) {
+                augmentedFace.GetCenterPose(session, arPose);
+                var pose = arPose.GetPose(session);
 
-                  Mesh mesh = null;
+                Mesh mesh = null;
 
-                  if (_faces.TryGetValue(augmentedFace, out var transforms)) {
-                    augmentedFace.Release();
-                    if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
-                      mesh = meshFilter.sharedMesh;
-                    }
+                if (_faces.TryGetValue(augmentedFace, out var transforms)) {
+                  augmentedFace.Release();
+                  if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                    mesh = meshFilter.sharedMesh;
+                  }
+                } else {
+                  Debug.Log($"Detected face at {pose}");
+                  transforms = new FaceTransforms {
+                    Regions = new(),
+                  };
+
+                  if (_augmentedFacePrefab) {
+                    transforms.Center = Instantiate(_augmentedFacePrefab, transform, false);
                   } else {
-                    Debug.Log($"Detected face at {pose}");
-                    transforms = new FaceTransforms {
-                      Regions = new(),
-                    };
+                    transforms.Center = new GameObject().transform;
+                    transforms.Center.parent = transform;
+                  }
 
-                    if (_augmentedFacePrefab) {
-                      transforms.Center = Instantiate(_augmentedFacePrefab, transform, false);
+                  transforms.Center.gameObject.name = $"Augmented Face {augmentedFace.ToIntPtr()}";
+                  if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                    mesh = meshFilter.mesh; // creates a new mesh for this face
+                  }
+
+                  for (var i = 0; i <= (int) ArAugmentedFaceRegionType.ForeheadRight; i++) {
+                    Transform regionTransform;
+                    if (_augmentedFaceRegionPrefab) {
+                      regionTransform = Instantiate(_augmentedFaceRegionPrefab, transform, false);
                     } else {
-                      transforms.Center = new GameObject().transform;
-                      transforms.Center.parent = transform;
+                      regionTransform = new GameObject().transform;
+                      regionTransform.parent = transform;
                     }
 
-                    transforms.Center.gameObject.name = $"Augmented Face {augmentedFace.ToIntPtr()}";
-                    if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
-                      mesh = meshFilter.mesh; // creates a new mesh for this face
-                    }
-
-                    for (var i = 0; i <= (int)ArAugmentedFaceRegionType.ForeheadRight; i++) {
-                      Transform regionTransform;
-                      if (_augmentedFaceRegionPrefab) {
-                        regionTransform = Instantiate(_augmentedFaceRegionPrefab, transform, false);
-                      } else {
-                        regionTransform = new GameObject().transform;
-                        regionTransform.parent = transform;
-                      }
-
-                      transforms.Regions.Add(regionTransform);
-                    }
-
-                    _faces.Add(augmentedFace, transforms);
+                    transforms.Regions.Add(regionTransform);
                   }
 
-                  var trackingState = augmentedFace.GetTrackingState(session);
+                  _faces.Add(augmentedFace, transforms);
+                }
 
-                  transforms.Center.SetLocalPositionAndRotation(pose.position, pose.rotation);
-                  transforms.Center.gameObject.SetActive(trackingState == ArTrackingState.Tracking);
+                var trackingState = augmentedFace.GetTrackingState(session);
 
-                  if (transforms.Regions != null) {
-                    for (var i = 0; i < transforms.Regions.Count; i++) {
-                      augmentedFace.GetRegionPose(session, (ArAugmentedFaceRegionType)i, arPose);
-                      var regionPose = arPose.GetPose(session);
-                      transforms.Regions[i].SetLocalPositionAndRotation(regionPose.position, regionPose.rotation);
-                      transforms.Regions[i].gameObject.SetActive(trackingState == ArTrackingState.Tracking);
-                    }
+                transforms.Center.SetLocalPositionAndRotation(pose.position, pose.rotation);
+                transforms.Center.gameObject.SetActive(trackingState == ArTrackingState.Tracking);
+
+                if (transforms.Regions != null) {
+                  for (var i = 0; i < transforms.Regions.Count; i++) {
+                    augmentedFace.GetRegionPose(session, (ArAugmentedFaceRegionType) i, arPose);
+                    var regionPose = arPose.GetPose(session);
+                    transforms.Regions[i].SetLocalPositionAndRotation(regionPose.position, regionPose.rotation);
+                    transforms.Regions[i].gameObject.SetActive(trackingState == ArTrackingState.Tracking);
+                  }
+                }
+
+                if (mesh && trackingState == ArTrackingState.Tracking) {
+                  // Mesh will be wrong (looks like a flat disc) if the tracking state is not Tracking
+                  Util.UpdateMeshFromAugmentedFace(session, augmentedFace, mesh);
+                }
+              }
+            }
+
+            // Images
+            using (new ProfilerScope("Update images")) {
+              frame.GetUpdatedTrackables<ArAugmentedImage>(session, list);
+              foreach (var augmentedImage in list.ToEnumerable<ArAugmentedImage>(session)) {
+                var imageName = augmentedImage.GetName(session);
+                var trackingMethod = augmentedImage.GetTrackingMethod(session);
+                augmentedImage.GetCenterPose(session, arPose);
+                var pose = arPose.GetPose(session);
+
+                if (_augmentedImages.TryGetValue(augmentedImage, out var imageTransform)) {
+                  augmentedImage.Release();
+                } else {
+                  Debug.Log($"Detected image '{imageName}': {trackingMethod} at {pose}");
+                  imageTransform = Instantiate(_augmentedImagePrefab, parent: transform);
+                  _augmentedImages.Add(augmentedImage, imageTransform);
+                }
+
+                imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+              }
+            }
+
+            // See if we detected any planes
+            using (new ProfilerScope("Update Planes")) {
+              frame.GetUpdatedTrackables<ArPlane>(session, list);
+              foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
+                // Note: The enumerator acquires a strong reference to each plane
+
+                // If a plane was "subsumed", it means it got merged into the "subsumedBy" plane.
+                // ARCore keeps the subsumed plane around, which can be useful if you were using that plane before it
+                // it got merged into another one. ARCore will continue to update the subsumed plane, and it acts like
+                // a copy of the plane that subsumed it.
+                //
+                // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
+                // that have been subsumed.
+                using var subsumedBy = plane.AcquireSubsumedBy(session);
+                if (!subsumedBy.IsNull) {
+                  plane.Release();
+
+                  // Ignore subsumed (merged) planes
+                  continue;
+                }
+
+                plane.GetCenterPose(session, arPose);
+                var pose = arPose.GetPose(session);
+
+                Mesh mesh = null;
+                if (!_planes.TryGetValue(plane, out var planeObj)) {
+                  var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
+                  var type = plane.GetType(session);
+                  Debug.Log(
+                    $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
+
+                  planeObj = Instantiate(_planePrefab, transform);
+                  planeObj.name = $"{type} Plane {(long) plane.ToIntPtr():x}";
+                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                    // Force a new mesh on instantiation
+                    mesh = filter.mesh;
                   }
 
-                  if (mesh && trackingState == ArTrackingState.Tracking) {
-                    // Mesh will be wrong (looks like a flat disc) if the tracking state is not Tracking
-                    Util.UpdateMeshFromAugmentedFace(session, augmentedFace, mesh);
+                  _planes.Add(plane, planeObj);
+                } else {
+                  // We already have a reference to it, so it is safe to release this reference
+                  plane.Release();
+
+                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                    // If the GameObject already exists, then just get the sharedMesh
+                    mesh = filter.sharedMesh;
+                    mesh.name = $"Generated plane mesh";
                   }
+                }
+
+                planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
+
+                if (mesh) {
+                  Util.UpdateMeshFromPlanePolygon(session, plane, mesh);
                 }
               }
 
-              // Images
-              using (new ProfilerScope("Update images")) {
-                frame.GetUpdatedTrackables<ArAugmentedImage>(session, list);
-                foreach (var augmentedImage in list.ToEnumerable<ArAugmentedImage>(session)) {
-                  var imageName = augmentedImage.GetName(session);
-                  var trackingMethod = augmentedImage.GetTrackingMethod(session);
-                  augmentedImage.GetCenterPose(session, arPose);
-                  var pose = arPose.GetPose(session);
-
-                  if (_augmentedImages.TryGetValue(augmentedImage, out var imageTransform)) {
-                    augmentedImage.Release();
-                  } else {
-                    Debug.Log($"Detected image '{imageName}': {trackingMethod} at {pose}");
-                    imageTransform = Instantiate(_augmentedImagePrefab, parent: transform);
-                    _augmentedImages.Add(augmentedImage, imageTransform);
-                  }
-
-                  imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
-                }
-              }
-
-              // See if we detected any planes
-              using (new ProfilerScope("Update Planes")) {
-                frame.GetUpdatedTrackables<ArPlane>(session, list);
+              using (new ProfilerScope("Remove destroyed planes")) {
+                // Collect all existing planes
+                _planesToRemove.Clear();
+                session.GetAllTrackables<ArPlane>(list);
                 foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-                  // Note: The enumerator acquires a strong reference to each plane
+                  using (plane) {
+                    _planesToRemove.Add(plane);
+                  }
+                }
 
-                  // If a plane was "subsumed", it means it got merged into the "subsumedBy" plane.
-                  // ARCore keeps the subsumed plane around, which can be useful if you were using that plane before it
-                  // it got merged into another one. ARCore will continue to update the subsumed plane, and it acts like
-                  // a copy of the plane that subsumed it.
-                  //
-                  // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
-                  // that have been subsumed.
+                // Now find planes in our dictionary that no longer exist
+                foreach (var (plane, planeObj) in _planes) {
                   using var subsumedBy = plane.AcquireSubsumedBy(session);
-                  if (!subsumedBy.IsNull) {
-                    plane.Release();
-
-                    // Ignore subsumed (merged) planes
-                    continue;
-                  }
-
-                  plane.GetCenterPose(session, arPose);
-                  var pose = arPose.GetPose(session);
-
-                  Mesh mesh = null;
-                  if (!_planes.TryGetValue(plane, out var planeObj)) {
-                    var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
-                    var type = plane.GetType(session);
-                    Debug.Log(
-                      $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
-
-                    planeObj = Instantiate(_planePrefab, transform);
-                    planeObj.name = $"{type} Plane {(long) plane.ToIntPtr():x}";
-                    if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
-                      // Force a new mesh on instantiation
-                      mesh = filter.mesh;
-                    }
-
-                    _planes.Add(plane, planeObj);
-                  } else {
-                    // We already have a reference to it, so it is safe to release this reference
-                    plane.Release();
-
-                    if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
-                      // If the GameObject already exists, then just get the sharedMesh
-                      mesh = filter.sharedMesh;
-                      mesh.name = $"Generated plane mesh";
-                    }
-                  }
-
-                  planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
-
-                  if (mesh) {
-                    Util.UpdateMeshFromPlanePolygon(session, plane, mesh);
-                  }
-                }
-
-                using (new ProfilerScope("Remove destroyed planes")) {
-                  // Collect all existing planes
-                  _planesToRemove.Clear();
-                  session.GetAllTrackables<ArPlane>(list);
-                  foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-                    using (plane) {
-                      _planesToRemove.Add(plane);
-                    }
-                  }
-
-                  // Now find planes in our dictionary that no longer exist
-                  foreach (var (plane, planeObj) in _planes) {
-                    using var subsumedBy = plane.AcquireSubsumedBy(session);
-                    if (!subsumedBy.IsNull || !_planesToRemove.Contains(plane)) {
-                      // Plane doesn't exist; destroy it.
-                      if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
-                        if (meshFilter.sharedMesh) {
-                          Destroy(meshFilter.sharedMesh);
-                        }
+                  if (!subsumedBy.IsNull || !_planesToRemove.Contains(plane)) {
+                    // Plane doesn't exist; destroy it.
+                    if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                      if (meshFilter.sharedMesh) {
+                        Destroy(meshFilter.sharedMesh);
                       }
-
-                      Destroy(planeObj.gameObject);
-                    } else {
-                      // Keep this one
-                      _planesToRemove.Remove(plane);
                     }
-                  }
 
-                  // Finally, remove them from the dictionary. This has to be separate from the above loop because we can't
-                  // modify the dictionary while iterating it.
-                  foreach (var plane in _planesToRemove) {
-                    _planes.Remove(plane);
+                    Destroy(planeObj.gameObject);
+                  } else {
+                    // Keep this one
+                    _planesToRemove.Remove(plane);
                   }
+                }
+
+                // Finally, remove them from the dictionary. This has to be separate from the above loop because we can't
+                // modify the dictionary while iterating it.
+                foreach (var plane in _planesToRemove) {
+                  _planes.Remove(plane);
                 }
               }
             }
+          }
 
-            // Do a raycast
-            var hitSomething = false;
-            if (Touchscreen.current != null) {
-              var touch = Touchscreen.current.primaryTouch;
-              if (touch is {isInProgress: true}) {
-                using (new ProfilerScope("Raycast")) {
-                  using var rayHitList = new ArHitResultList(session);
-                  frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
+          // Do a raycast
+          var hitSomething = false;
+          if (Touchscreen.current != null) {
+            var touch = Touchscreen.current.primaryTouch;
+            if (touch is {isInProgress: true}) {
+              using (new ProfilerScope("Raycast")) {
+                using var rayHitList = new ArHitResultList(session);
+                frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
 
-                  foreach (var hit in rayHitList.ToEnumerable(session)) {
-                    hit.GetHitPose(session, arPose);
-                    var hitPose = arPose.GetPose(session);
+                foreach (var hit in rayHitList.ToEnumerable(session)) {
+                  hit.GetHitPose(session, arPose);
+                  var hitPose = arPose.GetPose(session);
 
-                    // First is closest, so only set position if first
-                    if (_hitTestObject && !hitSomething) {
-                      _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
-                    }
-
-                    hitSomething = true;
+                  // First is closest, so only set position if first
+                  if (_hitTestObject && !hitSomething) {
+                    _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
                   }
+
+                  hitSomething = true;
                 }
               }
             }
+          }
 
-            if (_hitTestObject && hitSomething) {
-              _hitTestObject.gameObject.SetActive(true);
-            }
+          if (_hitTestObject && hitSomething) {
+            _hitTestObject.gameObject.SetActive(true);
           }
         }
       }
