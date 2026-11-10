@@ -7,54 +7,54 @@ on:
     branches: [ "main" ]
 
 jobs:
-  test-build:
+  validate-package:
     runs-on: ubuntu-latest
+
+    env:
+      UPM_SERVICE_ACCOUNT_KEY_ID: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
+      UPM_SERVICE_ACCOUNT_KEY_SECRET: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0'
+      - name: Setup Environment
+        uses: ./.github/actions/setup-pkg-env
 
       # Run your cross-platform packaging script to generate test files
       - name: Run C# Packaging Script
         run: dotnet run --project ./package-maker/package-maker.csproj
 
-      # Upload the output as an ephemeral, internal GitHub Actions artifact
-      - name: Upload Package Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: com.mekin.arcore-folder # The name you will see in the UI
-          path: artifacts/              # The folder where your script outputs files
-          retention-days: 1             # Automatically deletes after 24 hours (great for testing)
-
-      - name: Install UPM CLI
+      - name: Read package version
+        id: version
         shell: bash
         run: |
-          curl -fsSL https://cdn.packages.unity.com/upm-cli/install.sh | bash
-          echo "$HOME/.upm/bin" >> "$GITHUB_PATH"
-
-      - name: Verify UPM
-        shell: bash
-        run: |
-          if command -v upm >/dev/null; then
-            upm --version
-          else
-            echo "UPM not found in PATH"
-            exit 1
-          fi
+          VERSION=$(cat artifacts/version.txt)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Pack and Sign package
-        env:
-          UPM_SERVICE_ACCOUNT_KEY_ID: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
-          UPM_SERVICE_ACCOUNT_KEY_SECRET: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
-        run: upm pack artifacts/package --organization "${{ secrets.UNITY_ORG_ID }}" --destination artifacts/
+        run: upm pack artifacts/staging/com.mekin.arcore --organization "${{ secrets.UNITY_ORG_ID }}" --destination artifacts/
 
-      - name: Upload signed package artifact
+      - name: Inspect generated package
+        run: |
+          ls -lah artifacts/
+
+      - name: Inflate to release folder
+        run: |
+          mkdir -p artifacts/release
+          PACKAGE=$(find artifacts -maxdepth 1 -name "*.tgz" | head -n 1)
+          echo "Inflating $PACKAGE"
+          tar -xzf "$PACKAGE" -C artifacts/release
+
+      - name: Inspect package
+        run: |
+          find artifacts/release | sort
+
+      # Upload the output as an ephemeral, internal GitHub Actions artifact
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: upm-package
-          path: "com.mekin.arcore-*.tgz"
+          name: artifacts               # The name you will see in the UI
+          path: artifacts               # The folder where your script outputs files
+          retention-days: 1             # Automatically deletes after 24 hours (great for testing)
