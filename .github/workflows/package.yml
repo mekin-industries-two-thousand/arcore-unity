@@ -24,9 +24,17 @@ jobs:
         run: dotnet run --project ./package-maker/package-maker.csproj
 
       # Upload the output as an ephemeral, internal GitHub Actions artifact
-      - name: Upload Test Artifact
+      - name: Upload Package Artifact
         uses: actions/upload-artifact@v4
         with:
           name: com.mekin.arcore # The name you will see in the UI
           path: artifacts/         # The folder where your script outputs files
           retention-days: 1        # Automatically deletes after 24 hours (great for testing)
+
+      - name: Pack and Sign UPM Package
+        uses: RageAgainstThePixel/upm-release@v2
+        with:
+          organization-id: ${{ secrets.UNITY_ORGANIZATION_ID }}
+          upm-service-account-key-id: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
+          upm-service-account-key-secret: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
+          package-json: 'artifacts/package/package.json' # Path to your package manifest

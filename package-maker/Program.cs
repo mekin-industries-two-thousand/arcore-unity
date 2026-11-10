@@ -1,21 +1,24 @@
-﻿using System.Text.Json;
+﻿using System.Formats.Tar;
+using System.IO.Compression;
+using System.Text.Json;
 
 var excludeList = new HashSet<string> {
   "Remote",
-  "Experimental"
+  "Experimental",
+  ".editorconfig"
 };
 
 CreatePackage(new PackageInfo {
     SourcePath = "unity/yarr/Packages/com.mekin.arcore",
     SamplePath = "unity/yarr/Assets/Scenes",
   },
-  destinationPath: "artifacts/com.mekin.arcore");
+  destinationPath: "artifacts/package");
 
 return 0;
 
 void CreatePackage(PackageInfo packageInfo, string destinationPath) {
   if (Directory.Exists(destinationPath)) {
-    Console.WriteLine($"Delete existing folder");
+    Console.WriteLine($"Delete existing folder {destinationPath}");
     Directory.Delete(destinationPath, recursive: true);
   }
 
@@ -77,7 +80,8 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
         CopyDirRecursive(subEntry, dirPath);
       }
     } else if (entry is FileInfo file) {
-      if (excludeList.Contains(Path.GetFileNameWithoutExtension(file.Name)) && file.Extension == ".meta") {
+      if (excludeList.Contains(file.Name) ||
+          (excludeList.Contains(Path.GetFileNameWithoutExtension(file.Name)) && file.Extension == ".meta")) {
         Console.WriteLine($"Skipping {entry.FullName} because it is in the exclude list.");
         return;
       }
@@ -86,6 +90,21 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
   }
 }
 
+#pragma warning disable CS8321
+void CreateTarball(string sourceDir, string outputPath) {
+  var outputDir = Path.GetDirectoryName(outputPath)!;
+
+  Console.WriteLine($"Create {outputDir}");
+  Directory.CreateDirectory(outputDir);
+
+  using var fileStream = File.Create(outputPath);
+  using var gzipStream = new GZipStream(fileStream, CompressionLevel.SmallestSize);
+
+  TarFile.CreateFromDirectory(sourceDir, gzipStream, includeBaseDirectory: true);
+  Console.WriteLine($"Created {outputPath}");
+}
+#pragma warning restore CS8321
+
 struct PackageInfo {
   public string SourcePath;
   public string SamplePath;
@@ -93,21 +112,23 @@ struct PackageInfo {
 
 class Package {
   public class Author {
-    public string name;
-    public string email;
-    public string url;
+    public string name = "";
+    public string email = "";
+    public string url = "";
   }
 
   public class Sample {
-    public string displayName;
-    public string path;
+    public string displayName = "";
+    public string path = "";
   }
 
   public string name = "";
   public string version = "";
   public string displayName = "";
   public string description = "";
-  public Author author;
+#pragma warning disable CS0649
+  public Author? author;
+#pragma warning restore CS0649
   public string[] keywords = [];
   public string license = "";
   public Sample[] samples = [];
