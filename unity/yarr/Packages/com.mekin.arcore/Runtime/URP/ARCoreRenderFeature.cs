@@ -87,7 +87,6 @@ namespace Mekin.ArCore {
       class PassData {
         public Material PassthroughMaterial;
         public Matrix4x4 DisplayTransform;
-        public uint TextureName;
         public float CrossFade;
       }
 
@@ -143,7 +142,6 @@ namespace Mekin.ArCore {
         using (var builder = renderGraph.AddRasterRenderPass<PassData>(passName, out var passData)) {
           passData.PassthroughMaterial = _settings.PassthroughMaterial;
           passData.DisplayTransform = DisplayTransform;
-          passData.TextureName = TextureName;
 
           if (_settings.FadeInSeconds > 0) {
             passData.CrossFade = Mathf.Min(_settings.FadeInSeconds, Time.time - _startTime.Value) /
