@@ -186,7 +186,7 @@ namespace Mekin.ArCore.Editor {
               );
 
               if (!string.IsNullOrEmpty(destinationFolder)) {
-                _ = instance.DownloadAsync(
+                _ = instance.DownloadArcoreimgAsync(
                   sourceUrl: "https://github.com/google-ar/arcore-android-sdk/raw/refs/heads/main/tools/arcoreimg",
                   destinationFolder);
               }
@@ -212,7 +212,43 @@ namespace Mekin.ArCore.Editor {
       }
     };
 
-    async Task DownloadAsync(string sourceUrl, string destinationFolder) {
+    async Task DownloadAsync(Task<HttpResponseMessage> messageTask, FileStream fileStream, int progressId) {
+      try {
+        using var response = await messageTask;
+        response.EnsureSuccessStatusCode();
+
+        var fileSize = response.Content.Headers.ContentLength;
+
+        await using var sourceStream = await response.Content.ReadAsStreamAsync();
+
+        float progress = 0;
+
+        Progress.Report(progressId, 0, "Downloading");
+        var task = Task.Run(async () => {
+          long totalBytesRead = 0;
+          int bytesRead;
+          var buffer = new byte[1024 * 1024];
+
+          while ((bytesRead = await sourceStream.ReadAsync(buffer)) > 0) {
+            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead));
+            totalBytesRead += bytesRead;
+            if (fileSize.HasValue) {
+              progress = (float) totalBytesRead / fileSize.Value;
+            }
+          }
+        });
+
+        while (await Task.WhenAny(task, Task.Delay(100)) != task) {
+          Progress.Report(progressId, progress, "Downloading");
+        }
+
+        await task; // rethrows exceptions
+      } finally {
+        Progress.Report(progressId, 1f, "Complete");
+      }
+    }
+
+    async Task DownloadArcoreimgAsync(string sourceUrl, string destinationFolder) {
       _isDownloading = true;
       try {
         using var client = new HttpClient();
@@ -220,32 +256,70 @@ namespace Mekin.ArCore.Editor {
         var stopwatch = new Stopwatch();
         stopwatch.Start();
 
-        var files = await Task.WhenAll(
-          client.GetByteArrayAsync($"{sourceUrl}/linux/arcoreimg"),
-          client.GetByteArrayAsync($"{sourceUrl}/macos/arcoreimg"),
-          client.GetByteArrayAsync($"{sourceUrl}/windows/arcoreimg.exe"));
+        var platforms = new[] {
+          RuntimePlatform.LinuxEditor, RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor
+        };
 
-        Debug.Log($"Downloaded ({string.Join(", ", files.Select(f => f.Length))}) in {stopwatch.ElapsedMilliseconds} ms");
+        string GetPlatformName(RuntimePlatform platform) => platform switch {
+          RuntimePlatform.LinuxEditor => "linux",
+          RuntimePlatform.OSXEditor => "macos",
+          RuntimePlatform.WindowsEditor => "windows",
+          _ => throw new NotSupportedException($"Unsupported platform {platform}")
+        };
 
-        var linux = Directory.CreateDirectory(Path.Combine(destinationFolder, "linux"));
-        var macos = Directory.CreateDirectory(Path.Combine(destinationFolder, "macos"));
-        var windows = Directory.CreateDirectory(Path.Combine(destinationFolder, "windows"));
+        string GetFilename(RuntimePlatform platform) => platform switch {
+          RuntimePlatform.LinuxEditor => "arcoreimg",
+          RuntimePlatform.OSXEditor => "arcoreimg",
+          RuntimePlatform.WindowsEditor => "arcoreimg.exe",
+          _ => throw new NotSupportedException($"Unsupported platform {platform}")
+        };
 
-        if (Application.platform == RuntimePlatform.LinuxEditor) {
-          Cli.ExeCommand("chmod", $"+x {Path.Combine(linux.FullName, "arcoreimg")}");
+        var sourceUrls = platforms
+          .Select(platform => $"{sourceUrl}/{GetPlatformName(platform)}/{GetFilename(platform)}")
+          .ToArray();
+
+        var destinationPaths = platforms
+          .Select(platform =>
+            Path.Combine(destinationFolder, GetPlatformName(platform), $"{GetFilename(platform)}"))
+          .ToArray();
+
+        // Ensure destination exists
+        Array.ForEach(destinationPaths, path => Directory.CreateDirectory(Path.GetDirectoryName(path)!));
+
+        var fileStreams = Array.Empty<FileStream>();
+        var progressId = Progress.Start("Downloading arcoreimg");
+
+        var childIds = platforms
+          .Select(platform =>
+            Progress.Start(GetPlatformName(platform), "Starting", Progress.Options.None, progressId))
+          .ToArray();
+
+        try {
+          fileStreams = destinationPaths.Select(path => File.Create(path)).ToArray();
+          await Task.WhenAll(Enumerable
+            .Range(0, sourceUrls.Length)
+            .Select(index => DownloadAsync(
+              client.GetAsync(sourceUrls[index], HttpCompletionOption.ResponseHeadersRead),
+              fileStreams[index],
+              childIds[index])
+            )
+          );
+
+          Progress.Finish(progressId);
+
+          // Ensure executible on unix-like platforms
+          for (var i = 0; i < platforms.Length; i++) {
+            if (Application.platform == platforms[i] && platforms[i] != RuntimePlatform.WindowsEditor) {
+              Cli.ExeCommand("chmod", $"+x \"{destinationPaths[i]}\"");
+            }
+          }
+
+          _arcoreimgPath = Path.GetFullPath(destinationFolder);
+          Save(saveAsText: true);
+        } finally {
+          Array.ForEach(fileStreams, s => s?.Dispose());
+          Array.ForEach(childIds, id => Progress.Finish(id));
         }
-
-        if (Application.platform == RuntimePlatform.OSXEditor) {
-          Cli.ExeCommand("chmod", $"+x \"{Path.Combine(macos.FullName, "arcoreimg")}\"");
-        }
-
-        await Task.WhenAll(
-          File.WriteAllBytesAsync(Path.Combine(linux.FullName, "arcoreimg"), files[0]), // todo(tim): Make executable
-          File.WriteAllBytesAsync(Path.Combine(macos.FullName, "arcoreimg"), files[1]),
-          File.WriteAllBytesAsync(Path.Combine(windows.FullName, "arcoreimg.exe"), files[2]));
-
-        _arcoreimgPath = Path.GetFullPath(destinationFolder);
-        Save(saveAsText: true);
       } catch (Exception e) {
         Debug.LogException(e);
       } finally {
