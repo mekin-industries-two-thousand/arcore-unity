@@ -9,18 +9,21 @@ CreatePackage(new PackageInfo {
     SourcePath = "unity/yarr/Packages/com.mekin.arcore",
     SamplePath = "unity/yarr/Assets/Scenes",
   },
-  destinationPath: "Packages/com.mekin.arcore");
+  destinationPath: "artifacts/com.mekin.arcore");
 
 return 0;
 
 void CreatePackage(PackageInfo packageInfo, string destinationPath) {
   if (Directory.Exists(destinationPath)) {
+    Console.WriteLine($"Delete existing folder");
     Directory.Delete(destinationPath, recursive: true);
   }
 
+  Console.WriteLine($"Create directory {destinationPath}");
   Directory.CreateDirectory(destinationPath);
 
   // Copy package structure
+  Console.WriteLine($"Copy package structure");
   foreach (var entry in new DirectoryInfo(packageInfo.SourcePath).EnumerateFileSystemInfos()) {
     CopyDirRecursive(entry, destinationPath);
   }
@@ -30,6 +33,7 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
   foreach (var dir in new DirectoryInfo(packageInfo.SamplePath).EnumerateDirectories()) {
     var sample = Path.Combine(destinationPath, "Samples~", dir.Name);
     samples.Add(sample);
+    Console.WriteLine($"Copy sample {sample}");
     CopyDirRecursive(dir, sample);
   }
 
@@ -39,6 +43,7 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
     IncludeFields = true,
   })!;
 
+  Console.WriteLine($"Rewrite package.json");
   File.WriteAllText(packageJsonPath, JsonSerializer.Serialize(package, new JsonSerializerOptions {
     IncludeFields = true,
     WriteIndented = true,
@@ -61,7 +66,10 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
 
   void CopyDirRecursive(FileSystemInfo entry, string target) {
     if (entry is DirectoryInfo dir) {
-      if (excludeList.Contains(entry.Name)) return;
+      if (excludeList.Contains(entry.Name)) {
+        Console.WriteLine($"Skipping {entry.FullName} because it is in the exclude list.");
+        return;
+      }
 
       var dirPath = Path.Combine(target, entry.Name);
       Directory.CreateDirectory(dirPath);
@@ -69,7 +77,10 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
         CopyDirRecursive(subEntry, dirPath);
       }
     } else if (entry is FileInfo file) {
-      if (excludeList.Contains(Path.GetFileNameWithoutExtension(file.Name)) && file.Extension == ".meta") return;
+      if (excludeList.Contains(Path.GetFileNameWithoutExtension(file.Name)) && file.Extension == ".meta") {
+        Console.WriteLine($"Skipping {entry.FullName} because it is in the exclude list.");
+        return;
+      }
       File.Copy(file.FullName, Path.Combine(target, entry.Name), overwrite: true);
     }
   }

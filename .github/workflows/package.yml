@@ -1,0 +1,32 @@
+name: Test Packaging Pipeline
+
+on:
+  push:
+    branches: [ "main" ] # Triggers on standard commits, perfect for quick testing
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0'
+
+      # Run your cross-platform packaging script to generate test files
+      - name: Run C# Packaging Script
+        run: dotnet run --project ./package-maker/package-maker.csproj
+
+      # Upload the output as an ephemeral, internal GitHub Actions artifact
+      - name: Upload Test Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: com.mekin.arcore # The name you will see in the UI
+          path: artifacts/         # The folder where your script outputs files
+          retention-days: 1        # Automatically deletes after 24 hours (great for testing)
