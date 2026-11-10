@@ -31,18 +31,16 @@ jobs:
           path: artifacts/              # The folder where your script outputs files
           retention-days: 1             # Automatically deletes after 24 hours (great for testing)
 
-      - name: Pack and Sign UPM Package
-        uses: RageAgainstThePixel/upm-release@v2
-        with:
-          organization-id: ${{ secrets.UNITY_ORGANIZATION_ID }}
-          upm-service-account-key-id: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
-          upm-service-account-key-secret: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
-          package-json: 'artifacts/package/package.json' # Path to your package manifest
-          create-release: false
+      - name: Install UPM CLI
+        shell: bash
+        run: curl -fsSL https://cdn.packages.unity.com/upm-cli/install.sh | bash
 
-      - name: Upload signed package artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: com.mekin.arcore
-          # The action outputs the exact file path under the 'tarball' key
-          path: ${{ steps.upm-pack.outputs.tarball }}
+      - name: Verify UPM
+        shell: bash
+        run: |
+          if command -v upm >/dev/null; then
+            upm --version
+          else
+            echo "UPM not found in PATH"
+            exit 1
+          fi
