@@ -12,6 +12,8 @@ namespace Mekin.ArCore {
     static readonly int s_DisplayTransform = Shader.PropertyToID("_DisplayTransform");
     static readonly int s_CrossFade = Shader.PropertyToID("_CrossFade");
 
+    public const string DefaultMaterialPath = "Packages/com.mekin.arcore/Runtime/URP/ArCamera.mat";
+
     [SerializeField] Settings _settings;
 
     RenderPass _scriptablePass;
@@ -40,6 +42,16 @@ namespace Mekin.ArCore {
 
     /// <inheritdoc/>
     public override void Create() {
+      if (_settings == null) {
+        _settings = new Settings();
+      }
+
+#if UNITY_EDITOR
+      if (_settings.PassthroughMaterial == null) {
+        _settings.PassthroughMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(DefaultMaterialPath);
+      }
+#endif
+
       _scriptablePass = new RenderPass(_settings);
       _scriptablePass.renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
     }
@@ -54,7 +66,7 @@ namespace Mekin.ArCore {
     [Serializable]
     public class Settings {
       public Material PassthroughMaterial;
-      public float FadeInSeconds;
+      public float FadeInSeconds = 2;
     }
 
     class RenderPass : ScriptableRenderPass {
