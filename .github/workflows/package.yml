@@ -27,9 +27,9 @@ jobs:
       - name: Upload Package Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: com.mekin.arcore # The name you will see in the UI
-          path: artifacts/         # The folder where your script outputs files
-          retention-days: 1        # Automatically deletes after 24 hours (great for testing)
+          name: com.mekin.arcore-folder # The name you will see in the UI
+          path: artifacts/              # The folder where your script outputs files
+          retention-days: 1             # Automatically deletes after 24 hours (great for testing)
 
       - name: Pack and Sign UPM Package
         uses: RageAgainstThePixel/upm-release@v2
@@ -38,3 +38,11 @@ jobs:
           upm-service-account-key-id: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
           upm-service-account-key-secret: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
           package-json: 'artifacts/package/package.json' # Path to your package manifest
+          create-release: false
+
+      - name: Upload signed package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: com.mekin.arcore
+          # The action outputs the exact file path under the 'tarball' key
+          path: ${{ steps.upm-pack.outputs.tarball }}
