@@ -19,8 +19,19 @@
   "license": "MIT",
   "samples": [
     {
+      "displayName": "Shared Assets (Import First)",
+      "path": "Samples~/SharedAssets",
+      "description": "Import this first! All other samples depend on these shared assets."
+    },
+    {
+      "displayName": "World Tracking",
+      "path": "Samples~/WorldTracking",
+      "description": "Demonstrates basic 6 dof world tracking, image tracking, and plane detection."
+    },
+    {
       "displayName": "Face Tracking",
-      "path": "Samples~/FaceTracking"
+      "path": "Samples~/FaceTracking",
+      "description": "Enables face tracking using the front-facing (selfie) camera."
     }
   ]
 }
