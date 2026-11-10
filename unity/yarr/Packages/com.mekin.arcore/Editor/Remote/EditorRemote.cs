@@ -50,13 +50,13 @@ namespace Mekin.ArCore.Editor {
 
         using (WaitForResponse(ResponseId.ArFrame_hitTest, out var reader)) {
           var count = reader.ReadInt32();
-          var list = Emulator.Get(resultList).As<List<Emulator.HitResult>>();
+          var list = WorldEmulator.Get(resultList).As<List<WorldEmulator.HitResult>>();
           list.Clear();
           for (var i = 0; i < count; i++) {
             var distance = reader.ReadSingle();
             var pose = DeserializePose(reader);
             var trackable = (nint)reader.ReadInt64();
-            list.Add(new Emulator.HitResult {
+            list.Add(new WorldEmulator.HitResult {
               Distance = distance,
               Pose = pose,
               // Trackable = ?

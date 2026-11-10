@@ -211,7 +211,31 @@ public class PropertyMethod {
 
       yield return "}";
     }
+  }
+}
 
+public class AutoProperty : Member {
+  public bool HasSetter;
+  public Modifier SetterModifiers;
+  public string? Value;
+
+  public override IEnumerable<string> GetDefinition() {
+    IEnumerable<string> Parts() {
+      yield return Decl;
+      yield return "{";
+      yield return "get;";
+      if (HasSetter) {
+        yield return SetterModifiers.ToKeywords().Append("set;").JoinNotNullOrEmpty(' ');
+      }
+      yield return "}";
+
+      if (!string.IsNullOrEmpty(Value)) {
+        yield return "=";
+        yield return $"{Value};";
+      }
+    }
+
+    yield return string.Join(' ', Parts());
   }
 }
 

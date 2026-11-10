@@ -2,7 +2,7 @@
 
 var excludeList = new HashSet<string> {
   "Remote",
-  "Emulator"
+  "Experimental"
 };
 
 CreatePackage(new PackageInfo {

@@ -7,12 +7,10 @@ using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace Mekin.ArCore {
-  public partial class Emulator : EmulatorBase {
-    public static EmulatorBase Instance { get; set; } = new Emulator();
+  partial class WorldEmulator : Emulator {
+    public ArAvailability Availability { get; set; } = ArAvailability.SupportedInstalled;
 
-    public ArAvailability Availability { get; set; } = ArAvailability.UnsupportedDeviceNotCapable;
-
-    public Emulator() {
+    public WorldEmulator() {
       if (UnityEngine.Camera.main) {
         UnityCameraParams.SetFrom(UnityEngine.Camera.main);
       }
@@ -85,7 +83,7 @@ namespace Mekin.ArCore {
       readonly TDevice _obj;
       public Helper(TDevice obj) => _obj = obj;
       public TEmulated As<TEmulated>() where TEmulated : class => GetAs<TEmulated, TDevice>(_obj);
-      public void Destroy<T>() where T : ValueType => Emulator.Destroy<T>(_obj.ToIntPtr());
+      public void Destroy<T>() where T : ValueType => WorldEmulator.Destroy<T>(_obj.ToIntPtr());
       public void Release<T>() where T : ReferenceType => As<T>().Release();
     }
 
@@ -250,7 +248,7 @@ namespace Mekin.ArCore {
       public virtual ArStatus Pause() => ArStatus.Success;
       public virtual ArStatus Resume() => ArStatus.Success;
 
-      public virtual ArStatus Update(Emulator emulator, Frame frame) {
+      public virtual ArStatus Update(WorldEmulator emulator, Frame frame) {
         // Update camera
         Camera.ProjectionMatrix = emulator.UnityCameraParams.ProjectionMatrix;
 

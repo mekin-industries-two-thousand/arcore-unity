@@ -3,7 +3,7 @@
 namespace Mekin.ArCore {
   public abstract class EmulatorScriptableObject : ScriptableObject {
     public virtual void Update() {
-      if (Emulator.Instance is Emulator e && Camera.main) {
+      if (Emulator.Instance is WorldEmulator e && Camera.main) {
         e.UnityCameraParams.SetFrom(Camera.main);
       }
     }

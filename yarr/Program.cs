@@ -265,15 +265,25 @@ static class Program {
       SeparateMembers = true,
     };
 
-    var emulatorBase = new Class {
-      Modifiers = Modifier.Public | Modifier.Abstract | Modifier.Partial,
-      Name = "EmulatorBase",
-      Renderables = [.. emulatorMethods],
+    var emulator = new Class {
+      Modifiers = Modifier.Public | Modifier.Partial,
+      Name = "Emulator",
       Namespace = "Mekin.ArCore",
       SeparateMembers = true,
     };
 
-    var emulator = Emulator.GenerateEmulator();
+    emulator.Renderables = [
+      new AutoProperty {
+        Modifiers = Modifier.Public | Modifier.Static,
+        Type = emulator,
+        Name = "Instance",
+        HasSetter = true,
+        Value = "new()",
+      },
+      .. emulatorMethods
+    ];
+
+    var worldEmulator = Emulator.GenerateWorldEmulator(emulator);
 
     var emulatorShim = new Class {
       Modifiers = Modifier.Public | Modifier.Static,
@@ -318,15 +328,15 @@ static class Program {
 
     WriteFile(new CSharp.File {
       Comments = [_license],
-      Namespace = emulatorBase.Namespace,
-      Renderables = [emulatorBase],
-    }, Path.Combine(_packagePath, "Runtime", "Emulator", "EmulatorBase.gen.cs"));
+      Namespace = emulator.Namespace,
+      Renderables = [emulator],
+    }, Path.Combine(_packagePath, "Runtime", "Emulator", "Emulator.gen.cs"));
 
     WriteFile(new CSharp.File {
       Comments = [_license],
-      Namespace = emulator.Namespace,
-      Renderables = [emulator,],
-    }, Path.Combine(_packagePath, "Runtime", "Emulator", "Emulator.gen.cs"));
+      Namespace = worldEmulator.Namespace,
+      Renderables = [worldEmulator,],
+    }, Path.Combine(_packagePath, "Runtime", "Experimental", "WorldEmulator.gen.cs"));
 
     foreach (var (functionName, suggestion) in suggestions) {
       Console.WriteLine($"  {functionName}:");

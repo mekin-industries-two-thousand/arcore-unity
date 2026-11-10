@@ -83,14 +83,5 @@ namespace Mekin.ArCore.Interop {
       ArString_release(unmanagedString);
       return str;
     }
-
-    public static NativeArray<T> ToNativeArray<T>(Span<T> span, Allocator allocator) where T : unmanaged {
-      var array = new NativeArray<T>(span.Length, allocator, NativeArrayOptions.UninitializedMemory);
-      fixed (T* src = span) {
-        UnsafeUtility.MemCpy(array.GetUnsafePtr(), src, UnsafeUtility.SizeOf<T>() * span.Length);
-      }
-
-      return array;
-    }
   }
 }

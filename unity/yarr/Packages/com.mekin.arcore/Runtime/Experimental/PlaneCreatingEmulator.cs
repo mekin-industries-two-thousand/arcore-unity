@@ -44,7 +44,7 @@ namespace Mekin.ArCore {
       }
     }
 
-    protected class MyEmulator : Emulator {
+    protected class MyEmulator : WorldEmulator {
       public int MaxPlaneCount;
       public int MinVertexCount;
       public int MaxVertexCount;
@@ -62,7 +62,7 @@ namespace Mekin.ArCore {
       }
 
       public class MySession : Session {
-        public override ArStatus Update(Emulator emulator, Frame frame) {
+        public override ArStatus Update(WorldEmulator emulator, Frame frame) {
           if (emulator is MyEmulator e) {
             var union = Trackables.Union(e._planes).ToList();
             Trackables.Clear();

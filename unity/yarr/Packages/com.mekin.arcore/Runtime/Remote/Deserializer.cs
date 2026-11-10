@@ -66,7 +66,7 @@ namespace Mekin.ArCore {
       return array;
     }
 
-    public static void Deserialize(byte[] data, Emulator.Frame frame) {
+    public static void Deserialize(byte[] data, WorldEmulator.Frame frame) {
       using (var inputStream = new MemoryStream(data))
       using (var deflateStream = new DeflateStream(inputStream, CompressionMode.Decompress))
       using (var bufferedStream = new BufferedStream(deflateStream, 8192))
@@ -75,9 +75,9 @@ namespace Mekin.ArCore {
       }
     }
 
-    public static void Deserialize(BinaryReader reader, Emulator.Frame frame) {
+    public static void Deserialize(BinaryReader reader, WorldEmulator.Frame frame) {
       frame.Timestamp = reader.ReadInt64();
-      frame.AndroidSensorPose = Deserialize<Emulator.NativePose>(reader);
+      frame.AndroidSensorPose = Deserialize<WorldEmulator.NativePose>(reader);
       frame.PointCloudState = Deserialize<ArStatus>(reader);
       if (frame.PointCloudState == ArStatus.Success) {
         frame.PointCloud = new() {
@@ -85,7 +85,7 @@ namespace Mekin.ArCore {
         };
 
         var numberOfPoints = reader.ReadInt32();
-        frame.PointCloud.Data = Deserialize<Emulator.Vec3>(reader, numberOfPoints);
+        frame.PointCloud.Data = Deserialize<WorldEmulator.Vec3>(reader, numberOfPoints);
         frame.PointCloud.Ids = Deserialize<int>(reader, numberOfPoints);
       } else {
         frame.PointCloud = null;

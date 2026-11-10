@@ -34,9 +34,10 @@ public class Emulator {
     };
   }
 
-  public static Class GenerateEmulator() => new() {
-    Modifiers = Modifier.Public | Modifier.Partial,
-    Name = "Emulator",
+  public static Class GenerateWorldEmulator(Class emulator) => new() {
+    Modifiers = Modifier.Partial | Modifier.Public,
+    Name = "WorldEmulator",
+    Implements = [emulator],
     Namespace = "Mekin.ArCore",
     Renderables = [.. GenerateClasses()],
     SeparateMembers = true,

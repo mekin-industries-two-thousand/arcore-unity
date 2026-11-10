@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace Mekin.ArCore {
-  partial class Emulator {
+  partial class WorldEmulator {
     public class World {
       public readonly struct Atter {
         readonly int _frame;
