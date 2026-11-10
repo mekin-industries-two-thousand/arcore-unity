@@ -20,7 +20,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: ArCamera
+  m_Name: ARCoreCameraPassthrough
   m_Shader: {fileID: 4800000, guid: c05ce2256a34b0543b77c2f90154b5b8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0

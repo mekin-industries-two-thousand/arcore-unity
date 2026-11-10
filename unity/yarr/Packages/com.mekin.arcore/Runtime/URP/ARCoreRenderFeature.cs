@@ -12,7 +12,7 @@ namespace Mekin.ArCore {
     static readonly int s_DisplayTransform = Shader.PropertyToID("_DisplayTransform");
     static readonly int s_CrossFade = Shader.PropertyToID("_CrossFade");
 
-    public const string DefaultMaterialPath = "Packages/com.mekin.arcore/Runtime/URP/ArCamera.mat";
+    public const string DefaultMaterialPath = "Packages/com.mekin.arcore/Runtime/URP/ARCoreCameraPassthrough.mat";
 
     [SerializeField] Settings _settings;
 
