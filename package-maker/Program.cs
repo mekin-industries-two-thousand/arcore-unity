@@ -126,6 +126,7 @@ class Package {
   public string version = "";
   public string displayName = "";
   public string description = "";
+  public string unity = "";
 #pragma warning disable CS0649
   public Author? author;
 #pragma warning restore CS0649
