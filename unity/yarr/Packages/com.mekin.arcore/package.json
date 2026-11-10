@@ -12,10 +12,9 @@
   "keywords": [
     "arcore",
     "ar",
-    "xr",
     "augmented reality",
-    "augment"
+    "mekin",
+    "xr"
   ],
-  "license": "MIT",
-  "samples": []
+  "license": "MIT"
 }
