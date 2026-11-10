@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 0
-    path: Assets/Scenes/SampleScene.unity
+    path: Assets/Samples/WorldTracking/WorldTracking.unity
     guid: 332f458e0ee073f489e2a5e5616d9241
   - enabled: 0
     path: Assets/Scenes/RemoteTest.unity
