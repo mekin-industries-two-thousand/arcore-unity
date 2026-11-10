@@ -48,7 +48,7 @@ namespace Mekin.ARCoreSamples {
 
     readonly HashSet<ArPlane> _planesToRemove = new();
 
-    ARCoreRenderFeature _renderFeature;
+    ARCoreCameraPassthroughRendererFeature _cameraPassthroughRendererFeature;
 
     ArFrame _frame;
 
@@ -65,10 +65,10 @@ namespace Mekin.ARCoreSamples {
       }
 
       if (_rendererData) {
-        if (_rendererData.TryGetRendererFeature(out _renderFeature)) {
-          Debug.Log($"Got reference to {nameof(ARCoreRenderFeature)}");
+        if (_rendererData.TryGetRendererFeature(out _cameraPassthroughRendererFeature)) {
+          Debug.Log($"Got reference to {nameof(ARCoreCameraPassthroughRendererFeature)}");
         } else {
-          Debug.LogError($"Unable to get render feature of type {nameof(ARCoreRenderFeature)}");
+          Debug.LogError($"Unable to get render feature of type {nameof(ARCoreCameraPassthroughRendererFeature)}");
         }
       }
 
@@ -121,7 +121,7 @@ namespace Mekin.ARCoreSamples {
             session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
           }
 
-          if (_renderFeature) {
+          if (_cameraPassthroughRendererFeature) {
             using (new ProfilerScope("Render Params")) {
               var cameraName = frame.GetCameraTextureName(session);
               if (cameraName != 0) {
@@ -132,7 +132,7 @@ namespace Mekin.ARCoreSamples {
                 camera.GetTextureIntrinsics(session, intrinsics);
                 intrinsics.GetImageDimensions(session, out var width, out var height);
 
-                _renderFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
+                _cameraPassthroughRendererFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
               }
             }
           }

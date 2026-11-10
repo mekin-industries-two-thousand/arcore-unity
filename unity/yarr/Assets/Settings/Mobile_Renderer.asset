@@ -25,8 +25,8 @@ MonoBehaviour:
     probeSamplingDebugTexture: {fileID: 0}
     probeVolumeBlendStatesCS: {fileID: 0}
   m_RendererFeatures:
-  - {fileID: 256030173802314330}
-  m_RendererFeatureMap: 5aba4429169a8d03l
+  - {fileID: 3432323079605344986}
+  m_RendererFeatureMap: da5a40daa70fa22fl
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -55,7 +55,7 @@ MonoBehaviour:
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
   m_TileOnlyMode: 0
---- !u!114 &256030173802314330
+--- !u!114 &3432323079605344986
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -66,8 +66,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ca089735e50b364fbf9f3e3eec01de0, type: 3}
   m_Name: ARCoreRenderFeature
-  m_EditorClassIdentifier: Assembly-CSharp::Mekin.ArCore.ARCoreRenderFeature
+  m_EditorClassIdentifier: Mekin.ArCore.Runtime::Mekin.ArCore.ARCoreRenderFeature
   m_Active: 1
   _settings:
     PassthroughMaterial: {fileID: 2100000, guid: 8bb0ae92ab63e614fa26a3b603891527, type: 2}
-    FadeInSeconds: 1
+    FadeInSeconds: 2

@@ -8,7 +8,7 @@ using AOT;
 using Mekin.ArCore.Interop;
 
 namespace Mekin.ArCore {
-  public class ARCoreRenderFeature : ScriptableRendererFeature {
+  public class ARCoreCameraPassthroughRendererFeature : ScriptableRendererFeature {
     static readonly int s_DisplayTransform = Shader.PropertyToID("_DisplayTransform");
     static readonly int s_CrossFade = Shader.PropertyToID("_CrossFade");
 
