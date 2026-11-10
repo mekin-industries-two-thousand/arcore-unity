@@ -46,3 +46,15 @@ jobs:
             echo "UPM not found in PATH"
             exit 1
           fi
+
+      - name: Pack and Sign package
+        env:
+          UPM_SERVICE_ACCOUNT_KEY_ID: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
+          UPM_SERVICE_ACCOUNT_KEY_SECRET: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
+        run: upm pack artifacts/package --organization "${{ secrets.UNITY_ORG_ID }}" --destination artifacts/
+
+      - name: Upload signed package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: upm-package
+          path: "com.mekin.arcore-*.tgz"

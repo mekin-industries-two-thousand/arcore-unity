@@ -2,17 +2,11 @@
 using System.IO.Compression;
 using System.Text.Json;
 
-var excludeList = new HashSet<string> {
-  "Remote",
-  "Experimental",
-  ".editorconfig"
-};
-
 CreatePackage(new PackageInfo {
     SourcePath = "unity/yarr/Packages/com.mekin.arcore",
-    SamplePath = "unity/yarr/Assets/Scenes",
+    SamplePath = "unity/yarr/Assets/Samples",
   },
-  destinationPath: "artifacts/package");
+  destinationPath: "artifacts/staging");
 
 return 0;
 
@@ -22,70 +16,42 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
     Directory.Delete(destinationPath, recursive: true);
   }
 
-  Console.WriteLine($"Create directory {destinationPath}");
-  Directory.CreateDirectory(destinationPath);
-
   // Copy package structure
   Console.WriteLine($"Copy package structure");
-  foreach (var entry in new DirectoryInfo(packageInfo.SourcePath).EnumerateFileSystemInfos()) {
-    CopyDirRecursive(entry, destinationPath);
-  }
+  var sourceDir = new DirectoryInfo(packageInfo.SourcePath);
+  CopyDirRecursive(sourceDir, destinationPath);
 
-  // Copy samples
-  var samples = new List<string>();
-  foreach (var dir in new DirectoryInfo(packageInfo.SamplePath).EnumerateDirectories()) {
-    var sample = Path.Combine(destinationPath, "Samples~", dir.Name);
-    samples.Add(sample);
-    Console.WriteLine($"Copy sample {sample}");
-    CopyDirRecursive(dir, sample);
-  }
-
-  // Touch up package.json
-  var packageJsonPath = Path.Combine(destinationPath, "package.json");
+  // Read package json
+  var packageJsonPath = Path.Combine(destinationPath, sourceDir.Name, "package.json");
   var package = JsonSerializer.Deserialize<Package>(File.ReadAllText(packageJsonPath), options: new() {
     IncludeFields = true,
   })!;
 
-  Console.WriteLine($"Rewrite package.json");
-  File.WriteAllText(packageJsonPath, JsonSerializer.Serialize(package, new JsonSerializerOptions {
-    IncludeFields = true,
-    WriteIndented = true,
-  }));
+  Console.WriteLine($"Copy {package.samples?.Length ?? 0} samples");
 
-  // Validate sample paths
-  var missingSamples = new List<string>();
-  foreach (var sample in package.samples) {
-    var path = Path.Combine(destinationPath, sample.path);
-    if (!Directory.Exists(path)) {
-      missingSamples.Add(path);
+  // Copy samples
+  foreach (var sample in package.samples ?? []) {
+    var srcPath = sample.path.Replace("Samples~", packageInfo.SamplePath);
+    var dstPath = Path.Combine(destinationPath, sourceDir.Name, sample.path);
+    Console.WriteLine($"Copy sample '{sample.displayName}' from {srcPath} to {dstPath}");
+    foreach (var entry in new DirectoryInfo(srcPath).EnumerateFileSystemInfos()) {
+      CopyDirRecursive(entry, dstPath);
     }
   }
 
-  if (missingSamples.Count > 0) {
-    throw new InvalidDataException($"Missing samples:\n{string.Join('\n', missingSamples)}");
-  }
+  File.WriteAllText(Path.Combine("artifacts", "version.txt"), package.version);
 
   return;
 
-  void CopyDirRecursive(FileSystemInfo entry, string target) {
+  void CopyDirRecursive(FileSystemInfo entry, string targetDirectory) {
+    Directory.CreateDirectory(targetDirectory);
     if (entry is DirectoryInfo dir) {
-      if (excludeList.Contains(entry.Name)) {
-        Console.WriteLine($"Skipping {entry.FullName} because it is in the exclude list.");
-        return;
-      }
-
-      var dirPath = Path.Combine(target, entry.Name);
-      Directory.CreateDirectory(dirPath);
+      var dirPath = Path.Combine(targetDirectory, entry.Name);
       foreach (var subEntry in dir.EnumerateFileSystemInfos()) {
         CopyDirRecursive(subEntry, dirPath);
       }
     } else if (entry is FileInfo file) {
-      if (excludeList.Contains(file.Name) ||
-          (excludeList.Contains(Path.GetFileNameWithoutExtension(file.Name)) && file.Extension == ".meta")) {
-        Console.WriteLine($"Skipping {entry.FullName} because it is in the exclude list.");
-        return;
-      }
-      File.Copy(file.FullName, Path.Combine(target, entry.Name), overwrite: true);
+      File.Copy(file.FullName, Path.Combine(targetDirectory, entry.Name), overwrite: true);
     }
   }
 }

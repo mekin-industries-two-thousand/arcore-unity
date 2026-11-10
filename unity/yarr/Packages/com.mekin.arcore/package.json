@@ -16,5 +16,11 @@
     "mekin",
     "xr"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "samples": [
+    {
+      "displayName": "Face Tracking",
+      "path": "Samples~/FaceTracking"
+    }
+  ]
 }
