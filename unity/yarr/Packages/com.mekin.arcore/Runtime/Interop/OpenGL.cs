@@ -7,7 +7,6 @@ using UnityEngine.Rendering;
 
 namespace Mekin.ArCore.Interop {
   public static class OpenGL {
-
     public const int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
     public const int GL_TEXTURE_MIN_FILTER = 0x2801;
     public const int GL_LINEAR = 0x2601;
