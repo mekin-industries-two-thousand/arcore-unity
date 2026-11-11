@@ -84,6 +84,11 @@ jobs:
           files: |
             artifacts/*.tgz
 
+      - name: Diagnose git state
+        run: |
+          git status
+          git diff -- unity/yarr/Assets/TutorialInfo/Icons/URP.png || true
+
       - name: Copy to UPM branch
         # if: ${{ !inputs.dry_run }}
         run: |
