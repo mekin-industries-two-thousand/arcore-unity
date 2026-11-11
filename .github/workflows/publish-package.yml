@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Skip publishing"
+        description: "Dry Run"
         required: true
-        default: "true"
+        default: true
+        type: boolean
 
 permissions:
   contents: write
