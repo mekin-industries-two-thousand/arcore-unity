@@ -1,0 +1,96 @@
+name: Publish package
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Skip publishing"
+        required: true
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-package:
+    runs-on: ubuntu-latest
+
+    env:
+      UPM_SERVICE_ACCOUNT_KEY_ID: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
+      UPM_SERVICE_ACCOUNT_KEY_SECRET: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup git config
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-pkg-env
+
+      - name: Run C# Packaging Script
+        run: dotnet run --project ./package-maker/package-maker.csproj
+
+      - name: Read package version
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(cat artifacts/version.txt)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure Tag Doesn't Exist
+        if: ${{ !inputs.dry_run }}
+        run: |
+          if git rev-parse "refs/tags/${{ steps.version.outputs.tag }}" >/dev/null 2>&1
+          then
+            echo "Tag ${{ steps.version.outputs.tag }} already exists"
+            exit 1
+          fi
+
+      - name: Pack and Sign package
+        run: upm pack artifacts/staging/com.mekin.arcore --organization-id "${{ secrets.UNITY_ORGANIZATION_ID }}" --destination artifacts/
+
+      - name: Inspect generated package
+        run: |
+          ls -lah artifacts/
+
+      - name: Inflate to release folder
+        run: |
+          mkdir -p artifacts/release
+          PACKAGE=$(find artifacts -maxdepth 1 -name "*.tgz" | head -n 1)
+          echo "Inflating $PACKAGE"
+          tar -xzf "$PACKAGE" -C artifacts/release
+
+      - name: Inspect package
+        run: |
+          find artifacts/release | sort
+
+      - name: Create tag
+        run: |
+          git tag "${{ steps.version.outputs.tag }}"
+
+      - name: Publish package tarball
+        if: ${{ !inputs.dry_run }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            artifacts/*.tgz
+
+      - name: Copy to UPM branch
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git switch --orphan upm
+          git rm -rf . || true
+          mkdir -p ./packages/com.mekin.arcore
+          cp -R ./artifacts/release/package/. ./packages/com.mekin.arcore
+          git add ./packages
+          git commit -m "Release ${{ steps.version.outputs.tag }}"
+          git status
