@@ -1,0 +1,42 @@
+{
+  "name": "com.mekin.arcore",
+  "version": "1.57.0",
+  "displayName": "Mekin ARCore",
+  "description": "Plugin integration for Google's ARCore",
+  "unity": "6000.6",
+  "author": {
+    "name": "Mekin, LLC",
+    "email": "support@mekin.net",
+    "url": "https://mekin.net"
+  },
+  "keywords": [
+    "arcore",
+    "ar",
+    "augmented reality",
+    "mekin",
+    "xr"
+  ],
+  "license": "MIT",
+  "samples": [
+    {
+      "displayName": "Shared Assets (Import First)",
+      "path": "Samples~/SharedAssets",
+      "description": "Import this first! All other samples depend on these shared assets."
+    },
+    {
+      "displayName": "World Tracking",
+      "path": "Samples~/WorldTracking",
+      "description": "Demonstrates basic 6 dof world tracking, image tracking, and plane detection."
+    },
+    {
+      "displayName": "Face Tracking",
+      "path": "Samples~/FaceTracking",
+      "description": "Enables face tracking using the front-facing (selfie) camera."
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/tdmowrer/yarr",
+    "type": "git",
+    "revision": "6479f5cc69c2e95b292653f3edda803e7b0cf3bf"
+  }
+}

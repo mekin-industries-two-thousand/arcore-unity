@@ -1,0 +1,330 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+using Mekin.ArCore.Interop;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Debug = UnityEngine.Debug;
+
+namespace Mekin.ArCore.Editor {
+  [FilePath(SettingsFilePath, FilePathAttribute.Location.ProjectFolder)]
+  public class Settings : ScriptableSingleton<Settings> {
+    public const string SettingsFilePath = "ProjectSettings/MekinARCoreSettings.asset";
+    public const string MenuPath = "Project/Mekin ARCore";
+
+    bool _isDownloading;
+
+    public enum ARCoreRequirement {
+      Optional,
+      Required,
+    }
+
+    [SerializeField] bool _modifyGradle = true;
+
+    public bool ModifyGradle {
+      get => _modifyGradle;
+      set {
+        _modifyGradle = value;
+        Save();
+      }
+    }
+
+    [SerializeField] bool _modifyAndroidManifest = true;
+
+    public bool ModifyAndroidManifest {
+      get => _modifyAndroidManifest;
+      set {
+        _modifyAndroidManifest = value;
+        Save();
+      }
+    }
+
+    [SerializeField] ARCoreRequirement _requirement = ARCoreRequirement.Optional;
+
+    public ARCoreRequirement Requirement {
+      get => _requirement;
+      set {
+        _requirement = value;
+        Save();
+      }
+    }
+
+    [SerializeField] string _cloudApiKey;
+
+    public string CloudApiKey {
+      get => _cloudApiKey;
+      set {
+        _cloudApiKey = value;
+        Save();
+      }
+    }
+
+    [SerializeField] string _arcoreimgPath;
+
+    public string ArcoreimgPath {
+      get => _arcoreimgPath;
+      set {
+        _arcoreimgPath = value;
+        Save();
+      }
+    }
+
+    public void Save() => Save(saveAsText: true);
+
+    static class Label {
+      public static readonly GUIContent ModifyGradle = new("Modify Gradle",
+        tooltip: "When enabled, runs a build step that modifies the gradle file to include the ARCore libraries. " +
+        "I recommend you enable this unless you want to manually customize your gradle file and don't want this process messing with it.");
+
+      public static readonly GUIContent ModifyAndroidManifest = new("Modify AndroidManifest",
+        tooltip: "When enabled, runs a build step that modifies the AndroidManifest to include required ARCore entries. " +
+                 "Disable this if you want full control over your AndroidManifest. " +
+                 "See https://developers.google.com/ar/develop/java/enable-arcore for more details.");
+
+      public static readonly GUIContent Requirement = new("AR Requirement",
+        tooltip: "If optional, your app will be available to unsupported devices. " +
+                 "When required, ARCore assumes that the device it is running on supports ARCore, and the Play Store limits visibility to supported devices.");
+
+      public static readonly GUIContent CloudApiKey = new("Cloud API Key",
+        tooltip: "(Optional) Used for cloud anchors with a max TTL of 24 hours. See documentation at https://developers.google.com/ar/develop/c/cloud-anchors/developer-guide.");
+
+      public static readonly GUIContent ARCoreImg = new("Path to arcoreimg folder",
+        tooltip: "arcoreimg is a command line tool that generates and evaluates ARCore image libraries. " +
+                 "This is required for image tracking and must be downloaded separately. " +
+                 "This is the path to a folder containing subfolders for different platforms (windows, macos, and linux)");
+
+      public static readonly GUIContent DownloadButton = new("Download arcoreimg",
+        tooltip: "Downloads the command line tools from github " +
+                 "(https://github.com/google-ar/arcore-android-sdk/tree/main/tools/arcoreimg). " +
+                 "This option is provided for convenience, but you can also download or otherwise obtain them manually " +
+                 "and reference them instead.");
+    }
+
+    public class MekinArCoreSettingsProvider : SettingsProvider {
+      SerializedObject _settingsObject;
+
+      public MekinArCoreSettingsProvider(string path, SettingsScope scopes, IEnumerable<string> keywords = null)
+        : base(path, scopes, keywords) { }
+
+      public override void OnActivate(string searchContext, VisualElement rootElement) {
+        _settingsObject = new SerializedObject(Settings.instance);
+      }
+
+      public override void OnGUI(string searchContext) {
+        if (_settingsObject == null) return;
+        _settingsObject.Update();
+
+        EditorGUILayout.LabelField($"ARCore SDK Version: {PInvoke.SdkVersion}");
+
+        GUILayout.Label("Build settings", EditorStyles.boldLabel);
+        using (new EditorGUI.IndentLevelScope(1))
+        using (new EditorGUILayout.VerticalScope("box")) {
+          var requirementProp = _settingsObject.FindProperty(nameof(_requirement));
+          EditorGUILayout.PropertyField(requirementProp, Label.Requirement);
+          if ((ARCoreRequirement)requirementProp.enumValueIndex == ARCoreRequirement.Required) {
+            EditorGUILayout.HelpBox("When ARCore is required, ARCore always assumes it is running on a " +
+                                    "supported device. If you side-load an APK (e.g., Build and Run from Unity), ARCore " +
+                                    "does not check whether ARCore is actually installed and may falsely report that it is." +
+                                    "\n\n" +
+                                    "Although this is the as-designed behavior, it is surprising to many developers new to ARCore.",
+              MessageType.Warning);
+          }
+
+          EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyGradle)), Label.ModifyGradle);
+          EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyAndroidManifest)), Label.ModifyAndroidManifest);
+          EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_cloudApiKey)), Label.CloudApiKey);
+        }
+
+        if (GUILayout.Button("Update custom AndroidManifest")) {
+          var path = EditorUtility.OpenFilePanel(
+            title: "AndroidManifest",
+            directory: "Assets",
+            @extension: "xml"
+          );
+
+          if (!string.IsNullOrEmpty(path)) {
+            AndroidManifest.ModifyAndroidManifest(path);
+          }
+        }
+
+        var arcoreimgProp = _settingsObject.FindProperty(nameof(_arcoreimgPath));
+        using (new EditorGUILayout.HorizontalScope()) {
+          EditorGUILayout.PropertyField(arcoreimgProp, Label.ARCoreImg);
+          if (GUILayout.Button("Browse", EditorStyles.miniButton, GUILayout.Width(60))) {
+            var folder = EditorUtility.OpenFolderPanel(
+              title: "arcoreimg",
+              folder: string.IsNullOrEmpty(arcoreimgProp.stringValue) ? Application.dataPath : arcoreimgProp.stringValue,
+              defaultName: "arcoreimg"
+            );
+
+            if (!string.IsNullOrEmpty(folder)) {
+              arcoreimgProp.stringValue = Path.GetFullPath(folder);
+            }
+          }
+        }
+
+        if (ArCoreImg.IsAvailabile) {
+          EditorGUILayout.HelpBox(message: $"This path appears valid. The arcoreimg CLI for {Application.platform} " +
+                                  $"was found at this location:\n{ArCoreImg.ResolveFullPath()}",
+            MessageType.Info);
+        } else {
+          if (!string.IsNullOrEmpty(arcoreimgProp.stringValue)) {
+            // String contains a value, but the tool doesn't exist
+            EditorGUILayout.HelpBox($"The arcoreimg CLI is not present at this location:\n{ArCoreImg.ResolveFullPath()}", MessageType.Warning);
+          }
+          using (new EditorGUI.DisabledScope(instance._isDownloading)) {
+            if (GUILayout.Button(Label.DownloadButton)) {
+              var destinationFolder = EditorUtility.SaveFolderPanel(
+                title: "arcoreimg",
+                folder: Application.dataPath,
+                defaultName: "arcoreimg"
+              );
+
+              if (!string.IsNullOrEmpty(destinationFolder)) {
+                _ = instance.DownloadArcoreimgAsync(
+                  sourceUrl: "https://github.com/google-ar/arcore-android-sdk/raw/refs/heads/main/tools/arcoreimg",
+                  destinationFolder);
+              }
+            }
+          }
+        }
+
+        if (_settingsObject.ApplyModifiedProperties()) {
+          instance.Save(saveAsText: true);
+        }
+      }
+    }
+
+    [SettingsProvider]
+    public static SettingsProvider CreateProvider() => new MekinArCoreSettingsProvider(MenuPath, SettingsScope.Project) {
+      label = "Mekin ARCore",
+      keywords = new[] {
+        "arcore",
+        "mekin",
+        "xr",
+        "ar",
+        "tool"
+      }
+    };
+
+    async Task DownloadAsync(Task<HttpResponseMessage> messageTask, FileStream fileStream, int progressId) {
+      try {
+        using var response = await messageTask;
+        response.EnsureSuccessStatusCode();
+
+        var fileSize = response.Content.Headers.ContentLength;
+
+        await using var sourceStream = await response.Content.ReadAsStreamAsync();
+
+        float progress = 0;
+
+        Progress.Report(progressId, 0, "Downloading");
+        var task = Task.Run(async () => {
+          long totalBytesRead = 0;
+          int bytesRead;
+          var buffer = new byte[1024 * 1024];
+
+          while ((bytesRead = await sourceStream.ReadAsync(buffer)) > 0) {
+            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead));
+            totalBytesRead += bytesRead;
+            if (fileSize.HasValue) {
+              progress = (float) totalBytesRead / fileSize.Value;
+            }
+          }
+        });
+
+        while (await Task.WhenAny(task, Task.Delay(100)) != task) {
+          Progress.Report(progressId, progress, "Downloading");
+        }
+
+        await task; // rethrows exceptions
+      } finally {
+        Progress.Report(progressId, 1f, "Complete");
+      }
+    }
+
+    async Task DownloadArcoreimgAsync(string sourceUrl, string destinationFolder) {
+      _isDownloading = true;
+      try {
+        using var client = new HttpClient();
+
+        var stopwatch = new Stopwatch();
+        stopwatch.Start();
+
+        var platforms = new[] {
+          RuntimePlatform.LinuxEditor, RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor
+        };
+
+        string GetPlatformName(RuntimePlatform platform) => platform switch {
+          RuntimePlatform.LinuxEditor => "linux",
+          RuntimePlatform.OSXEditor => "macos",
+          RuntimePlatform.WindowsEditor => "windows",
+          _ => throw new NotSupportedException($"Unsupported platform {platform}")
+        };
+
+        string GetFilename(RuntimePlatform platform) => platform switch {
+          RuntimePlatform.LinuxEditor => "arcoreimg",
+          RuntimePlatform.OSXEditor => "arcoreimg",
+          RuntimePlatform.WindowsEditor => "arcoreimg.exe",
+          _ => throw new NotSupportedException($"Unsupported platform {platform}")
+        };
+
+        var sourceUrls = platforms
+          .Select(platform => $"{sourceUrl}/{GetPlatformName(platform)}/{GetFilename(platform)}")
+          .ToArray();
+
+        var destinationPaths = platforms
+          .Select(platform =>
+            Path.Combine(destinationFolder, GetPlatformName(platform), $"{GetFilename(platform)}"))
+          .ToArray();
+
+        // Ensure destination exists
+        Array.ForEach(destinationPaths, path => Directory.CreateDirectory(Path.GetDirectoryName(path)!));
+
+        var fileStreams = Array.Empty<FileStream>();
+        var progressId = Progress.Start("Downloading arcoreimg");
+
+        var childIds = platforms
+          .Select(platform =>
+            Progress.Start(GetPlatformName(platform), "Starting", Progress.Options.None, progressId))
+          .ToArray();
+
+        try {
+          fileStreams = destinationPaths.Select(path => File.Create(path)).ToArray();
+          await Task.WhenAll(Enumerable
+            .Range(0, sourceUrls.Length)
+            .Select(index => DownloadAsync(
+              client.GetAsync(sourceUrls[index], HttpCompletionOption.ResponseHeadersRead),
+              fileStreams[index],
+              childIds[index])
+            )
+          );
+
+          Progress.Finish(progressId);
+
+          // Ensure executible on unix-like platforms
+          for (var i = 0; i < platforms.Length; i++) {
+            if (Application.platform == platforms[i] && platforms[i] != RuntimePlatform.WindowsEditor) {
+              Cli.ExeCommand("chmod", $"+x \"{destinationPaths[i]}\"");
+            }
+          }
+
+          _arcoreimgPath = Path.GetFullPath(destinationFolder);
+          Save(saveAsText: true);
+        } finally {
+          Array.ForEach(fileStreams, s => s?.Dispose());
+          Array.ForEach(childIds, id => Progress.Finish(id));
+        }
+      } catch (Exception e) {
+        Debug.LogException(e);
+      } finally {
+        _isDownloading = false;
+      }
+    }
+  }
+}
