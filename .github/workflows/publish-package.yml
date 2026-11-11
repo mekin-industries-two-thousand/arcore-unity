@@ -89,20 +89,24 @@ jobs:
           git lfs ls-files
           git status
 
-      - name: Copy to UPM branch
+      - name: Copy to packages folder
         run: |
           rm -rf ./packages/com.mekin.arcore
           mkdir -p ./packages/com.mekin.arcore
           cp -R ./artifacts/release/package/. ./packages/com.mekin.arcore
+          rm ./packages/com.mekin.arcore/.attestation.p7m
           git add ./packages
           git commit -m "Release ${{ steps.version.outputs.tag }}"
           git status
 
-      - name: Generate UPM branch
+      - name: Generate UPM subtree
         run: |
           git subtree split --prefix=packages --branch=upm
           git status
 
       - name: Push
         if: ${{ !inputs.dry_run }}
-        run: git push origin upm --force
+        run: |
+          git push origin main
+          git push origin upm --force-with-lease
+          git push origin "${{ steps.version.outputs.tag }}"
