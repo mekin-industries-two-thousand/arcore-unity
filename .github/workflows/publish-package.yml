@@ -85,7 +85,7 @@ jobs:
             artifacts/*.tgz
 
       - name: Copy to UPM branch
-        if: ${{ !inputs.dry_run }}
+        # if: ${{ !inputs.dry_run }}
         run: |
           git switch --orphan upm
           git rm -rf . || true
