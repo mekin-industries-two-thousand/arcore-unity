@@ -87,16 +87,7 @@ jobs:
       - name: Git LFS state
         run: |
           git lfs ls-files
-
-      - name: Diagnose git state
-        run: |
           git status
-          git diff -- unity/yarr/Assets/TutorialInfo/Icons/URP.png || true
-          git status --porcelain
-          git diff --name-only
-          git ls-files -s unity/yarr/Assets/TutorialInfo/Icons/URP.png
-          sha256sum unity/yarr/Assets/TutorialInfo/Icons/URP.png
-          git show HEAD:unity/yarr/Assets/TutorialInfo/Icons/URP.png | sha256sum
 
       - name: Copy to UPM branch
         # if: ${{ !inputs.dry_run }}
