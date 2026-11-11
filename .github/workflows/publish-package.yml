@@ -84,6 +84,10 @@ jobs:
           files: |
             artifacts/*.tgz
 
+      - name: Git LFS state
+        run: |
+          git lfs ls-files
+
       - name: Diagnose git state
         run: |
           git status
