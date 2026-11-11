@@ -448,7 +448,7 @@ namespace Mekin.ARCoreSamples {
             status = session.Configure(config);
             Debug.Log($"ArSession_configure => {status}");
 
-            uint[] textures = null;
+            uint[] openglTextures = null;
 
             switch (SystemInfo.graphicsDeviceType) {
               case GraphicsDeviceType.OpenGLES3: {
@@ -457,8 +457,8 @@ namespace Mekin.ARCoreSamples {
 
                 // Create textures for ARCore to use. Multithreaded requires at least 2.
                 Debug.Log("Waiting for textures to be created on the render thread");
-                textures = await OpenGL.GenTexturesAsync(SystemInfo.graphicsMultiThreaded ? 2 : 1);
-                Debug.Log($"{textures.Length} textures created: [{string.Join(", ", textures)}]");
+                openglTextures = await OpenGL.GenTexturesAsync(SystemInfo.graphicsMultiThreaded ? 2 : 1);
+                Debug.Log($"{openglTextures.Length} textures created: [{string.Join(", ", openglTextures)}]");
             } break;
               case GraphicsDeviceType.Vulkan: {
                 config.SetTextureUpdateMode(session, ArTextureUpdateMode.ExposeHardwareBuffer);
@@ -472,9 +472,9 @@ namespace Mekin.ARCoreSamples {
               status = session.Resume();
               Debug.Log($"ArSession_resume: {status}");
 
-              if (textures != null) {
-                Debug.Log($"Set camera texture names [{string.Join(", ", textures)}]");
-                session.SetCameraTextureNames(textures);
+              if (openglTextures != null) {
+                Debug.Log($"Set camera texture names [{string.Join(", ", openglTextures)}]");
+                session.SetCameraTextureNames(openglTextures);
               }
 
               if (status == ArStatus.Success) {
