@@ -90,7 +90,7 @@ namespace Mekin.ARCoreSamples {
       }
     }
 
-    async Task StartNextARCoreFrame() {
+    async Awaitable StartNextARCoreFrame() {
       if (_arCoreManager != null) {
         if (_frame.IsNull) {
           _frame = new ArFrame(_arCoreManager.Session);
