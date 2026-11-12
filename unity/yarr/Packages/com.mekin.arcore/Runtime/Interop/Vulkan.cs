@@ -1,8 +1,9 @@
 using System.Runtime.InteropServices;
+using UnityEngine;
 
 namespace Mekin.ArCore.Interop {
   public class Vulkan {
-    const string libName = "mekin";
+    const string libName = "GfxPluginMekin";
 
     /// <summary>
     /// Echos back the input value.
@@ -11,5 +12,8 @@ namespace Mekin.ArCore.Interop {
     /// <returns>Returns <paramref name="value"/></returns>
     [DllImport(libName)]
     public static extern int mkEcho(int value);
+
+    // [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    // static void OnLoad() => mkEcho(42);
   }
 }

@@ -60,6 +60,8 @@ namespace Mekin.ARCoreSamples {
     }
 
     void Start() {
+      Debug.Log("Start");
+
       if (_hitTestObject) {
         _hitTestObject.gameObject.SetActive(false);
       }
@@ -108,6 +110,8 @@ namespace Mekin.ARCoreSamples {
       }
     }
 
+    bool _first = true;
+
     void Update() {
       if (_arCoreManager != null) {
         var session = _arCoreManager.Session;
@@ -117,12 +121,23 @@ namespace Mekin.ARCoreSamples {
         lock (_arCoreManager.Mutex) {
           Profiler.EndSample();
 
+          if (_first) {
+            Debug.Log($"echo test => {Vulkan.mkEcho(42)}");
+            _first = false;
+          }
+
           using (new ProfilerScope("SetDisplayGeometry")) {
             session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
           }
 
           if (_cameraPassthroughRendererFeature) {
             using (new ProfilerScope("Render Params")) {
+              // Vulkan:
+              // unsafe {
+              //   frame.GetHardwareBuffer(session, out var hardwareBuffer);
+              // }
+
+              // OpenGL:
               var cameraName = frame.GetCameraTextureName(session);
               if (cameraName != 0) {
                 var displayTransform = Util.ComputeDisplayTransform(session, frame);

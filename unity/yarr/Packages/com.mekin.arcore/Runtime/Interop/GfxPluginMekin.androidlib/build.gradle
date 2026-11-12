@@ -1,8 +1,8 @@
 apply plugin: 'com.android.library'
 
-dependencies {
-
-}
+def ndkDir = file(getProperty("unity.androidNdkPath"))
+// Walks up from .../Data/PlaybackEngines/AndroidPlayer/NDK to .../Data/PluginAPI
+def unityPluginApiDir = new File(ndkDir, "../../../PluginAPI").canonicalPath
 
 android {
     namespace "com.mekin.myplugin"
@@ -24,6 +24,12 @@ android {
         minSdk getProperty("unity.minSdkVersion") as int
         targetSdk getProperty("unity.targetSdkVersion") as int
         consumerProguardFiles 'proguard-rules.pro'
+
+        externalNativeBuild {
+            cmake {
+                 arguments "-DUNITY_PLUGIN_API_DIR=${unityPluginApiDir}"
+            }
+        }
     }
 
     buildTypes {
