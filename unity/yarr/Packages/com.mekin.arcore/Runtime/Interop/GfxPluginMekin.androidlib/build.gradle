@@ -14,9 +14,6 @@ android {
         targetCompatibility JavaVersion.valueOf(getProperty("unity.javaCompatibilityVersion"))
     }
 
-    // Point directly to Unity's pre-installed NDK
-    // ndkVersion "27.2.12479018"
-    // ndkPath "C:/Program Files/Unity/Hub/Editor/6000.6.8f1/Editor/Data/PlaybackEngines/AndroidPlayer/NDK"
     ndkPath getProperty("unity.androidNdkPath")
     ndkVersion getProperty("unity.androidNdkVersion")
 
