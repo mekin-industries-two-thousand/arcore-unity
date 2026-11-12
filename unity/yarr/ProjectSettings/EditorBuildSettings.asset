@@ -5,13 +5,13 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 0
+  - enabled: 1
     path: Assets/Samples/WorldTracking/WorldTracking.unity
     guid: 332f458e0ee073f489e2a5e5616d9241
   - enabled: 0
     path: Assets/Scenes/RemoteTest.unity
     guid: 242345c99774dc24994dfd61919e66b8
-  - enabled: 1
+  - enabled: 0
     path: Assets/Samples/FaceTracking/FaceTracking.unity
     guid: 1a53a7d329dc21a48bcc86abc09d71fe
   m_configObjects:

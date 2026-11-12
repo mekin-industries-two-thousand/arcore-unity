@@ -6,9 +6,9 @@ import android.database.Cursor;
 import android.net.Uri;
 
 public class MekinPluginPreloader extends ContentProvider {
-    static {
-        System.loadLibrary("GfxPluginMekin");
-    }
+    // static {
+    //     System.loadLibrary("GfxPluginMekin");
+    // }
 
     @Override
     public boolean onCreate() {

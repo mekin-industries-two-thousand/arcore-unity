@@ -64,6 +64,10 @@ PFN_vkGetInstanceProcAddr UNITY_INTERFACE_API on_vulkan_init(PFN_vkGetInstancePr
   return &Hook_vkGetInstanceProcAddr;
 }
 
+__attribute__((constructor)) static void OnLibLoaded() {
+  MK_LOG(__func__);
+}
+
 void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API UnityPluginLoad(IUnityInterfaces* interfaces) {
   MK_LOG(__func__);
 
