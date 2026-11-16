@@ -18,6 +18,7 @@
 #include <android/log.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -65,7 +66,7 @@ constexpr uint32_t kSamplerDescriptorsPerSet = 3; // headroom for multi-plane YC
     X(vkGetImageMemoryRequirements)                                                \
     X(vkCreateImageView) X(vkDestroyImageView)                                     \
     X(vkCmdPipelineBarrier) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets)        \
-    X(vkCmdDispatch) X(vkCmdCopyImage)
+    X(vkCmdDispatch) X(vkCmdCopyImage) X(vkCmdClearColorImage)
 
 struct DeviceFns {
 #define X(n) PFN_##n n = nullptr;
@@ -162,6 +163,9 @@ struct Globals {
     // Mailbox: main thread -> render thread
     std::mutex pendingMutex;
     AHardwareBuffer* pending = nullptr; // holds a reference
+
+    // Bisecting aid, set from C# via ARCVK_SetDebugMode (0 = normal path).
+    std::atomic<int> debugMode{0};
 
     // Output info: render thread -> main thread
     std::mutex outMutex;
@@ -568,8 +572,6 @@ void EvictBuffers(uint64_t safeFrame)
 
 void DestroyOutput(OutputImage& o)
 {
-  LOGI("%s: 0x%" PRIx64, __func__, (uint64_t)o.image);
-
     if (o.cset) g.fn.vkFreeDescriptorSets(g.device, g.pool, 1, &o.cset);
     if (o.cview) g.fn.vkDestroyImageView(g.device, o.cview, nullptr);
     if (o.cimage) g.fn.vkDestroyImage(g.device, o.cimage, nullptr);
@@ -611,8 +613,6 @@ bool CreateImage2D(uint32_t w, uint32_t h, VkImageUsageFlags usage, VkImageCreat
     ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     if (g.fn.vkCreateImage(g.device, &ici, nullptr, image) != VK_SUCCESS) return false;
-
-    LOGI("%s: 0x%" PRIx64, __func__, (uint64_t)(*image));
 
     VkMemoryRequirements req;
     g.fn.vkGetImageMemoryRequirements(g.device, *image, &req);
@@ -716,6 +716,43 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId)
     const uint64_t safe = rs.safeFrameNumber;
     PumpRetired(safe);
 
+    const int mode = g.debugMode.load();
+    if (mode == 1 || mode == 2) {
+        // Bisect modes that never touch the camera buffer or the YCbCr path.
+        AHardwareBuffer_Desc d;
+        AHardwareBuffer_describe(ahb, &d);
+        AHardwareBuffer_release(ahb);
+        if (!EnsureOutput(d.width, d.height, frame)) return;
+        if (mode == 2) {
+            // Mode 2: no ARCore import, no compute. Just fill Unity's image with magenta.
+            const VkCommandBuffer cb2 = rs.commandBuffer;
+            const VkImageSubresourceRange r2{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+            VkImageMemoryBarrier b{};
+            b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+            b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            b.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+            b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            b.image = g.out.image;
+            b.subresourceRange = r2;
+            g.fn.vkCmdPipelineBarrier(cb2, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                                      VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+            VkClearColorValue magenta{};
+            magenta.float32[0] = 1.f; magenta.float32[2] = 1.f; magenta.float32[3] = 1.f;
+            g.fn.vkCmdClearColorImage(cb2, g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                      &magenta, 1, &r2);
+            b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+            b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            b.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            g.fn.vkCmdPipelineBarrier(cb2, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                      VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+        }
+        std::lock_guard<std::mutex> lock(g.outMutex);
+        g.outReady = true;
+        return;
+    }
+
     ImportedBuffer* buf = FindBuffer(ahb);
     if (!buf) {
         EvictBuffers(safe);
@@ -770,11 +807,14 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId)
                               0, 0, nullptr, 0, nullptr, 3, pre);
 
     // 2. Convert into the private compute target.
-    VkDescriptorSet sets[2] = {buf->set, g.out.cset};
-    g.fn.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipeline);
-    g.fn.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipelineLayout,
-                                 0, 2, sets, 0, nullptr);
-    g.fn.vkCmdDispatch(cb, (buf->width + 7) / 8, (buf->height + 7) / 8, 1);
+    // Mode 3: import and queue-family transfers happen, but no dispatch and no copy.
+    if (mode != 3) {
+        VkDescriptorSet sets[2] = {buf->set, g.out.cset};
+        g.fn.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipeline);
+        g.fn.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipelineLayout,
+                                     0, 2, sets, 0, nullptr);
+        g.fn.vkCmdDispatch(cb, (buf->width + 7) / 8, (buf->height + 7) / 8, 1);
+    }
 
     // 3. Release the camera image back, and turn the compute target into a copy source.
     VkImageMemoryBarrier mid[2]{};
@@ -806,8 +846,9 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId)
     region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
     region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
     region.extent = {buf->width, buf->height, 1};
-    g.fn.vkCmdCopyImage(cb, g.out.cimage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                        g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    if (mode != 3)
+        g.fn.vkCmdCopyImage(cb, g.out.cimage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                            g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 
     // 5. Publish Unity's image for sampling.
     VkImageMemoryBarrier post{};
@@ -966,6 +1007,11 @@ UNITY_INTERFACE_EXPORT void ARCVK_SetCameraBuffer(void* hardwareBuffer)
     if (g.pending) AHardwareBuffer_release(g.pending);
     g.pending = ahb;
 }
+
+// Bisecting aid. 0 = normal. 1 = create the output image only (no GPU work).
+// 2 = fill it with magenta, no ARCore import or compute. 3 = full import and
+// queue-family transfers, but no dispatch or copy.
+UNITY_INTERFACE_EXPORT void ARCVK_SetDebugMode(int mode) { g.debugMode.store(mode); }
 
 // Pass to GL.IssuePluginEvent(func, 1) after ARCVK_SetCameraBuffer.
 UNITY_INTERFACE_EXPORT UnityRenderingEvent ARCVK_GetRenderEventFunc() { return OnRenderEvent; }
