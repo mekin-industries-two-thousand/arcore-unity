@@ -110,7 +110,7 @@ namespace Mekin.ARCoreSamples {
       }
     }
 
-    bool _first = true;
+    VulkanCameraImage _vulkanCameraImage = new();
 
     void Update() {
       if (_arCoreManager != null) {
@@ -121,33 +121,30 @@ namespace Mekin.ARCoreSamples {
         lock (_arCoreManager.Mutex) {
           Profiler.EndSample();
 
-          if (_first) {
-            Debug.Log($"echo test => {Vulkan.mkEcho(42)}");
-            _first = false;
-          }
-
           using (new ProfilerScope("SetDisplayGeometry")) {
             session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
           }
 
           if (_cameraPassthroughRendererFeature) {
             using (new ProfilerScope("Render Params")) {
-              // Vulkan:
-              // unsafe {
-              //   frame.GetHardwareBuffer(session, out var hardwareBuffer);
-              // }
+              switch (SystemInfo.graphicsDeviceType) {
+                case GraphicsDeviceType.OpenGLES3: {
+                  var cameraName = frame.GetCameraTextureName(session);
+                  if (cameraName != 0) {
+                    var displayTransform = Util.ComputeDisplayTransform(session, frame);
 
-              // OpenGL:
-              var cameraName = frame.GetCameraTextureName(session);
-              if (cameraName != 0) {
-                var displayTransform = Util.ComputeDisplayTransform(session, frame);
+                    using var camera = frame.AcquireCamera(session);
+                    using var intrinsics = new ArCameraIntrinsics(session);
+                    camera.GetTextureIntrinsics(session, intrinsics);
+                    intrinsics.GetImageDimensions(session, out var width, out var height);
 
-                using var camera = frame.AcquireCamera(session);
-                using var intrinsics = new ArCameraIntrinsics(session);
-                camera.GetTextureIntrinsics(session, intrinsics);
-                intrinsics.GetImageDimensions(session, out var width, out var height);
-
-                _cameraPassthroughRendererFeature.UpdateTextureParameters(width, height, cameraName, displayTransform);
+                    _cameraPassthroughRendererFeature.UpdateTextureParameters(width, height, cameraName,
+                      displayTransform);
+                  }
+                } break;
+                case GraphicsDeviceType.Vulkan: {
+                  _vulkanCameraImage.OnFrameUpdated(session, frame);
+                } break;
               }
             }
           }
@@ -459,10 +456,6 @@ namespace Mekin.ARCoreSamples {
 
             Debug.Log($"graphicsDeviceType={SystemInfo.graphicsDeviceType}");
 
-            // Configure the session after we pick a camera config, otherwise the configuration may fail
-            status = session.Configure(config);
-            Debug.Log($"ArSession_configure => {status}");
-
             uint[] openglTextures = null;
 
             switch (SystemInfo.graphicsDeviceType) {
@@ -482,6 +475,10 @@ namespace Mekin.ARCoreSamples {
                 Debug.LogError($"{SystemInfo.graphicsDeviceType} is not supported.");
               } break;
             }
+
+            // Configure the session after we pick a camera config, otherwise the configuration may fail
+            status = session.Configure(config);
+            Debug.Log($"ArSession_configure => {status}");
 
             if (status == ArStatus.Success) {
               status = session.Resume();

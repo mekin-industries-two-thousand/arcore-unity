@@ -24,7 +24,8 @@ android {
 
         externalNativeBuild {
             cmake {
-                 arguments "-DUNITY_PLUGIN_API_DIR=${unityPluginApiDir}"
+                arguments "-DUNITY_PLUGIN_API_DIR=${unityPluginApiDir}",
+                          "-DCMAKE_SHARED_LINKER_FLAGS=-v"
             }
         }
     }
