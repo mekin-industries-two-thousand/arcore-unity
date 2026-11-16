@@ -65,7 +65,7 @@ constexpr uint32_t kSamplerDescriptorsPerSet = 3; // headroom for multi-plane YC
     X(vkGetImageMemoryRequirements)                                                \
     X(vkCreateImageView) X(vkDestroyImageView)                                     \
     X(vkCmdPipelineBarrier) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets)        \
-    X(vkCmdDispatch)
+    X(vkCmdDispatch) X(vkCmdCopyImage)
 
 struct DeviceFns {
 #define X(n) PFN_##n n = nullptr;
@@ -103,19 +103,25 @@ struct ImportedBuffer {
     uint64_t lastUsedFrame = 0;
 };
 
+// Two images on purpose. Unity builds its own image views (possibly in both the
+// UNORM and sRGB formats) over the image it is given, and those views inherit the
+// image's usage. STORAGE usage is not valid for an sRGB view, which crashed the
+// Adreno driver inside vkCreateImageView. So the compute pass writes a private
+// STORAGE image, which is then copied into a SAMPLED-only image that Unity wraps.
 struct OutputImage {
+    // Handed to Unity: SAMPLED | TRANSFER_DST, MUTABLE_FORMAT. No views of ours.
     VkImage image = VK_NULL_HANDLE;
     VkDeviceMemory memory = VK_NULL_HANDLE;
-    VkImageView view = VK_NULL_HANDLE;
-    VkDescriptorSet set = VK_NULL_HANDLE;
+    // Private compute target: STORAGE | TRANSFER_SRC.
+    VkImage cimage = VK_NULL_HANDLE;
+    VkDeviceMemory cmemory = VK_NULL_HANDLE;
+    VkImageView cview = VK_NULL_HANDLE;
+    VkDescriptorSet cset = VK_NULL_HANDLE;
     uint32_t width = 0, height = 0;
 };
 
 struct Retired {
-    VkImage image;
-    VkDeviceMemory memory;
-    VkImageView view;
-    VkDescriptorSet set;
+    OutputImage o;
     uint64_t frame;
 };
 
@@ -560,15 +566,20 @@ void EvictBuffers(uint64_t safeFrame)
     }
 }
 
-void DestroyRetired(Retired& r)
+void DestroyOutput(OutputImage& o)
 {
-  LOGI("Retiring 0x%" PRIx64, (uint64_t)r.image);
+  LOGI("%s: 0x%" PRIx64, __func__, (uint64_t)o.image);
 
-    if (r.set) g.fn.vkFreeDescriptorSets(g.device, g.pool, 1, &r.set);
-    if (r.view) g.fn.vkDestroyImageView(g.device, r.view, nullptr);
-    if (r.image) g.fn.vkDestroyImage(g.device, r.image, nullptr);
-    if (r.memory) g.fn.vkFreeMemory(g.device, r.memory, nullptr);
+    if (o.cset) g.fn.vkFreeDescriptorSets(g.device, g.pool, 1, &o.cset);
+    if (o.cview) g.fn.vkDestroyImageView(g.device, o.cview, nullptr);
+    if (o.cimage) g.fn.vkDestroyImage(g.device, o.cimage, nullptr);
+    if (o.cmemory) g.fn.vkFreeMemory(g.device, o.cmemory, nullptr);
+    if (o.image) g.fn.vkDestroyImage(g.device, o.image, nullptr);
+    if (o.memory) g.fn.vkFreeMemory(g.device, o.memory, nullptr);
+    o = OutputImage{};
 }
+
+void DestroyRetired(Retired& r) { DestroyOutput(r.o); }
 
 // Retired output images are kept for two extra frames beyond GPU completion so
 // the C# side has time to swap its Texture2D to the new image.
@@ -584,12 +595,42 @@ void PumpRetired(uint64_t safeFrame)
     }
 }
 
+bool CreateImage2D(uint32_t w, uint32_t h, VkImageUsageFlags usage, VkImageCreateFlags flags,
+                   VkImage* image, VkDeviceMemory* memory)
+{
+    VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+    ici.flags = flags;
+    ici.imageType = VK_IMAGE_TYPE_2D;
+    ici.format = VK_FORMAT_R8G8B8A8_UNORM;
+    ici.extent = {w, h, 1};
+    ici.mipLevels = 1;
+    ici.arrayLayers = 1;
+    ici.samples = VK_SAMPLE_COUNT_1_BIT;
+    ici.tiling = VK_IMAGE_TILING_OPTIMAL;
+    ici.usage = usage;
+    ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    if (g.fn.vkCreateImage(g.device, &ici, nullptr, image) != VK_SUCCESS) return false;
+
+    LOGI("%s: 0x%" PRIx64, __func__, (uint64_t)(*image));
+
+    VkMemoryRequirements req;
+    g.fn.vkGetImageMemoryRequirements(g.device, *image, &req);
+    int type = FindMemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    if (type < 0) type = FindMemoryType(req.memoryTypeBits, 0);
+    if (type < 0) return false;
+    VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, req.size,
+                             static_cast<uint32_t>(type)};
+    return g.fn.vkAllocateMemory(g.device, &mai, nullptr, memory) == VK_SUCCESS &&
+           g.fn.vkBindImageMemory(g.device, *image, *memory, 0) == VK_SUCCESS;
+}
+
 bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame)
 {
     if (g.out.image && g.out.width == w && g.out.height == h) return true;
 
     if (g.out.image) {
-        g.retired.push_back({g.out.image, g.out.memory, g.out.view, g.out.set, frame});
+        g.retired.push_back({g.out, frame});
         std::lock_guard<std::mutex> lock(g.outMutex); // main thread reads g.out in ARCVK_GetOutput
         g.out = OutputImage{};
         g.outReady = false;
@@ -599,48 +640,24 @@ bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame)
     o.width = w;
     o.height = h;
 
-    VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
-    ici.imageType = VK_IMAGE_TYPE_2D;
-    ici.format = VK_FORMAT_R8G8B8A8_UNORM;
-    ici.extent = {w, h, 1};
-    ici.mipLevels = 1;
-    ici.arrayLayers = 1;
-    ici.samples = VK_SAMPLE_COUNT_1_BIT;
-    ici.tiling = VK_IMAGE_TILING_OPTIMAL;
-    ici.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
-                VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    ici.flags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+    // Image Unity wraps. MUTABLE_FORMAT lets Unity create a view in a different
+    // (UNORM/sRGB) format; the usage must be valid for every format it may use.
+    bool ok = CreateImage2D(w, h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                            VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT, &o.image, &o.memory);
 
-    bool ok = g.fn.vkCreateImage(g.device, &ici, nullptr, &o.image) == VK_SUCCESS;
-    if (ok) {
-      LOGI("vkCreateImage succeeded: 0x%" PRIx64, (uint64_t)o.image);
-
-        VkMemoryRequirements req;
-        g.fn.vkGetImageMemoryRequirements(g.device, o.image, &req);
-        int type = FindMemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-        if (type < 0) type = FindMemoryType(req.memoryTypeBits, 0);
-        VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, req.size,
-                                 static_cast<uint32_t>(std::max(type, 0))};
-        ok = type >= 0 &&
-             g.fn.vkAllocateMemory(g.device, &mai, nullptr, &o.memory) == VK_SUCCESS &&
-             g.fn.vkBindImageMemory(g.device, o.image, o.memory, 0) == VK_SUCCESS;
-    } else {
-      LOGE("vkCreateImage failed");
-    }
-
+    // Private compute target.
+    ok = ok && CreateImage2D(w, h, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 0,
+                             &o.cimage, &o.cmemory);
     if (ok) {
         VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
-        vci.image = o.image;
+        vci.image = o.cimage;
         vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
         vci.format = VK_FORMAT_R8G8B8A8_UNORM;
         vci.components = {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
                           VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY};
         vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-        ok = g.fn.vkCreateImageView(g.device, &vci, nullptr, &o.view) == VK_SUCCESS;
+        ok = g.fn.vkCreateImageView(g.device, &vci, nullptr, &o.cview) == VK_SUCCESS;
     }
-
     if (ok) {
         // A fresh set per output image: updating a set that earlier command
         // buffers may still be using would be invalid.
@@ -648,31 +665,30 @@ bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame)
         dsai.descriptorPool = g.pool;
         dsai.descriptorSetCount = 1;
         dsai.pSetLayouts = &g.outputLayout;
-        ok = g.fn.vkAllocateDescriptorSets(g.device, &dsai, &o.set) == VK_SUCCESS;
+        ok = g.fn.vkAllocateDescriptorSets(g.device, &dsai, &o.cset) == VK_SUCCESS;
     }
-
     if (ok) {
-        VkDescriptorImageInfo dii{VK_NULL_HANDLE, o.view, VK_IMAGE_LAYOUT_GENERAL};
+        VkDescriptorImageInfo dii{VK_NULL_HANDLE, o.cview, VK_IMAGE_LAYOUT_GENERAL};
         VkWriteDescriptorSet wds{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-        wds.dstSet = o.set;
+        wds.dstSet = o.cset;
         wds.descriptorCount = 1;
         wds.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
         wds.pImageInfo = &dii;
         g.fn.vkUpdateDescriptorSets(g.device, 1, &wds, 0, nullptr);
     }
-
     if (!ok) {
-        LOGE("Failed to create output image %ux%u", w, h);
-        Retired r{o.image, o.memory, o.view, o.set, 0};
-        DestroyRetired(r);
+        LOGE("Failed to create output images %ux%u", w, h);
+        DestroyOutput(o);
         return false;
     }
+
+    LOGI("Created output image %p (%ux%u, generation %d)",
+         reinterpret_cast<void*>(o.image), w, h, g.outGeneration + 1);
 
     std::lock_guard<std::mutex> lock(g.outMutex);
     g.out = o;
     g.outReady = false; // becomes true once commands writing it have been recorded
     g.outGeneration++;
-    LOGI("New image created with generation %d", g.outGeneration);
     return true;
 }
 
@@ -682,8 +698,6 @@ bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame)
 
 void UNITY_INTERFACE_API OnRenderEvent(int eventId)
 {
-  LOGI("%s: %d", __func__, eventId);
-
     if (eventId != kEventConvert || !g.supported) return;
 
     AHardwareBuffer* ahb = nullptr;
@@ -714,11 +728,12 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId)
     const VkCommandBuffer cb = rs.commandBuffer;
     const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
 
-    // 1. Acquire the camera image from the camera pipeline and make the output
-    //    writable. Transitioning from UNDEFINED while acquiring from
-    //    VK_QUEUE_FAMILY_FOREIGN_EXT is the documented way to keep the
-    //    externally written contents.
-    VkImageMemoryBarrier pre[2]{};
+    // 1. Acquire the camera image from the camera pipeline (transitioning from
+    //    UNDEFINED while acquiring from VK_QUEUE_FAMILY_FOREIGN_EXT is the
+    //    documented way to keep the externally written contents), make the private
+    //    compute target writable, and make Unity's image a copy destination. The
+    //    whole of both images is overwritten, so their old contents are discarded.
+    VkImageMemoryBarrier pre[3]{};
     pre[0].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     pre[0].srcAccessMask = 0;
     pre[0].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
@@ -732,48 +747,81 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId)
     pre[1].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     pre[1].srcAccessMask = 0;
     pre[1].dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    pre[1].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED; // whole image is overwritten
+    pre[1].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     pre[1].newLayout = VK_IMAGE_LAYOUT_GENERAL;
     pre[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     pre[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    pre[1].image = g.out.image;
+    pre[1].image = g.out.cimage;
     pre[1].subresourceRange = range;
 
-    // ALL_COMMANDS as source also orders us after earlier frames' reads of the output.
-    g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                              VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 2, pre);
+    pre[2].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    pre[2].srcAccessMask = 0;
+    pre[2].dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    pre[2].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    pre[2].newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    pre[2].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    pre[2].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    pre[2].image = g.out.image;
+    pre[2].subresourceRange = range;
 
-    // 2. Convert.
-    VkDescriptorSet sets[2] = {buf->set, g.out.set};
+    // ALL_COMMANDS as source also orders us after earlier frames' reads of Unity's image.
+    g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                              VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                              0, 0, nullptr, 0, nullptr, 3, pre);
+
+    // 2. Convert into the private compute target.
+    VkDescriptorSet sets[2] = {buf->set, g.out.cset};
     g.fn.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipeline);
     g.fn.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipelineLayout,
                                  0, 2, sets, 0, nullptr);
     g.fn.vkCmdDispatch(cb, (buf->width + 7) / 8, (buf->height + 7) / 8, 1);
 
-    // 3. Release the camera image back, and publish the output for sampling.
-    VkImageMemoryBarrier post[2]{};
-    post[0].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    post[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    post[0].dstAccessMask = 0;
-    post[0].oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    post[0].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    post[0].srcQueueFamilyIndex = g.queueFamily;
-    post[0].dstQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
-    post[0].image = buf->image;
-    post[0].subresourceRange = range;
+    // 3. Release the camera image back, and turn the compute target into a copy source.
+    VkImageMemoryBarrier mid[2]{};
+    mid[0].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    mid[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    mid[0].dstAccessMask = 0;
+    mid[0].oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    mid[0].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    mid[0].srcQueueFamilyIndex = g.queueFamily;
+    mid[0].dstQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
+    mid[0].image = buf->image;
+    mid[0].subresourceRange = range;
 
-    post[1].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    post[1].srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    post[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    post[1].oldLayout = VK_IMAGE_LAYOUT_GENERAL;
-    post[1].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    post[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    post[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    post[1].image = g.out.image;
-    post[1].subresourceRange = range;
+    mid[1].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    mid[1].srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+    mid[1].dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    mid[1].oldLayout = VK_IMAGE_LAYOUT_GENERAL;
+    mid[1].newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    mid[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    mid[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    mid[1].image = g.out.cimage;
+    mid[1].subresourceRange = range;
 
     g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                              VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 2, post);
+                              VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 2, mid);
+
+    // 4. Copy into the image Unity samples.
+    VkImageCopy region{};
+    region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.extent = {buf->width, buf->height, 1};
+    g.fn.vkCmdCopyImage(cb, g.out.cimage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                        g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+
+    // 5. Publish Unity's image for sampling.
+    VkImageMemoryBarrier post{};
+    post.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    post.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    post.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    post.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    post.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    post.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    post.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    post.image = g.out.image;
+    post.subresourceRange = range;
+    g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                              VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &post);
 
     std::lock_guard<std::mutex> lock(g.outMutex);
     g.outReady = true;
@@ -827,8 +875,7 @@ void ShutdownVulkan()
         for (auto& r : g.retired) DestroyRetired(r);
         g.retired.clear();
         if (g.out.image) {
-            Retired r{g.out.image, g.out.memory, g.out.view, g.out.set, 0};
-            DestroyRetired(r);
+            DestroyOutput(g.out);
             std::lock_guard<std::mutex> lock(g.outMutex);
             g.out = OutputImage{};
         }
@@ -863,8 +910,6 @@ void ShutdownVulkan()
 
 void UNITY_INTERFACE_API OnGraphicsDeviceEvent(UnityGfxDeviceEventType type)
 {
-  LOGI("%s: %d", __func__, (int)type);
-
     switch (type) {
         case kUnityGfxDeviceEventInitialize:
             if (g.gfx->GetRenderer() == kUnityGfxRendererVulkan) InitVulkan();
@@ -887,8 +932,6 @@ extern "C" {
 
 UNITY_INTERFACE_EXPORT void UNITY_INTERFACE_API UnityPluginLoad(IUnityInterfaces* interfaces)
 {
-  LOGI(__func__);
-
     g.unity = interfaces;
     g.gfx = interfaces->Get<IUnityGraphics>();
     g.vk = interfaces->Get<IUnityGraphicsVulkan>();
@@ -917,8 +960,6 @@ UNITY_INTERFACE_EXPORT bool ARCVK_IsSupported() { return g.supported; }
 // because ARCore only guarantees the buffer until the next ArSession_update.
 UNITY_INTERFACE_EXPORT void ARCVK_SetCameraBuffer(void* hardwareBuffer)
 {
-  LOGI(__func__);
-
     auto* ahb = static_cast<AHardwareBuffer*>(hardwareBuffer);
     if (ahb) AHardwareBuffer_acquire(ahb);
     std::lock_guard<std::mutex> lock(g.pendingMutex);
@@ -934,15 +975,12 @@ UNITY_INTERFACE_EXPORT UnityRenderingEvent ARCVK_GetRenderEventFunc() { return O
 // arm64 only: VkImage is a pointer-sized handle there.
 UNITY_INTERFACE_EXPORT bool ARCVK_GetOutput(void** image, int* width, int* height, int* generation)
 {
-  LOGI(__func__);
-
     std::lock_guard<std::mutex> lock(g.outMutex);
     if (!g.outReady || !g.out.image) return false;
     *image = reinterpret_cast<void*>(g.out.image);
     *width = static_cast<int>(g.out.width);
     *height = static_cast<int>(g.out.height);
     *generation = g.outGeneration;
-    LOGI("generation => %d", g.outGeneration);
     return true;
 }
 
