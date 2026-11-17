@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
 using UnityEngine;
@@ -62,8 +61,6 @@ namespace Mekin.ARCoreSamples {
     }
 
     void Start() {
-      Debug.Log("Start");
-
       if (_hitTestObject) {
         _hitTestObject.gameObject.SetActive(false);
       }
@@ -80,8 +77,10 @@ namespace Mekin.ARCoreSamples {
     }
 
     void OnDestroy() {
-      if (_arCoreManager != null) {
-        _arCoreManager.Dispose();
+      _arCoreManager?.Dispose();
+      _vulkanCameraTexture?.Dispose();
+      if (!_frame.IsNull) {
+        _frame.Dispose();
       }
     }
 
@@ -105,10 +104,8 @@ namespace Mekin.ARCoreSamples {
         }
 
         // Call update on the render thread and wait for the result
-        var status = await _arCoreManager.UpdateAsync(_frame);
-        if (status != ArStatus.Success) {
-          Debug.LogError($"ARCore update => {status}");
-        }
+        (await _arCoreManager.UpdateAsync(_frame))
+          .OrLogErrorFormat("ARCore update => {0}");
       }
     }
 
@@ -400,11 +397,26 @@ namespace Mekin.ARCoreSamples {
         var availability = await ArCoreApk.CheckAvailabilityAsync();
         Debug.Log($"ARCore availability: {availability}");
 
+        // See if ARCore needs to be installed or updated
+        // Generally, SupportedNotInstalled and SupportedApkTooOld should be handled the same way. You may want to know
+        // for telemetry / metrics.
+        if (availability is ArAvailability.SupportedNotInstalled or ArAvailability.SupportedApkTooOld) {
+          var status = (await ArCoreApk.RequestInstallAsync(
+            installBehavior: ArInstallBehavior.Optional, // Includes the 'cancel' button in the system prompt
+            messageType: ArInstallUserMessageType
+              .Application // Localized message like "This application requires ARCore..."
+          )).OrLogErrorFormat("ARCore installation failed: {0}");
+
+          if (status.Success()) {
+            // Success means ARCore is now installed. Anything else means it failed in some way,
+            // or the user declined (ArStatus.UnavailableUserDeclinedInstallation).
+            availability = ArAvailability.SupportedInstalled;
+          }
+        }
+
         if (availability == ArAvailability.SupportedInstalled) {
           const string cameraPermission = "android.permission.CAMERA";
           if (!Permission.HasUserAuthorizedPermission(cameraPermission)) {
-            Debug.Log($"Requesting camera permission");
-
             var permissionManager = new PermissionManager();
             var permissionStatus = await permissionManager.RequestPermissionAsync("android.permission.CAMERA");
             Debug.Log($"Camera permission {permissionStatus}");
@@ -415,10 +427,9 @@ namespace Mekin.ARCoreSamples {
             }
           }
 
-          var status = ArSession.Create(out var session);
-          Debug.Log($"Create session: {status}, {session.ToIntPtr()}");
-
-          if (status == ArStatus.Success) {
+          if (ArSession.Create(out var session)
+              .OrLogErrorFormat("ArSession creation failed: {0}")
+              .Success()) {
             using var config = new ArConfig(session);
 
             config.SetUpdateMode(session, ArUpdateMode.Blocking);
@@ -478,9 +489,7 @@ namespace Mekin.ARCoreSamples {
                 config.SetTextureUpdateMode(session, ArTextureUpdateMode.BindToTextureExternalOes);
 
                 // Create textures for ARCore to use. Multithreaded requires at least 2.
-                Debug.Log("Waiting for textures to be created on the render thread");
                 openglTextures = await OpenGL.GenTexturesAsync(SystemInfo.graphicsMultiThreaded ? 2 : 1);
-                Debug.Log($"{openglTextures.Length} textures created: [{string.Join(", ", openglTextures)}]");
             } break;
               case GraphicsDeviceType.Vulkan: {
                 _vulkanCameraTexture = new();
@@ -492,25 +501,23 @@ namespace Mekin.ARCoreSamples {
             }
 
             // Configure the session after we pick a camera config, otherwise the configuration may fail
-            status = session.Configure(config);
-            Debug.Log($"ArSession_configure => {status}");
+            if (session.Configure(config)
+                .OrLogErrorFormat("Failed to configure ArSession: {0}")
+                .Success()) {
+              if (session.Resume()
+                  .OrLogErrorFormat("Failed to resume ArSession: {0}")
+                  .Success()) {
+                if (openglTextures != null) {
+                  session.SetCameraTextureNames(openglTextures);
+                }
 
-            if (status == ArStatus.Success) {
-              status = session.Resume();
-              Debug.Log($"ArSession_resume: {status}");
-
-              if (openglTextures != null) {
-                Debug.Log($"Set camera texture names [{string.Join(", ", openglTextures)}]");
-                session.SetCameraTextureNames(openglTextures);
-              }
-
-              if (status == ArStatus.Success) {
                 _arCoreManager = new(session);
-
                 RenderPipelineManager.endContextRendering += OnEndContextRendering;
               }
             }
           }
+        } else {
+          Debug.LogError($"ARCore is not available.");
         }
       } catch (Exception e) {
         Debug.LogException(e);

@@ -41,6 +41,20 @@ namespace Mekin.ArCore {
       ScreenOrientation.LandscapeRight => ASurfaceRotation.Rotation270,
       _ => ASurfaceRotation.Rotation0,
     };
+
+    public static bool Success(this ArStatus value) => value == ArStatus.Success;
+
+    public static bool Error(this ArStatus value) => value < 0;
+
+    public static bool Unavailable(this ArStatus value) => value <= ArStatus.UnavailableArcoreNotInstalled;
+
+    public static ArStatus OrLogErrorFormat(this ArStatus value, string format) {
+      if (value.Error()) {
+        Debug.LogErrorFormat(format, value);
+      }
+
+      return value;
+    }
   }
 
   partial struct ArSession {

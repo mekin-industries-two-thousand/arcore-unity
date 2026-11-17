@@ -21,8 +21,8 @@ namespace Mekin.ArCore {
   }
 
   public static partial class Extensions {
-    public static ArStatus OrThrow(this ArStatus status, string message = "")
-      => status != ArStatus.Success
+    public static ArStatus OrThrow(this ArStatus status, string message = null)
+      => status.Error()
         ? throw new ArOperationFailedException(status, message)
         : status;
 

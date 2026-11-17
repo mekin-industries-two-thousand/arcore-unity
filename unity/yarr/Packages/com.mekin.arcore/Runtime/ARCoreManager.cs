@@ -6,6 +6,9 @@ using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
 namespace Mekin.ArCore {
+  // todo(tim): ARCore manager should probably manage the entire lifecycle, including
+  // - checking for availability and requesting install
+  // - vulkan and opengl texture management
   public class ARCoreManager : IDisposable {
     public readonly ArSession Session;
     public readonly object Mutex = new();

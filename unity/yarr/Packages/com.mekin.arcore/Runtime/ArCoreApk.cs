@@ -2,6 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using AOT;
+using JetBrains.Annotations;
 using Mekin.ArCore.Interop;
 using UnityEngine;
 using UnityEngine.Android;
@@ -23,12 +24,35 @@ namespace Mekin.ArCore {
       }
     }
 
+    public static async Task<ArStatus> RequestInstallAsync() {
+      var status = RequestInstall(userRequestedInstall: true, out var installStatus);
+
+      while (status.Success() && installStatus == ArInstallStatus.InstallRequested) {
+        await Task.Yield();
+        status = RequestInstall(userRequestedInstall: false, out installStatus);
+      }
+
+      return status;
+    }
+
     public static ArStatus RequestInstallCustom(bool userRequestedInstall, ArInstallBehavior installBehavior,
       ArInstallUserMessageType messageType, out ArInstallStatus outInstallStatus) {
       unsafe {
         return ArCoreApk_requestInstallCustom(Unsafe.GetJavaEnv().ToPointer(), Unsafe.GetJavaActivity().ToPointer(),
           userRequestedInstall ? 1 : 0, installBehavior, messageType, out outInstallStatus);
       }
+    }
+
+    public static async Task<ArStatus> RequestInstallAsync(ArInstallBehavior installBehavior,
+      ArInstallUserMessageType messageType) {
+      var status = RequestInstallCustom(userRequestedInstall: true, installBehavior, messageType, out var installStatus);
+
+      while (status.Success() && installStatus == ArInstallStatus.InstallRequested) {
+        await Task.Yield();
+        status = RequestInstallCustom(userRequestedInstall: false, installBehavior, messageType, out installStatus);
+      }
+
+      return status;
     }
 
     public static Task<ArAvailability> CheckAvailabilityAsync() {
