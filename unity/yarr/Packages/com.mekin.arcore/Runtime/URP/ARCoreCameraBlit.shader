@@ -35,13 +35,17 @@ Shader "Mekin/ARCore Camera Passthrough"
             #ifdef VERTEX
             #version 300 es
 
-            out vec2 vs_TexCoord;
+            out highp vec2 vs_CameraUv;
 
             void main()
             {
                 float x = -1.0 + float((gl_VertexID & 1) << 2);
                 float y = -1.0 + float((gl_VertexID & 2) << 1);
-                vs_TexCoord = vec2(x * 0.5 + 0.5, y * 0.5 + 0.5);
+                // The display transform is affine, so applying it per vertex and letting the
+                // rasterizer interpolate gives the same UVs as applying it per pixel, minus a
+                // mat4 multiply for every fragment.
+                vec2 screen = vec2(x * 0.5 + 0.5, y * 0.5 + 0.5);
+                vs_CameraUv = (_DisplayTransform * vec4(screen, 0.0, 1.0)).xy;
                 gl_Position = vec4(x, y, 0.0, 1.0);
             }
             #endif
@@ -50,19 +54,18 @@ Shader "Mekin/ARCore Camera Passthrough"
             #ifdef FRAGMENT
             #version 300 es
             precision highp float;
-            precision highp int;
 
             #extension GL_OES_EGL_image_external_essl3 : require
             layout(binding = 1) uniform samplerExternalOES _ArCameraTexture;
 
-            in vec2 vs_TexCoord;
+            in highp vec2 vs_CameraUv;
             layout(location = 0) out vec4 fragColor;
 
             void main()
             {
-                vec2 uv = (_DisplayTransform * vec4(vs_TexCoord, 0.0, 1.0)).xy;
-                vec4 arcore = texture(_ArCameraTexture, uv);
-                fragColor = mix(vec4(0.0, 0.0, 0.0, 1.0), arcore, _CrossFade);
+                // Same as mix(black, color, fade), without blending the camera's alpha.
+                vec3 rgb = texture(_ArCameraTexture, vs_CameraUv).rgb;
+                fragColor = vec4(rgb * _CrossFade, 1.0);
             }
             #endif
 
