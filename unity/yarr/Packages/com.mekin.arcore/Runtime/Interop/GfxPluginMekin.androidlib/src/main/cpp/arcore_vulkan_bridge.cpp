@@ -612,7 +612,7 @@ void EvictBuffers(uint64_t safeFrame) {
     for (auto it = g.cache.begin(); it != g.cache.end(); ++it) {
       if (it->lastUsedFrame <= safeFrame &&
           (victim == g.cache.end() || it->lastUsedFrame < victim->lastUsedFrame)) {
-          victim = it;
+        victim = it;
       }
     }
 
@@ -700,7 +700,7 @@ bool CreateImage2D(uint32_t w, uint32_t h, VkImageUsageFlags usage, VkImageCreat
                             static_cast<uint32_t>(type)};
 
   return g.fn.vkAllocateMemory(g.device, &mai, nullptr, memory) == VK_SUCCESS &&
-          g.fn.vkBindImageMemory(g.device, *image, *memory, 0) == VK_SUCCESS;
+         g.fn.vkBindImageMemory(g.device, *image, *memory, 0) == VK_SUCCESS;
 }
 
 bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame) {
@@ -778,8 +778,7 @@ bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame) {
 // Render event
 // ---------------------------------------------------------------------------
 
-void UNITY_INTERFACE_API OnRenderEvent(int eventId)
-{
+void UNITY_INTERFACE_API OnRenderEvent(int eventId) {
   if (eventId != kEventConvert || !g.supported) return;
 
   AHardwareBuffer* ahb = nullptr;
@@ -896,8 +895,7 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId)
                       g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 
   // 5. Publish Unity's image for sampling.
-  VkImageMemoryBarrier post{};
-  post.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  VkImageMemoryBarrier post{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
   post.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
   post.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
   post.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -1075,13 +1073,13 @@ UNITY_INTERFACE_EXPORT void UNITY_INTERFACE_API UnityPluginUnload() {
 }
 
 // True when Unity runs on Vulkan and the device supports hardware buffer import.
-UNITY_INTERFACE_EXPORT bool ARCVK_IsSupported() {
+UNITY_INTERFACE_EXPORT bool Mekin_IsVulkanSupported() {
   return g.supported;
 }
 
 // Main thread, right after ArFrame_getHardwareBuffer. Takes its own reference,
 // because ARCore only guarantees the buffer until the next ArSession_update.
-UNITY_INTERFACE_EXPORT void ARCVK_SetCameraBuffer(AHardwareBuffer* hardwareBuffer) {
+UNITY_INTERFACE_EXPORT void Mekin_SetCameraBuffer(AHardwareBuffer* hardwareBuffer) {
   if (hardwareBuffer) {
     AHardwareBuffer_acquire(hardwareBuffer);
   }
@@ -1095,14 +1093,14 @@ UNITY_INTERFACE_EXPORT void ARCVK_SetCameraBuffer(AHardwareBuffer* hardwareBuffe
 }
 
 // Pass to GL.IssuePluginEvent(func, 1) after ARCVK_SetCameraBuffer.
-UNITY_INTERFACE_EXPORT UnityRenderingEvent ARCVK_GetRenderEventFunc() {
+UNITY_INTERFACE_EXPORT UnityRenderingEvent Mekin_GetRenderEventFunc() {
   return OnRenderEvent;
 }
 
 // Output VkImage (RGBA8_UNORM, SHADER_READ_ONLY_OPTIMAL after the event runs).
 // 'generation' changes whenever the image is recreated; rewrap it then.
 // arm64 only: VkImage is a pointer-sized handle there.
-UNITY_INTERFACE_EXPORT bool ARCVK_GetOutput(uint64_t* image, int* width, int* height, int* generation) {
+UNITY_INTERFACE_EXPORT bool Mekin_GetOutput(uint64_t* image, int* width, int* height, int* generation) {
   std::lock_guard<std::mutex> lock(g.outMutex);
 
   if (!g.outReady || !g.out.image) {

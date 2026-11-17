@@ -14,17 +14,17 @@ namespace Mekin.ArCore.Interop {
 
     [DllImport(libName)]
     [return: MarshalAs(UnmanagedType.U1)]
-    static extern bool ARCVK_IsSupported();
+    static extern bool Mekin_IsVulkanSupported();
 
     [DllImport(libName)]
-    static extern void ARCVK_SetCameraBuffer(AHardwareBuffer hardwareBuffer);
+    static extern void Mekin_SetCameraBuffer(AHardwareBuffer hardwareBuffer);
 
     [DllImport(libName)]
-    static extern IntPtr ARCVK_GetRenderEventFunc();
+    static extern IntPtr Mekin_GetRenderEventFunc();
 
     [DllImport(libName)]
     [return: MarshalAs(UnmanagedType.U1)]
-    static extern bool ARCVK_GetOutput(out ulong image, out int width, out int height, out int generation);
+    static extern bool Mekin_GetOutput(out ulong image, out int width, out int height, out int generation);
 
     int _generation = -1;
 
@@ -44,7 +44,7 @@ namespace Mekin.ArCore.Interop {
           return false;
 
         try {
-          return ARCVK_IsSupported();
+          return Mekin_IsVulkanSupported();
         } catch (DllNotFoundException) {
           return false;
         } catch (EntryPointNotFoundException) {
@@ -57,13 +57,13 @@ namespace Mekin.ArCore.Interop {
     public void ImportHardwareBuffer(AHardwareBuffer hardwareBuffer) {
       // The bridge takes its own reference: ARCore only guarantees the buffer
       // until the next ArSession_update, and the render thread runs later.
-      ARCVK_SetCameraBuffer(hardwareBuffer);
-      GL.IssuePluginEvent(ARCVK_GetRenderEventFunc(), EventConvert);
+      Mekin_SetCameraBuffer(hardwareBuffer);
+      GL.IssuePluginEvent(Mekin_GetRenderEventFunc(), EventConvert);
       RefreshTexture();
     }
 
     unsafe void RefreshTexture() {
-      if (!ARCVK_GetOutput(out var image, out var width, out var height, out var generation)) {
+      if (!Mekin_GetOutput(out var image, out var width, out var height, out var generation)) {
         return;
       }
 
@@ -91,7 +91,7 @@ namespace Mekin.ArCore.Interop {
 
     public void Dispose() {
       try {
-        ARCVK_SetCameraBuffer(AHardwareBuffer.Null);
+        Mekin_SetCameraBuffer(AHardwareBuffer.Null);
       } catch (DllNotFoundException) { }
 
       if (_vkImage.IsCreated) {
