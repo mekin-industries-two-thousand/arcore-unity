@@ -697,7 +697,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly struct AHardwareBuffer : IDisposable {
+  public readonly struct AHardwareBuffer : IDisposable, IEquatable<AHardwareBuffer> {
     readonly nint _self;
     AHardwareBuffer(nint value) => _self = value;
     public bool IsNull => _self == 0;

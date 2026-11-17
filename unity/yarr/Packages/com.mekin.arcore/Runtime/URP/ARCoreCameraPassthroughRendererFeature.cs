@@ -26,9 +26,11 @@ namespace Mekin.ArCore {
       if (nativeTex == IntPtr.Zero)
         throw new ArgumentNullException(nameof(nativeTex));
 
-      if (_cameraTexture == null ||
-          _cameraTexture.width != width ||
-          _cameraTexture.height != height) {
+      if (_cameraTexture == null || _cameraTexture.width != width || _cameraTexture.height != height) {
+        if (_cameraTexture) {
+          Destroy(_cameraTexture);
+        }
+
         Debug.Log($"Creating external texture");
         _cameraTexture = Texture2D.CreateExternalTexture(
           width,

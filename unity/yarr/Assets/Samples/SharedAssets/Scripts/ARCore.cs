@@ -54,6 +54,8 @@ namespace Mekin.ARCoreSamples {
 
     ARCoreManager _arCoreManager;
 
+    VulkanCameraTexture _vulkanCameraTexture;
+
     struct ProfilerScope : IDisposable {
       public ProfilerScope(string name) => Profiler.BeginSample(name);
       public void Dispose() => Profiler.EndSample();
@@ -110,8 +112,6 @@ namespace Mekin.ARCoreSamples {
       }
     }
 
-    VulkanCameraImage _vulkanCameraImage = new();
-
     void Update() {
       if (_arCoreManager != null) {
         var session = _arCoreManager.Session;
@@ -148,14 +148,14 @@ namespace Mekin.ARCoreSamples {
                 case GraphicsDeviceType.Vulkan: {
                   var status = frame.GetHardwareBuffer(session, out AHardwareBuffer buffer);
                   if (status == ArStatus.Success) {
-                    _vulkanCameraImage.ImportHardwareBuffer(buffer);
+                    _vulkanCameraTexture.ImportHardwareBuffer(buffer);
                   }
 
-                  if (_vulkanCameraImage.NativeTex != IntPtr.Zero) {
+                  if (_vulkanCameraTexture.NativeTex != IntPtr.Zero) {
                     _cameraPassthroughRendererFeature.UpdateTextureParameters(
-                      _vulkanCameraImage.Width,
-                      _vulkanCameraImage.Height,
-                      _vulkanCameraImage.NativeTex,
+                      _vulkanCameraTexture.Width,
+                      _vulkanCameraTexture.Height,
+                      _vulkanCameraTexture.NativeTex,
                       displayTransform);
                   }
                 } break;
@@ -483,6 +483,7 @@ namespace Mekin.ARCoreSamples {
                 Debug.Log($"{openglTextures.Length} textures created: [{string.Join(", ", openglTextures)}]");
             } break;
               case GraphicsDeviceType.Vulkan: {
+                _vulkanCameraTexture = new();
                 config.SetTextureUpdateMode(session, ArTextureUpdateMode.ExposeHardwareBuffer);
               } break;
               default: {
