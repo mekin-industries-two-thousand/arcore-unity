@@ -5,9 +5,9 @@
 // program, so the two paths are separate SubShaders. Unity uses the first SubShader that
 // has compiled code for the current graphics API.
 //
-// Everything the shader reads (_ArCameraTexture, _DisplayTransform, _CrossFade, _ArFlipY) is
-// supplied per draw by ArCameraBackgroundFeature through a MaterialPropertyBlock, so there
-// are deliberately no Properties here: a declared texture property would shadow it.
+// Everything the shader reads (_ArCameraTexture, _DisplayTransform, _CrossFade) is
+// supplied per draw by ARCoreCameraPassthroughRendererFeature through a MaterialPropertyBlock,
+// so there are deliberately no Properties here: a declared texture property would shadow it.
 Shader "Mekin/ARCore Camera Passthrough"
 {
     Properties { }
@@ -100,6 +100,10 @@ Shader "Mekin/ARCore Camera Passthrough"
             float4x4 _DisplayTransform;
             float _CrossFade;
 
+            // Set by URP per camera. x is -1 when the projection is flipped, which is the case
+            // when rendering into an intermediate render texture.
+            float4 _ProjectionParams;
+
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -117,8 +121,18 @@ Shader "Mekin/ARCore Camera Passthrough"
 
             half4 Frag(Varyings i) : SV_Target
             {
-                // The transform expects a bottom-left-origin position, like the GLSL vs_TexCoord.
+                // The transform expects a bottom-left-origin screen position, like the GLSL
+                // vs_TexCoord. Any vertical correction therefore belongs here, before the
+                // transform: after it, the axes are rotated by the device orientation.
+                //
+                // Into an intermediate render texture (flipped projection, x < 0) the full-screen
+                // triangle UV already has a bottom-left origin in screen terms. Straight into the
+                // backbuffer it starts at the top, so flip it.
                 float2 s = i.uv;
+            #if UNITY_UV_STARTS_AT_TOP
+                if (_ProjectionParams.x > 0.0)
+                    s.y = 1.0 - s.y;
+            #endif
 
                 float2 camUv = mul(_DisplayTransform, float4(s, 0.0, 1.0)).xy;
 
