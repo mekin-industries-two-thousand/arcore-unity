@@ -37,14 +37,14 @@ static const uint32_t kYuvToRgbaSpv[] =
 ;
 
 #define LOG_TAG "mekin"
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+#define MK_LOGI(...) __android_log_print(ANDROID_LOG_INFO,  LOG_TAG, __VA_ARGS__)
+#define MK_LOGW(...) __android_log_print(ANDROID_LOG_WARN,  LOG_TAG, __VA_ARGS__)
+#define MK_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 namespace {
 
-constexpr int kEventConvert = 1;                 // eventId passed to GL.IssuePluginEvent
-constexpr size_t kMaxCachedBuffers = 12;         // ARCore rotates through a small pool
+constexpr int kEventConvert = 1;                  // eventId passed to GL.IssuePluginEvent
+constexpr size_t kMaxCachedBuffers = 12;          // ARCore rotates through a small pool
 constexpr uint32_t kMaxCameraSets = 64;
 constexpr uint32_t kSamplerDescriptorsPerSet = 3; // headroom for multi-plane YCbCr formats
 
@@ -52,28 +52,28 @@ constexpr uint32_t kSamplerDescriptorsPerSet = 3; // headroom for multi-plane YC
 // Vulkan function table
 // ---------------------------------------------------------------------------
 
-#define ARC_DEVICE_FNS(X)                                                          \
-    X(vkGetAndroidHardwareBufferPropertiesANDROID) X(vkDeviceWaitIdle)             \
-    X(vkCreateSampler) X(vkDestroySampler)                                         \
-    X(vkCreateDescriptorSetLayout) X(vkDestroyDescriptorSetLayout)                 \
-    X(vkCreatePipelineLayout) X(vkDestroyPipelineLayout)                           \
-    X(vkCreateShaderModule) X(vkDestroyShaderModule)                               \
-    X(vkCreateComputePipelines) X(vkDestroyPipeline)                               \
-    X(vkCreateDescriptorPool) X(vkDestroyDescriptorPool)                           \
-    X(vkAllocateDescriptorSets) X(vkFreeDescriptorSets) X(vkUpdateDescriptorSets)  \
-    X(vkCreateImage) X(vkDestroyImage)                                             \
-    X(vkAllocateMemory) X(vkFreeMemory) X(vkBindImageMemory)                       \
-    X(vkGetImageMemoryRequirements)                                                \
-    X(vkCreateImageView) X(vkDestroyImageView)                                     \
-    X(vkCmdPipelineBarrier) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets)        \
-    X(vkCmdDispatch) X(vkCmdCopyImage) X(vkCmdClearColorImage)
+#define ARC_DEVICE_FNS(X)                                                         \
+  X(vkGetAndroidHardwareBufferPropertiesANDROID) X(vkDeviceWaitIdle)              \
+  X(vkCreateSampler) X(vkDestroySampler)                                          \
+  X(vkCreateDescriptorSetLayout) X(vkDestroyDescriptorSetLayout)                  \
+  X(vkCreatePipelineLayout) X(vkDestroyPipelineLayout)                            \
+  X(vkCreateShaderModule) X(vkDestroyShaderModule)                                \
+  X(vkCreateComputePipelines) X(vkDestroyPipeline)                                \
+  X(vkCreateDescriptorPool) X(vkDestroyDescriptorPool)                            \
+  X(vkAllocateDescriptorSets) X(vkFreeDescriptorSets) X(vkUpdateDescriptorSets)   \
+  X(vkCreateImage) X(vkDestroyImage)                                              \
+  X(vkAllocateMemory) X(vkFreeMemory) X(vkBindImageMemory)                        \
+  X(vkGetImageMemoryRequirements)                                                 \
+  X(vkCreateImageView) X(vkDestroyImageView)                                      \
+  X(vkCmdPipelineBarrier) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets)         \
+  X(vkCmdDispatch) X(vkCmdCopyImage) X(vkCmdClearColorImage)
 
 struct DeviceFns {
 #define X(n) PFN_##n n = nullptr;
-    ARC_DEVICE_FNS(X)
+  ARC_DEVICE_FNS(X)
 #undef X
-    PFN_vkCreateSamplerYcbcrConversion vkCreateSamplerYcbcrConversion = nullptr;
-    PFN_vkDestroySamplerYcbcrConversion vkDestroySamplerYcbcrConversion = nullptr;
+  PFN_vkCreateSamplerYcbcrConversion vkCreateSamplerYcbcrConversion = nullptr;
+  PFN_vkDestroySamplerYcbcrConversion vkDestroySamplerYcbcrConversion = nullptr;
 };
 
 // ---------------------------------------------------------------------------
@@ -84,24 +84,24 @@ struct DeviceFns {
 // is part of the descriptor set layout, so each distinct conversion needs its
 // own layout and pipeline. In practice ARCore reports one external format.
 struct YcbcrState {
-    uint64_t externalFormat = 0;
-    VkFormat format = VK_FORMAT_UNDEFINED;
-    VkSamplerYcbcrConversion conversion = VK_NULL_HANDLE;
-    VkSampler sampler = VK_NULL_HANDLE;
-    VkDescriptorSetLayout cameraLayout = VK_NULL_HANDLE;
-    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
-    VkPipeline pipeline = VK_NULL_HANDLE;
+  uint64_t externalFormat = 0;
+  VkFormat format = VK_FORMAT_UNDEFINED;
+  VkSamplerYcbcrConversion conversion = VK_NULL_HANDLE;
+  VkSampler sampler = VK_NULL_HANDLE;
+  VkDescriptorSetLayout cameraLayout = VK_NULL_HANDLE;
+  VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
+  VkPipeline pipeline = VK_NULL_HANDLE;
 };
 
 struct ImportedBuffer {
-    AHardwareBuffer* ahb = nullptr; // we hold our own reference
-    YcbcrState* ycbcr = nullptr;
-    VkImage image = VK_NULL_HANDLE;
-    VkDeviceMemory memory = VK_NULL_HANDLE;
-    VkImageView view = VK_NULL_HANDLE;
-    VkDescriptorSet set = VK_NULL_HANDLE;
-    uint32_t width = 0, height = 0;
-    uint64_t lastUsedFrame = 0;
+  AHardwareBuffer* ahb = nullptr; // we hold our own reference
+  YcbcrState* ycbcr = nullptr;
+  VkImage image = VK_NULL_HANDLE;
+  VkDeviceMemory memory = VK_NULL_HANDLE;
+  VkImageView view = VK_NULL_HANDLE;
+  VkDescriptorSet set = VK_NULL_HANDLE;
+  uint32_t width = 0, height = 0;
+  uint64_t lastUsedFrame = 0;
 };
 
 // Two images on purpose. Unity builds its own image views (possibly in both the
@@ -110,67 +110,64 @@ struct ImportedBuffer {
 // Adreno driver inside vkCreateImageView. So the compute pass writes a private
 // STORAGE image, which is then copied into a SAMPLED-only image that Unity wraps.
 struct OutputImage {
-    // Handed to Unity: SAMPLED | TRANSFER_DST, MUTABLE_FORMAT. No views of ours.
-    VkImage image = VK_NULL_HANDLE;
-    VkDeviceMemory memory = VK_NULL_HANDLE;
-    // Private compute target: STORAGE | TRANSFER_SRC.
-    VkImage cimage = VK_NULL_HANDLE;
-    VkDeviceMemory cmemory = VK_NULL_HANDLE;
-    VkImageView cview = VK_NULL_HANDLE;
-    VkDescriptorSet cset = VK_NULL_HANDLE;
-    uint32_t width = 0, height = 0;
+  // Handed to Unity: SAMPLED | TRANSFER_DST, MUTABLE_FORMAT. No views of ours.
+  VkImage image = VK_NULL_HANDLE;
+  VkDeviceMemory memory = VK_NULL_HANDLE;
+  // Private compute target: STORAGE | TRANSFER_SRC.
+  VkImage cimage = VK_NULL_HANDLE;
+  VkDeviceMemory cmemory = VK_NULL_HANDLE;
+  VkImageView cview = VK_NULL_HANDLE;
+  VkDescriptorSet cset = VK_NULL_HANDLE;
+  uint32_t width = 0, height = 0;
 };
 
 struct Retired {
-    OutputImage o;
-    uint64_t frame;
+  OutputImage o;
+  uint64_t frame;
 };
 
 struct Globals {
-    // Unity
-    IUnityInterfaces* unity = nullptr;
-    IUnityGraphics* gfx = nullptr;
-    IUnityGraphicsVulkan* vk = nullptr;
+  // Unity
+  IUnityInterfaces* unity = nullptr;
+  IUnityGraphics* gfx = nullptr;
+  IUnityGraphicsVulkan* vk = nullptr;
 
-    // Hook state (written while Unity initializes Vulkan)
-    PFN_vkGetInstanceProcAddr realGipa = nullptr;
-    PFN_vkCreateDevice realCreateDevice = nullptr;
-    PFN_vkEnumerateDeviceExtensionProperties enumDeviceExt = nullptr;
-    VkInstance hookInstance = VK_NULL_HANDLE;
-    bool extensionsEnabled = false;
+  // Hook state (written while Unity initializes Vulkan)
+  PFN_vkGetInstanceProcAddr realGipa = nullptr;
+  PFN_vkCreateDevice realCreateDevice = nullptr;
+  PFN_vkEnumerateDeviceExtensionProperties enumDeviceExt = nullptr;
+  VkInstance hookInstance = VK_NULL_HANDLE;
+  bool extensionsEnabled = false;
 
-    // Device
-    VkInstance instance = VK_NULL_HANDLE;
-    VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
-    VkDevice device = VK_NULL_HANDLE;
-    uint32_t queueFamily = 0;
-    DeviceFns fn;
-    PFN_vkGetPhysicalDeviceMemoryProperties getMemProps = nullptr;
-    VkPhysicalDeviceMemoryProperties memProps{};
-    bool supported = false;
+  // Device
+  VkInstance instance = VK_NULL_HANDLE;
+  VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+  VkDevice device = VK_NULL_HANDLE;
+  uint32_t queueFamily = 0;
+  DeviceFns fn;
+  PFN_vkGetPhysicalDeviceMemoryProperties getMemProps = nullptr;
+  VkPhysicalDeviceMemoryProperties memProps{};
+  bool supported = false;
 
-    // Shared objects
-    VkShaderModule shader = VK_NULL_HANDLE;
-    VkDescriptorSetLayout outputLayout = VK_NULL_HANDLE;
-    VkDescriptorPool pool = VK_NULL_HANDLE;
+  // Shared objects
+  VkShaderModule shader = VK_NULL_HANDLE;
+  VkDescriptorSetLayout outputLayout = VK_NULL_HANDLE;
+  VkDescriptorPool pool = VK_NULL_HANDLE;
 
-    // Render-thread-only state
-    std::vector<std::unique_ptr<YcbcrState>> ycbcrStates;
-    std::vector<ImportedBuffer> cache;
-    OutputImage out;
-    std::vector<Retired> retired;
+  // Render-thread-only state
+  std::vector<std::unique_ptr<YcbcrState>> ycbcrStates;
+  std::vector<ImportedBuffer> cache;
+  OutputImage out;
+  std::vector<Retired> retired;
 
-    // Mailbox: main thread -> render thread
-    std::mutex pendingMutex;
-    AHardwareBuffer* pending = nullptr; // holds a reference
+  // Mailbox: main thread -> render thread
+  std::mutex pendingMutex;
+  AHardwareBuffer* pending = nullptr; // holds a reference
 
-    // Bisecting aid, set from C# via ARCVK_SetDebugMode (0 = normal path).
-    std::atomic<int> debugMode{0};
-
-    // Output info: render thread -> main thread
-    std::mutex outMutex;
-    bool outReady = false;
-    int outGeneration = 0;
+  // Output info: render thread -> main thread
+  std::mutex outMutex;
+  bool outReady = false;
+  int outGeneration = 0;
 };
 
 Globals g;
@@ -180,516 +177,601 @@ Globals g;
 // ---------------------------------------------------------------------------
 
 template <typename T>
-T* FindInChain(const void* pNext, VkStructureType type)
-{
-    for (auto* s = static_cast<const VkBaseInStructure*>(pNext); s; s = s->pNext)
-        if (s->sType == type)
-            return const_cast<T*>(reinterpret_cast<const T*>(s));
-    return nullptr;
+T* FindInChain(const void* pNext, VkStructureType type) {
+  for (auto* s = static_cast<const VkBaseInStructure*>(pNext); s; s = s->pNext) {
+    if (s->sType == type) {
+      return const_cast<T*>(reinterpret_cast<const T*>(s));
+    }
+  }
+
+  return nullptr;
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL Hook_vkCreateDevice(VkPhysicalDevice phys,
                                                   const VkDeviceCreateInfo* ci,
                                                   const VkAllocationCallbacks* alloc,
-                                                  VkDevice* outDevice)
-{
-    uint32_t n = 0;
-    g.enumDeviceExt(phys, nullptr, &n, nullptr);
-    std::vector<VkExtensionProperties> available(n);
-    g.enumDeviceExt(phys, nullptr, &n, available.data());
+                                                  VkDevice* outDevice) {
+  uint32_t n = 0;
+  g.enumDeviceExt(phys, nullptr, &n, nullptr);
+  std::vector<VkExtensionProperties> available(n);
+  g.enumDeviceExt(phys, nullptr, &n, available.data());
 
-    auto isAvailable = [&](const char* name) {
-        for (auto& p : available)
-            if (strcmp(p.extensionName, name) == 0) return true;
-        return false;
-    };
+  auto isAvailable = [&](const char* name) {
+    for (auto& p : available) {
+      if (strcmp(p.extensionName, name) == 0) {
+        return true;
+      }
+    }
 
-    std::vector<const char*> exts(ci->ppEnabledExtensionNames,
-                                  ci->ppEnabledExtensionNames + ci->enabledExtensionCount);
-    auto addIfAvailable = [&](const char* name) {
-        if (!isAvailable(name)) return;
-        for (auto* e : exts)
-            if (strcmp(e, name) == 0) return;
-        exts.push_back(name);
-    };
+    return false;
+  };
 
-    VkDeviceCreateInfo modified = *ci;
-    VkPhysicalDeviceSamplerYcbcrConversionFeatures ycbcrFeature{};
-    ycbcrFeature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES;
+  std::vector<const char*> exts(ci->ppEnabledExtensionNames,
+                                ci->ppEnabledExtensionNames + ci->enabledExtensionCount);
 
-    const bool canImport = isAvailable(VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME) &&
-                           isAvailable(VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME);
-    if (canImport) {
-        addIfAvailable(VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME);
-        addIfAvailable(VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME);
-        // Promoted to core in 1.1, but listing them is harmless when exposed.
-        addIfAvailable(VK_KHR_SAMPLER_YCBCR_CONVERSION_EXTENSION_NAME);
-        addIfAvailable(VK_KHR_EXTERNAL_MEMORY_EXTENSION_NAME);
-        addIfAvailable(VK_KHR_DEDICATED_ALLOCATION_EXTENSION_NAME);
-        addIfAvailable(VK_KHR_MAINTENANCE_1_EXTENSION_NAME);
-        addIfAvailable(VK_KHR_BIND_MEMORY_2_EXTENSION_NAME);
-        addIfAvailable(VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME);
+  auto addIfAvailable = [&](const char* name) {
+    if (!isAvailable(name)) return;
+    for (auto* e : exts) {
+      if (strcmp(e, name) == 0) return;
+    }
 
-        modified.enabledExtensionCount = static_cast<uint32_t>(exts.size());
-        modified.ppEnabledExtensionNames = exts.data();
+    exts.push_back(name);
+  };
 
-        // Enable samplerYcbcrConversion: flip it in an existing struct if Unity
-        // already chains one, otherwise prepend our own.
-        if (auto* f11 = FindInChain<VkPhysicalDeviceVulkan11Features>(
-                ci->pNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES)) {
-            f11->samplerYcbcrConversion = VK_TRUE;
-        } else if (auto* fy = FindInChain<VkPhysicalDeviceSamplerYcbcrConversionFeatures>(
-                       ci->pNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES)) {
-            fy->samplerYcbcrConversion = VK_TRUE;
-        } else {
-            ycbcrFeature.samplerYcbcrConversion = VK_TRUE;
-            ycbcrFeature.pNext = const_cast<void*>(ci->pNext);
-            modified.pNext = &ycbcrFeature;
-        }
+  VkDeviceCreateInfo modified = *ci;
+  VkPhysicalDeviceSamplerYcbcrConversionFeatures ycbcrFeature{};
+  ycbcrFeature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES;
+
+  const bool canImport = isAvailable(VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME) &&
+                          isAvailable(VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME);
+  if (canImport) {
+    addIfAvailable(VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME);
+    addIfAvailable(VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME);
+    // Promoted to core in 1.1, but listing them is harmless when exposed.
+    addIfAvailable(VK_KHR_SAMPLER_YCBCR_CONVERSION_EXTENSION_NAME);
+    addIfAvailable(VK_KHR_EXTERNAL_MEMORY_EXTENSION_NAME);
+    addIfAvailable(VK_KHR_DEDICATED_ALLOCATION_EXTENSION_NAME);
+    addIfAvailable(VK_KHR_MAINTENANCE_1_EXTENSION_NAME);
+    addIfAvailable(VK_KHR_BIND_MEMORY_2_EXTENSION_NAME);
+    addIfAvailable(VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME);
+
+    modified.enabledExtensionCount = static_cast<uint32_t>(exts.size());
+    modified.ppEnabledExtensionNames = exts.data();
+
+    // Enable samplerYcbcrConversion: flip it in an existing struct if Unity
+    // already chains one, otherwise prepend our own.
+    if (auto* f11 = FindInChain<VkPhysicalDeviceVulkan11Features>(
+        ci->pNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES)) {
+      f11->samplerYcbcrConversion = VK_TRUE;
+    } else if (auto* fy = FindInChain<VkPhysicalDeviceSamplerYcbcrConversionFeatures>(
+               ci->pNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES)) {
+      fy->samplerYcbcrConversion = VK_TRUE;
     } else {
-        LOGW("Device lacks VK_ANDROID_external_memory_android_hardware_buffer; hardware buffer path disabled");
+      ycbcrFeature.samplerYcbcrConversion = VK_TRUE;
+      ycbcrFeature.pNext = const_cast<void*>(ci->pNext);
+      modified.pNext = &ycbcrFeature;
     }
+  } else {
+    MK_LOGW("Device lacks VK_ANDROID_external_memory_android_hardware_buffer; hardware buffer path disabled");
+  }
 
-    VkResult r = g.realCreateDevice(phys, &modified, alloc, outDevice);
-    g.extensionsEnabled = (r == VK_SUCCESS && canImport);
-    return r;
+  VkResult r = g.realCreateDevice(phys, &modified, alloc, outDevice);
+  g.extensionsEnabled = (r == VK_SUCCESS && canImport);
+  return r;
 }
 
-VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL Hook_vkGetInstanceProcAddr(VkInstance instance, const char* name)
-{
-    if (name && instance != VK_NULL_HANDLE && strcmp(name, "vkCreateDevice") == 0) {
-        g.hookInstance = instance;
-        g.realCreateDevice = reinterpret_cast<PFN_vkCreateDevice>(g.realGipa(instance, name));
-        g.enumDeviceExt = reinterpret_cast<PFN_vkEnumerateDeviceExtensionProperties>(
-            g.realGipa(instance, "vkEnumerateDeviceExtensionProperties"));
-        if (g.realCreateDevice && g.enumDeviceExt)
-            return reinterpret_cast<PFN_vkVoidFunction>(&Hook_vkCreateDevice);
+VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL Hook_vkGetInstanceProcAddr(VkInstance instance, const char* name) {
+  if (name && instance != VK_NULL_HANDLE && strcmp(name, "vkCreateDevice") == 0) {
+    g.hookInstance = instance;
+    g.realCreateDevice = reinterpret_cast<PFN_vkCreateDevice>(g.realGipa(instance, name));
+    g.enumDeviceExt = reinterpret_cast<PFN_vkEnumerateDeviceExtensionProperties>(
+      g.realGipa(instance, "vkEnumerateDeviceExtensionProperties"));
+
+      if (g.realCreateDevice && g.enumDeviceExt) {
+      return reinterpret_cast<PFN_vkVoidFunction>(&Hook_vkCreateDevice);
     }
-    return g.realGipa(instance, name);
+  }
+
+  return g.realGipa(instance, name);
 }
 
-PFN_vkGetInstanceProcAddr UNITY_INTERFACE_API OnVulkanInit(PFN_vkGetInstanceProcAddr gipa, void* /*userdata*/)
-{
-    g.realGipa = gipa;
-    return &Hook_vkGetInstanceProcAddr;
+PFN_vkGetInstanceProcAddr UNITY_INTERFACE_API OnVulkanInit(PFN_vkGetInstanceProcAddr gipa, void* /*userdata*/) {
+  g.realGipa = gipa;
+  return &Hook_vkGetInstanceProcAddr;
 }
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-bool LoadDeviceFns(PFN_vkGetInstanceProcAddr gipa)
-{
-    auto gdpa = reinterpret_cast<PFN_vkGetDeviceProcAddr>(gipa(g.instance, "vkGetDeviceProcAddr"));
-    if (!gdpa) return false;
-    bool ok = true;
-#define X(n)                                                           \
-    g.fn.n = reinterpret_cast<PFN_##n>(gdpa(g.device, #n));            \
-    if (!g.fn.n) { LOGE("Missing Vulkan function " #n); ok = false; }
-    ARC_DEVICE_FNS(X)
+bool LoadDeviceFns(PFN_vkGetInstanceProcAddr gipa) {
+  auto gdpa = reinterpret_cast<PFN_vkGetDeviceProcAddr>(gipa(g.instance, "vkGetDeviceProcAddr"));
+  if (!gdpa) {
+    return false;
+  }
+
+  bool ok = true;
+#define X(n)                                                          \
+  g.fn.n = reinterpret_cast<PFN_##n>(gdpa(g.device, #n));             \
+  if (!g.fn.n) { MK_LOGE("Missing Vulkan function " #n); ok = false; }
+  ARC_DEVICE_FNS(X)
 #undef X
+
+  g.fn.vkCreateSamplerYcbcrConversion =
+    reinterpret_cast<PFN_vkCreateSamplerYcbcrConversion>(gdpa(g.device, "vkCreateSamplerYcbcrConversion"));
+  g.fn.vkDestroySamplerYcbcrConversion =
+    reinterpret_cast<PFN_vkDestroySamplerYcbcrConversion>(gdpa(g.device, "vkDestroySamplerYcbcrConversion"));
+
+  if (!g.fn.vkCreateSamplerYcbcrConversion) {
     g.fn.vkCreateSamplerYcbcrConversion =
-        reinterpret_cast<PFN_vkCreateSamplerYcbcrConversion>(gdpa(g.device, "vkCreateSamplerYcbcrConversion"));
+      reinterpret_cast<PFN_vkCreateSamplerYcbcrConversion>(gdpa(g.device, "vkCreateSamplerYcbcrConversionKHR"));
     g.fn.vkDestroySamplerYcbcrConversion =
-        reinterpret_cast<PFN_vkDestroySamplerYcbcrConversion>(gdpa(g.device, "vkDestroySamplerYcbcrConversion"));
-    if (!g.fn.vkCreateSamplerYcbcrConversion) {
-        g.fn.vkCreateSamplerYcbcrConversion =
-            reinterpret_cast<PFN_vkCreateSamplerYcbcrConversion>(gdpa(g.device, "vkCreateSamplerYcbcrConversionKHR"));
-        g.fn.vkDestroySamplerYcbcrConversion =
-            reinterpret_cast<PFN_vkDestroySamplerYcbcrConversion>(gdpa(g.device, "vkDestroySamplerYcbcrConversionKHR"));
-    }
-    if (!g.fn.vkCreateSamplerYcbcrConversion || !g.fn.vkDestroySamplerYcbcrConversion) {
-        LOGE("Missing vkCreateSamplerYcbcrConversion");
-        ok = false;
-    }
-    g.getMemProps = reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties>(
-        gipa(g.instance, "vkGetPhysicalDeviceMemoryProperties"));
-    if (!g.getMemProps) ok = false;
-    return ok;
+      reinterpret_cast<PFN_vkDestroySamplerYcbcrConversion>(gdpa(g.device, "vkDestroySamplerYcbcrConversionKHR"));
+  }
+
+  if (!g.fn.vkCreateSamplerYcbcrConversion || !g.fn.vkDestroySamplerYcbcrConversion) {
+    MK_LOGE("Missing vkCreateSamplerYcbcrConversion");
+    ok = false;
+  }
+
+  g.getMemProps = reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties>(
+    gipa(g.instance, "vkGetPhysicalDeviceMemoryProperties"));
+
+  if (!g.getMemProps) {
+    ok = false;
+  }
+  return ok;
 }
 
-int FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags wanted)
-{
-    for (uint32_t i = 0; i < g.memProps.memoryTypeCount; ++i)
-        if ((typeBits & (1u << i)) &&
-            (g.memProps.memoryTypes[i].propertyFlags & wanted) == wanted)
-            return static_cast<int>(i);
-    return -1;
+int FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags wanted) {
+  for (uint32_t i = 0; i < g.memProps.memoryTypeCount; ++i) {
+    if ((typeBits & (1u << i)) &&
+        (g.memProps.memoryTypes[i].propertyFlags & wanted) == wanted) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
 }
 
-bool CreateSharedObjects()
-{
-    VkShaderModuleCreateInfo smci{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
-    smci.codeSize = sizeof(kYuvToRgbaSpv);
-    smci.pCode = kYuvToRgbaSpv;
-    if (g.fn.vkCreateShaderModule(g.device, &smci, nullptr, &g.shader) != VK_SUCCESS) return false;
+bool CreateSharedObjects() {
+  VkShaderModuleCreateInfo smci{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+  smci.codeSize = sizeof(kYuvToRgbaSpv);
+  smci.pCode = kYuvToRgbaSpv;
+  if (g.fn.vkCreateShaderModule(g.device, &smci, nullptr, &g.shader) != VK_SUCCESS) {
+    return false;
+  }
 
-    VkDescriptorSetLayoutBinding outBinding{};
-    outBinding.binding = 0;
-    outBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-    outBinding.descriptorCount = 1;
-    outBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-    VkDescriptorSetLayoutCreateInfo dslci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
-    dslci.bindingCount = 1;
-    dslci.pBindings = &outBinding;
-    if (g.fn.vkCreateDescriptorSetLayout(g.device, &dslci, nullptr, &g.outputLayout) != VK_SUCCESS) return false;
+  VkDescriptorSetLayoutBinding outBinding{};
+  outBinding.binding = 0;
+  outBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+  outBinding.descriptorCount = 1;
+  outBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+  VkDescriptorSetLayoutCreateInfo dslci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+  dslci.bindingCount = 1;
+  dslci.pBindings = &outBinding;
+  if (g.fn.vkCreateDescriptorSetLayout(g.device, &dslci, nullptr, &g.outputLayout) != VK_SUCCESS) {
+    return false;
+  }
 
-    VkDescriptorPoolSize sizes[2] = {
-        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, kMaxCameraSets * kSamplerDescriptorsPerSet},
-        {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 8}};
-    VkDescriptorPoolCreateInfo dpci{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-    dpci.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-    dpci.maxSets = kMaxCameraSets + 8;
-    dpci.poolSizeCount = 2;
-    dpci.pPoolSizes = sizes;
-    return g.fn.vkCreateDescriptorPool(g.device, &dpci, nullptr, &g.pool) == VK_SUCCESS;
+  VkDescriptorPoolSize sizes[2] = {
+      {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, kMaxCameraSets * kSamplerDescriptorsPerSet},
+      {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 8}};
+  VkDescriptorPoolCreateInfo dpci{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+  dpci.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+  dpci.maxSets = kMaxCameraSets + 8;
+  dpci.poolSizeCount = 2;
+  dpci.pPoolSizes = sizes;
+  return g.fn.vkCreateDescriptorPool(g.device, &dpci, nullptr, &g.pool) == VK_SUCCESS;
 }
 
-YcbcrState* GetOrCreateYcbcr(const VkAndroidHardwareBufferFormatPropertiesANDROID& fmt)
-{
-    for (auto& s : g.ycbcrStates)
-        if (s->externalFormat == fmt.externalFormat && s->format == fmt.format)
-            return s.get();
-
-    const bool external = (fmt.format == VK_FORMAT_UNDEFINED);
-    auto s = std::make_unique<YcbcrState>();
-    s->externalFormat = fmt.externalFormat;
-    s->format = fmt.format;
-
-    VkExternalFormatANDROID extFmt{VK_STRUCTURE_TYPE_EXTERNAL_FORMAT_ANDROID, nullptr, fmt.externalFormat};
-
-    const bool linearChroma =
-        (fmt.formatFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT) != 0;
-    const VkFilter filter = linearChroma ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
-
-    VkSamplerYcbcrConversionCreateInfo cci{VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_CREATE_INFO};
-    cci.pNext = external ? &extFmt : nullptr;
-    cci.format = fmt.format;
-    cci.ycbcrModel = fmt.suggestedYcbcrModel;
-    cci.ycbcrRange = fmt.suggestedYcbcrRange;
-    cci.components = fmt.samplerYcbcrConversionComponents;
-    cci.xChromaOffset = fmt.suggestedXChromaOffset;
-    cci.yChromaOffset = fmt.suggestedYChromaOffset;
-    cci.chromaFilter = filter;
-    cci.forceExplicitReconstruction = VK_FALSE;
-    if (g.fn.vkCreateSamplerYcbcrConversion(g.device, &cci, nullptr, &s->conversion) != VK_SUCCESS) {
-        LOGE("vkCreateSamplerYcbcrConversion failed");
-        return nullptr;
+YcbcrState* GetOrCreateYcbcr(const VkAndroidHardwareBufferFormatPropertiesANDROID& fmt) {
+  for (auto& s : g.ycbcrStates) {
+    if (s->externalFormat == fmt.externalFormat && s->format == fmt.format) {
+      return s.get();
     }
+  }
 
-    VkSamplerYcbcrConversionInfo convInfo{VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_INFO, nullptr, s->conversion};
-    VkSamplerCreateInfo sci{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
-    sci.pNext = &convInfo;
-    // Without the separate-reconstruction feature, min/mag must equal chromaFilter.
-    sci.magFilter = filter;
-    sci.minFilter = filter;
-    sci.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-    sci.addressModeU = sci.addressModeV = sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    sci.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
-    sci.minLod = 0.f;
-    sci.maxLod = 0.f;
-    if (g.fn.vkCreateSampler(g.device, &sci, nullptr, &s->sampler) != VK_SUCCESS) {
-        LOGE("vkCreateSampler failed");
-        g.fn.vkDestroySamplerYcbcrConversion(g.device, s->conversion, nullptr);
-        return nullptr;
-    }
+  const bool external = (fmt.format == VK_FORMAT_UNDEFINED);
+  auto s = std::make_unique<YcbcrState>();
+  s->externalFormat = fmt.externalFormat;
+  s->format = fmt.format;
 
-    VkDescriptorSetLayoutBinding binding{};
-    binding.binding = 0;
-    binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    binding.descriptorCount = 1;
-    binding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-    binding.pImmutableSamplers = &s->sampler;
-    VkDescriptorSetLayoutCreateInfo dslci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
-    dslci.bindingCount = 1;
-    dslci.pBindings = &binding;
-    bool ok = g.fn.vkCreateDescriptorSetLayout(g.device, &dslci, nullptr, &s->cameraLayout) == VK_SUCCESS;
+  VkExternalFormatANDROID extFmt{VK_STRUCTURE_TYPE_EXTERNAL_FORMAT_ANDROID, nullptr, fmt.externalFormat};
 
-    VkDescriptorSetLayout layouts[2] = {s->cameraLayout, g.outputLayout};
-    VkPipelineLayoutCreateInfo plci{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-    plci.setLayoutCount = 2;
-    plci.pSetLayouts = layouts;
-    ok = ok && g.fn.vkCreatePipelineLayout(g.device, &plci, nullptr, &s->pipelineLayout) == VK_SUCCESS;
+  const bool linearChroma =
+      (fmt.formatFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT) != 0;
+  const VkFilter filter = linearChroma ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
 
-    VkComputePipelineCreateInfo cpci{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
-    cpci.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    cpci.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-    cpci.stage.module = g.shader;
-    cpci.stage.pName = "main";
-    cpci.layout = s->pipelineLayout;
-    ok = ok && g.fn.vkCreateComputePipelines(g.device, VK_NULL_HANDLE, 1, &cpci, nullptr, &s->pipeline) == VK_SUCCESS;
-
-    if (!ok) {
-        LOGE("Failed to create YCbCr pipeline");
-        if (s->pipeline) g.fn.vkDestroyPipeline(g.device, s->pipeline, nullptr);
-        if (s->pipelineLayout) g.fn.vkDestroyPipelineLayout(g.device, s->pipelineLayout, nullptr);
-        if (s->cameraLayout) g.fn.vkDestroyDescriptorSetLayout(g.device, s->cameraLayout, nullptr);
-        g.fn.vkDestroySampler(g.device, s->sampler, nullptr);
-        g.fn.vkDestroySamplerYcbcrConversion(g.device, s->conversion, nullptr);
-        return nullptr;
-    }
-
-    g.ycbcrStates.push_back(std::move(s));
-    return g.ycbcrStates.back().get();
-}
-
-void DestroyBuffer(ImportedBuffer& b)
-{
-    if (b.set) g.fn.vkFreeDescriptorSets(g.device, g.pool, 1, &b.set);
-    if (b.view) g.fn.vkDestroyImageView(g.device, b.view, nullptr);
-    if (b.image) g.fn.vkDestroyImage(g.device, b.image, nullptr);
-    if (b.memory) g.fn.vkFreeMemory(g.device, b.memory, nullptr);
-    if (b.ahb) AHardwareBuffer_release(b.ahb);
-    b = ImportedBuffer{};
-}
-
-ImportedBuffer* ImportBuffer(AHardwareBuffer* ahb)
-{
-    AHardwareBuffer_Desc desc;
-    AHardwareBuffer_describe(ahb, &desc);
-
-    VkAndroidHardwareBufferFormatPropertiesANDROID fmt{
-        VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID};
-    VkAndroidHardwareBufferPropertiesANDROID props{
-        VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID, &fmt};
-    if (g.fn.vkGetAndroidHardwareBufferPropertiesANDROID(g.device, ahb, &props) != VK_SUCCESS) {
-        LOGE("vkGetAndroidHardwareBufferPropertiesANDROID failed");
-        return nullptr;
-    }
-    if (!(fmt.formatFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) {
-        LOGE("Hardware buffer format is not sampleable");
-        return nullptr;
-    }
-
-    YcbcrState* yc = GetOrCreateYcbcr(fmt);
-    if (!yc) return nullptr;
-
-    const bool external = (fmt.format == VK_FORMAT_UNDEFINED);
-    ImportedBuffer b;
-    b.width = desc.width;
-    b.height = desc.height;
-    b.ycbcr = yc;
-
-    // Image
-    VkExternalFormatANDROID extFmt{VK_STRUCTURE_TYPE_EXTERNAL_FORMAT_ANDROID, nullptr, fmt.externalFormat};
-    VkExternalMemoryImageCreateInfo extMem{
-        VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO, external ? &extFmt : nullptr,
-        VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID};
-    VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
-    ici.pNext = &extMem;
-    ici.imageType = VK_IMAGE_TYPE_2D;
-    ici.format = fmt.format;
-    ici.extent = {desc.width, desc.height, 1};
-    ici.mipLevels = 1;
-    ici.arrayLayers = 1;
-    ici.samples = VK_SAMPLE_COUNT_1_BIT;
-    ici.tiling = VK_IMAGE_TILING_OPTIMAL;
-    ici.usage = VK_IMAGE_USAGE_SAMPLED_BIT;
-    ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    if (g.fn.vkCreateImage(g.device, &ici, nullptr, &b.image) != VK_SUCCESS) {
-        LOGE("vkCreateImage failed for hardware buffer");
-        return nullptr;
-    }
-
-    // Memory: import the hardware buffer as a dedicated allocation.
-    const int memType = props.memoryTypeBits ? __builtin_ctz(props.memoryTypeBits) : -1;
-    if (memType < 0) { DestroyBuffer(b); return nullptr; }
-    VkImportAndroidHardwareBufferInfoANDROID imp{
-        VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID, nullptr, ahb};
-    VkMemoryDedicatedAllocateInfo ded{VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO, &imp, b.image, VK_NULL_HANDLE};
-    VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, &ded, props.allocationSize,
-                             static_cast<uint32_t>(memType)};
-    if (g.fn.vkAllocateMemory(g.device, &mai, nullptr, &b.memory) != VK_SUCCESS ||
-        g.fn.vkBindImageMemory(g.device, b.image, b.memory, 0) != VK_SUCCESS) {
-        LOGE("Failed to import hardware buffer memory");
-        DestroyBuffer(b);
-        return nullptr;
-    }
-
-    // View
-    VkSamplerYcbcrConversionInfo convInfo{VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_INFO, nullptr, yc->conversion};
-    VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
-    vci.pNext = &convInfo;
-    vci.image = b.image;
-    vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-    vci.format = fmt.format; // UNDEFINED for external formats
-    vci.components = {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
-                      VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY};
-    vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-    if (g.fn.vkCreateImageView(g.device, &vci, nullptr, &b.view) != VK_SUCCESS) {
-        LOGE("vkCreateImageView failed for hardware buffer");
-        DestroyBuffer(b);
-        return nullptr;
-    }
-
-    // Descriptor set (sampler is immutable, only the view is written)
-    VkDescriptorSetAllocateInfo dsai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-    dsai.descriptorPool = g.pool;
-    dsai.descriptorSetCount = 1;
-    dsai.pSetLayouts = &yc->cameraLayout;
-    if (g.fn.vkAllocateDescriptorSets(g.device, &dsai, &b.set) != VK_SUCCESS) {
-        LOGE("Descriptor pool exhausted");
-        DestroyBuffer(b);
-        return nullptr;
-    }
-    VkDescriptorImageInfo dii{VK_NULL_HANDLE, b.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    VkWriteDescriptorSet w{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-    w.dstSet = b.set;
-    w.descriptorCount = 1;
-    w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    w.pImageInfo = &dii;
-    g.fn.vkUpdateDescriptorSets(g.device, 1, &w, 0, nullptr);
-
-    // Keep the buffer alive (and its address unique) for as long as we cache it.
-    AHardwareBuffer_acquire(ahb);
-    b.ahb = ahb;
-
-    g.cache.push_back(b);
-    return &g.cache.back();
-}
-
-ImportedBuffer* FindBuffer(AHardwareBuffer* ahb)
-{
-    for (auto& b : g.cache)
-        if (b.ahb == ahb) return &b;
+  VkSamplerYcbcrConversionCreateInfo cci{VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_CREATE_INFO};
+  cci.pNext = external ? &extFmt : nullptr;
+  cci.format = fmt.format;
+  cci.ycbcrModel = fmt.suggestedYcbcrModel;
+  cci.ycbcrRange = fmt.suggestedYcbcrRange;
+  cci.components = fmt.samplerYcbcrConversionComponents;
+  cci.xChromaOffset = fmt.suggestedXChromaOffset;
+  cci.yChromaOffset = fmt.suggestedYChromaOffset;
+  cci.chromaFilter = filter;
+  cci.forceExplicitReconstruction = VK_FALSE;
+  if (g.fn.vkCreateSamplerYcbcrConversion(g.device, &cci, nullptr, &s->conversion) != VK_SUCCESS) {
+    MK_LOGE("vkCreateSamplerYcbcrConversion failed");
     return nullptr;
-}
+  }
 
-void EvictBuffers(uint64_t safeFrame)
-{
-    while (g.cache.size() >= kMaxCachedBuffers) {
-        auto victim = g.cache.end();
-        for (auto it = g.cache.begin(); it != g.cache.end(); ++it)
-            if (it->lastUsedFrame <= safeFrame &&
-                (victim == g.cache.end() || it->lastUsedFrame < victim->lastUsedFrame))
-                victim = it;
-        if (victim == g.cache.end()) break; // everything still in flight; let the cache grow
-        DestroyBuffer(*victim);
-        g.cache.erase(victim);
+  VkSamplerYcbcrConversionInfo convInfo{VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_INFO, nullptr, s->conversion};
+  VkSamplerCreateInfo sci{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
+  sci.pNext = &convInfo;
+  // Without the separate-reconstruction feature, min/mag must equal chromaFilter.
+  sci.magFilter = filter;
+  sci.minFilter = filter;
+  sci.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+  sci.addressModeU = sci.addressModeV = sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+  sci.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
+  sci.minLod = 0.f;
+  sci.maxLod = 0.f;
+  if (g.fn.vkCreateSampler(g.device, &sci, nullptr, &s->sampler) != VK_SUCCESS) {
+    MK_LOGE("vkCreateSampler failed");
+    g.fn.vkDestroySamplerYcbcrConversion(g.device, s->conversion, nullptr);
+    return nullptr;
+  }
+
+  VkDescriptorSetLayoutBinding binding{};
+  binding.binding = 0;
+  binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+  binding.descriptorCount = 1;
+  binding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+  binding.pImmutableSamplers = &s->sampler;
+  VkDescriptorSetLayoutCreateInfo dslci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+  dslci.bindingCount = 1;
+  dslci.pBindings = &binding;
+  bool ok = g.fn.vkCreateDescriptorSetLayout(g.device, &dslci, nullptr, &s->cameraLayout) == VK_SUCCESS;
+
+  VkDescriptorSetLayout layouts[2] = {s->cameraLayout, g.outputLayout};
+  VkPipelineLayoutCreateInfo plci{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+  plci.setLayoutCount = 2;
+  plci.pSetLayouts = layouts;
+  ok = ok && g.fn.vkCreatePipelineLayout(g.device, &plci, nullptr, &s->pipelineLayout) == VK_SUCCESS;
+
+  VkComputePipelineCreateInfo cpci{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
+  cpci.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+  cpci.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+  cpci.stage.module = g.shader;
+  cpci.stage.pName = "main";
+  cpci.layout = s->pipelineLayout;
+  ok = ok && g.fn.vkCreateComputePipelines(g.device, VK_NULL_HANDLE, 1, &cpci, nullptr, &s->pipeline) == VK_SUCCESS;
+
+  if (!ok) {
+    MK_LOGE("Failed to create YCbCr pipeline");
+
+    if (s->pipeline) {
+      g.fn.vkDestroyPipeline(g.device, s->pipeline, nullptr);
     }
+
+    if (s->pipelineLayout) {
+      g.fn.vkDestroyPipelineLayout(g.device, s->pipelineLayout, nullptr);
+    }
+
+    if (s->cameraLayout) {
+      g.fn.vkDestroyDescriptorSetLayout(g.device, s->cameraLayout, nullptr);
+    }
+
+    g.fn.vkDestroySampler(g.device, s->sampler, nullptr);
+    g.fn.vkDestroySamplerYcbcrConversion(g.device, s->conversion, nullptr);
+    return nullptr;
+  }
+
+  g.ycbcrStates.push_back(std::move(s));
+  return g.ycbcrStates.back().get();
 }
 
-void DestroyOutput(OutputImage& o)
-{
-    if (o.cset) g.fn.vkFreeDescriptorSets(g.device, g.pool, 1, &o.cset);
-    if (o.cview) g.fn.vkDestroyImageView(g.device, o.cview, nullptr);
-    if (o.cimage) g.fn.vkDestroyImage(g.device, o.cimage, nullptr);
-    if (o.cmemory) g.fn.vkFreeMemory(g.device, o.cmemory, nullptr);
-    if (o.image) g.fn.vkDestroyImage(g.device, o.image, nullptr);
-    if (o.memory) g.fn.vkFreeMemory(g.device, o.memory, nullptr);
-    o = OutputImage{};
+void DestroyBuffer(ImportedBuffer& b) {
+  if (b.set) {
+    g.fn.vkFreeDescriptorSets(g.device, g.pool, 1, &b.set);
+  }
+
+  if (b.view) {
+    g.fn.vkDestroyImageView(g.device, b.view, nullptr);
+  }
+
+  if (b.image) {
+    g.fn.vkDestroyImage(g.device, b.image, nullptr);
+  }
+
+  if (b.memory) {
+    g.fn.vkFreeMemory(g.device, b.memory, nullptr);
+  }
+
+  if (b.ahb) {
+    AHardwareBuffer_release(b.ahb);
+  }
+
+  b = ImportedBuffer{};
 }
 
-void DestroyRetired(Retired& r) { DestroyOutput(r.o); }
+ImportedBuffer* ImportBuffer(AHardwareBuffer* ahb) {
+  AHardwareBuffer_Desc desc;
+  AHardwareBuffer_describe(ahb, &desc);
+
+  VkAndroidHardwareBufferFormatPropertiesANDROID fmt{
+      VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID};
+  VkAndroidHardwareBufferPropertiesANDROID props{
+      VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID, &fmt};
+
+      if (g.fn.vkGetAndroidHardwareBufferPropertiesANDROID(g.device, ahb, &props) != VK_SUCCESS) {
+    MK_LOGE("vkGetAndroidHardwareBufferPropertiesANDROID failed");
+    return nullptr;
+  }
+
+  if (!(fmt.formatFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) {
+    MK_LOGE("Hardware buffer format is not sampleable");
+    return nullptr;
+  }
+
+  YcbcrState* yc = GetOrCreateYcbcr(fmt);
+  if (!yc) return nullptr;
+
+  const bool external = (fmt.format == VK_FORMAT_UNDEFINED);
+  ImportedBuffer b;
+  b.width = desc.width;
+  b.height = desc.height;
+  b.ycbcr = yc;
+
+  // Image
+  VkExternalFormatANDROID extFmt{VK_STRUCTURE_TYPE_EXTERNAL_FORMAT_ANDROID, nullptr, fmt.externalFormat};
+  VkExternalMemoryImageCreateInfo extMem{
+      VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO, external ? &extFmt : nullptr,
+      VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID};
+  VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+  ici.pNext = &extMem;
+  ici.imageType = VK_IMAGE_TYPE_2D;
+  ici.format = fmt.format;
+  ici.extent = {desc.width, desc.height, 1};
+  ici.mipLevels = 1;
+  ici.arrayLayers = 1;
+  ici.samples = VK_SAMPLE_COUNT_1_BIT;
+  ici.tiling = VK_IMAGE_TILING_OPTIMAL;
+  ici.usage = VK_IMAGE_USAGE_SAMPLED_BIT;
+  ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+  ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+
+  if (g.fn.vkCreateImage(g.device, &ici, nullptr, &b.image) != VK_SUCCESS) {
+    MK_LOGE("vkCreateImage failed for hardware buffer");
+    return nullptr;
+  }
+
+  // Memory: import the hardware buffer as a dedicated allocation.
+  const int memType = props.memoryTypeBits ? __builtin_ctz(props.memoryTypeBits) : -1;
+  if (memType < 0) { DestroyBuffer(b); return nullptr; }
+  VkImportAndroidHardwareBufferInfoANDROID imp{
+      VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID, nullptr, ahb};
+  VkMemoryDedicatedAllocateInfo ded{VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO, &imp, b.image, VK_NULL_HANDLE};
+  VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, &ded, props.allocationSize,
+                            static_cast<uint32_t>(memType)};
+  if (g.fn.vkAllocateMemory(g.device, &mai, nullptr, &b.memory) != VK_SUCCESS ||
+      g.fn.vkBindImageMemory(g.device, b.image, b.memory, 0) != VK_SUCCESS) {
+    MK_LOGE("Failed to import hardware buffer memory");
+    DestroyBuffer(b);
+    return nullptr;
+  }
+
+  // View
+  VkSamplerYcbcrConversionInfo convInfo{VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_INFO, nullptr, yc->conversion};
+  VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+  vci.pNext = &convInfo;
+  vci.image = b.image;
+  vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
+  vci.format = fmt.format; // UNDEFINED for external formats
+  vci.components = {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
+                    VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY};
+  vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+  if (g.fn.vkCreateImageView(g.device, &vci, nullptr, &b.view) != VK_SUCCESS) {
+    MK_LOGE("vkCreateImageView failed for hardware buffer");
+    DestroyBuffer(b);
+    return nullptr;
+  }
+
+  // Descriptor set (sampler is immutable, only the view is written)
+  VkDescriptorSetAllocateInfo dsai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+  dsai.descriptorPool = g.pool;
+  dsai.descriptorSetCount = 1;
+  dsai.pSetLayouts = &yc->cameraLayout;
+  if (g.fn.vkAllocateDescriptorSets(g.device, &dsai, &b.set) != VK_SUCCESS) {
+    MK_LOGE("Descriptor pool exhausted");
+    DestroyBuffer(b);
+    return nullptr;
+  }
+
+  VkDescriptorImageInfo dii{VK_NULL_HANDLE, b.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+  VkWriteDescriptorSet w{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+  w.dstSet = b.set;
+  w.descriptorCount = 1;
+  w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+  w.pImageInfo = &dii;
+  g.fn.vkUpdateDescriptorSets(g.device, 1, &w, 0, nullptr);
+
+  // Keep the buffer alive (and its address unique) for as long as we cache it.
+  AHardwareBuffer_acquire(ahb);
+  b.ahb = ahb;
+
+  g.cache.push_back(b);
+  return &g.cache.back();
+}
+
+ImportedBuffer* FindBuffer(AHardwareBuffer* ahb) {
+  for (auto& b : g.cache) {
+    if (b.ahb == ahb) {
+      return &b;
+    }
+  }
+
+  return nullptr;
+}
+
+void EvictBuffers(uint64_t safeFrame) {
+  while (g.cache.size() >= kMaxCachedBuffers) {
+    auto victim = g.cache.end();
+    for (auto it = g.cache.begin(); it != g.cache.end(); ++it) {
+      if (it->lastUsedFrame <= safeFrame &&
+          (victim == g.cache.end() || it->lastUsedFrame < victim->lastUsedFrame)) {
+          victim = it;
+      }
+    }
+
+    if (victim == g.cache.end()) break; // everything still in flight; let the cache grow
+
+    DestroyBuffer(*victim);
+    g.cache.erase(victim);
+  }
+}
+
+void DestroyOutput(OutputImage& o) {
+  if (o.cset) {
+    g.fn.vkFreeDescriptorSets(g.device, g.pool, 1, &o.cset);
+  }
+
+  if (o.cview) {
+    g.fn.vkDestroyImageView(g.device, o.cview, nullptr);
+  }
+
+  if (o.cimage) {
+    g.fn.vkDestroyImage(g.device, o.cimage, nullptr);
+  }
+
+  if (o.cmemory) {
+    g.fn.vkFreeMemory(g.device, o.cmemory, nullptr);
+  }
+
+  if (o.image) {
+    g.fn.vkDestroyImage(g.device, o.image, nullptr);
+  }
+
+  if (o.memory) {
+    g.fn.vkFreeMemory(g.device, o.memory, nullptr);
+  }
+
+  o = OutputImage{};
+}
+
+void DestroyRetired(Retired& r) {
+  DestroyOutput(r.o);
+}
 
 // Retired output images are kept for two extra frames beyond GPU completion so
 // the C# side has time to swap its Texture2D to the new image.
-void PumpRetired(uint64_t safeFrame)
-{
-    for (auto it = g.retired.begin(); it != g.retired.end();) {
-        if (safeFrame >= it->frame + 2) {
-            DestroyRetired(*it);
-            it = g.retired.erase(it);
-        } else {
-            ++it;
-        }
+void PumpRetired(uint64_t safeFrame) {
+  for (auto it = g.retired.begin(); it != g.retired.end();) {
+    if (safeFrame >= it->frame + 2) {
+      DestroyRetired(*it);
+      it = g.retired.erase(it);
+    } else {
+      ++it;
     }
+  }
 }
 
 bool CreateImage2D(uint32_t w, uint32_t h, VkImageUsageFlags usage, VkImageCreateFlags flags,
-                   VkImage* image, VkDeviceMemory* memory)
-{
-    VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
-    ici.flags = flags;
-    ici.imageType = VK_IMAGE_TYPE_2D;
-    ici.format = VK_FORMAT_R8G8B8A8_UNORM;
-    ici.extent = {w, h, 1};
-    ici.mipLevels = 1;
-    ici.arrayLayers = 1;
-    ici.samples = VK_SAMPLE_COUNT_1_BIT;
-    ici.tiling = VK_IMAGE_TILING_OPTIMAL;
-    ici.usage = usage;
-    ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    if (g.fn.vkCreateImage(g.device, &ici, nullptr, image) != VK_SUCCESS) return false;
+                   VkImage* image, VkDeviceMemory* memory) {
+  VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+  ici.flags = flags;
+  ici.imageType = VK_IMAGE_TYPE_2D;
+  ici.format = VK_FORMAT_R8G8B8A8_UNORM;
+  ici.extent = {w, h, 1};
+  ici.mipLevels = 1;
+  ici.arrayLayers = 1;
+  ici.samples = VK_SAMPLE_COUNT_1_BIT;
+  ici.tiling = VK_IMAGE_TILING_OPTIMAL;
+  ici.usage = usage;
+  ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+  ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  if (g.fn.vkCreateImage(g.device, &ici, nullptr, image) != VK_SUCCESS) return false;
 
-    VkMemoryRequirements req;
-    g.fn.vkGetImageMemoryRequirements(g.device, *image, &req);
-    int type = FindMemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    if (type < 0) type = FindMemoryType(req.memoryTypeBits, 0);
-    if (type < 0) return false;
-    VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, req.size,
-                             static_cast<uint32_t>(type)};
-    return g.fn.vkAllocateMemory(g.device, &mai, nullptr, memory) == VK_SUCCESS &&
-           g.fn.vkBindImageMemory(g.device, *image, *memory, 0) == VK_SUCCESS;
+  VkMemoryRequirements req;
+  g.fn.vkGetImageMemoryRequirements(g.device, *image, &req);
+  int type = FindMemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+
+  if (type < 0) {
+    type = FindMemoryType(req.memoryTypeBits, 0);
+  }
+
+  if (type < 0) {
+    return false;
+  }
+
+  VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, req.size,
+                            static_cast<uint32_t>(type)};
+
+  return g.fn.vkAllocateMemory(g.device, &mai, nullptr, memory) == VK_SUCCESS &&
+          g.fn.vkBindImageMemory(g.device, *image, *memory, 0) == VK_SUCCESS;
 }
 
-bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame)
-{
-    if (g.out.image && g.out.width == w && g.out.height == h) return true;
-
-    if (g.out.image) {
-        g.retired.push_back({g.out, frame});
-        std::lock_guard<std::mutex> lock(g.outMutex); // main thread reads g.out in ARCVK_GetOutput
-        g.out = OutputImage{};
-        g.outReady = false;
-    }
-
-    OutputImage o;
-    o.width = w;
-    o.height = h;
-
-    // Image Unity wraps. MUTABLE_FORMAT lets Unity create a view in a different
-    // (UNORM/sRGB) format; the usage must be valid for every format it may use.
-    bool ok = CreateImage2D(w, h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-                            VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT, &o.image, &o.memory);
-
-    // Private compute target.
-    ok = ok && CreateImage2D(w, h, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 0,
-                             &o.cimage, &o.cmemory);
-    if (ok) {
-        VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
-        vci.image = o.cimage;
-        vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-        vci.format = VK_FORMAT_R8G8B8A8_UNORM;
-        vci.components = {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
-                          VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY};
-        vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-        ok = g.fn.vkCreateImageView(g.device, &vci, nullptr, &o.cview) == VK_SUCCESS;
-    }
-    if (ok) {
-        // A fresh set per output image: updating a set that earlier command
-        // buffers may still be using would be invalid.
-        VkDescriptorSetAllocateInfo dsai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-        dsai.descriptorPool = g.pool;
-        dsai.descriptorSetCount = 1;
-        dsai.pSetLayouts = &g.outputLayout;
-        ok = g.fn.vkAllocateDescriptorSets(g.device, &dsai, &o.cset) == VK_SUCCESS;
-    }
-    if (ok) {
-        VkDescriptorImageInfo dii{VK_NULL_HANDLE, o.cview, VK_IMAGE_LAYOUT_GENERAL};
-        VkWriteDescriptorSet wds{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-        wds.dstSet = o.cset;
-        wds.descriptorCount = 1;
-        wds.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-        wds.pImageInfo = &dii;
-        g.fn.vkUpdateDescriptorSets(g.device, 1, &wds, 0, nullptr);
-    }
-    if (!ok) {
-        LOGE("Failed to create output images %ux%u", w, h);
-        DestroyOutput(o);
-        return false;
-    }
-
-    LOGI("Created output image %p (%ux%u, generation %d)",
-         reinterpret_cast<void*>(o.image), w, h, g.outGeneration + 1);
-
-    std::lock_guard<std::mutex> lock(g.outMutex);
-    g.out = o;
-    g.outReady = false; // becomes true once commands writing it have been recorded
-    g.outGeneration++;
+bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame) {
+  if (g.out.image && g.out.width == w && g.out.height == h) {
     return true;
+  }
+
+  if (g.out.image) {
+    g.retired.push_back({g.out, frame});
+    std::lock_guard<std::mutex> lock(g.outMutex); // main thread reads g.out in ARCVK_GetOutput
+    g.out = OutputImage{};
+    g.outReady = false;
+  }
+
+  OutputImage o;
+  o.width = w;
+  o.height = h;
+
+  // Image Unity wraps. MUTABLE_FORMAT lets Unity create a view in a different
+  // (UNORM/sRGB) format; the usage must be valid for every format it may use.
+  bool ok = CreateImage2D(w, h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                          VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT, &o.image, &o.memory);
+
+  // Private compute target.
+  ok = ok && CreateImage2D(w, h, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 0,
+                            &o.cimage, &o.cmemory);
+  if (ok) {
+    VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+    vci.image = o.cimage;
+    vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    vci.format = VK_FORMAT_R8G8B8A8_UNORM;
+    vci.components = {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
+                      VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY};
+    vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    ok = g.fn.vkCreateImageView(g.device, &vci, nullptr, &o.cview) == VK_SUCCESS;
+  }
+
+  if (ok) {
+    // A fresh set per output image: updating a set that earlier command
+    // buffers may still be using would be invalid.
+    VkDescriptorSetAllocateInfo dsai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+    dsai.descriptorPool = g.pool;
+    dsai.descriptorSetCount = 1;
+    dsai.pSetLayouts = &g.outputLayout;
+    ok = g.fn.vkAllocateDescriptorSets(g.device, &dsai, &o.cset) == VK_SUCCESS;
+  }
+
+  if (ok) {
+    VkDescriptorImageInfo dii{VK_NULL_HANDLE, o.cview, VK_IMAGE_LAYOUT_GENERAL};
+    VkWriteDescriptorSet wds{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+    wds.dstSet = o.cset;
+    wds.descriptorCount = 1;
+    wds.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    wds.pImageInfo = &dii;
+    g.fn.vkUpdateDescriptorSets(g.device, 1, &wds, 0, nullptr);
+  }
+
+  if (!ok) {
+    MK_LOGE("Failed to create output images %ux%u", w, h);
+    DestroyOutput(o);
+    return false;
+  }
+
+  MK_LOGI("Created output image %p (%ux%u, generation %d)",
+        reinterpret_cast<void*>(o.image), w, h, g.outGeneration + 1);
+
+  std::lock_guard<std::mutex> lock(g.outMutex);
+  g.out = o;
+  g.outReady = false; // becomes true once commands writing it have been recorded
+  g.outGeneration++;
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -698,269 +780,263 @@ bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame)
 
 void UNITY_INTERFACE_API OnRenderEvent(int eventId)
 {
-    if (eventId != kEventConvert || !g.supported) return;
+  if (eventId != kEventConvert || !g.supported) return;
 
-    AHardwareBuffer* ahb = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(g.pendingMutex);
-        std::swap(ahb, g.pending);
-    }
-    if (!ahb) return; // no new camera frame since the last event
+  AHardwareBuffer* ahb = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(g.pendingMutex);
+    std::swap(ahb, g.pending);
+  }
 
-    UnityVulkanRecordingState rs{};
-    if (!g.vk->CommandRecordingState(&rs, kUnityVulkanGraphicsQueueAccess_DontCare)) {
-        AHardwareBuffer_release(ahb);
-        return;
-    }
-    const uint64_t frame = rs.currentFrameNumber;
-    const uint64_t safe = rs.safeFrameNumber;
-    PumpRetired(safe);
+  if (!ahb) return; // no new camera frame since the last event
 
-    const int mode = g.debugMode.load();
-    if (mode == 1 || mode == 2) {
-        // Bisect modes that never touch the camera buffer or the YCbCr path.
-        AHardwareBuffer_Desc d;
-        AHardwareBuffer_describe(ahb, &d);
-        AHardwareBuffer_release(ahb);
-        if (!EnsureOutput(d.width, d.height, frame)) return;
-        if (mode == 2) {
-            // Mode 2: no ARCore import, no compute. Just fill Unity's image with magenta.
-            const VkCommandBuffer cb2 = rs.commandBuffer;
-            const VkImageSubresourceRange r2{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-            VkImageMemoryBarrier b{};
-            b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-            b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            b.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-            b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            b.image = g.out.image;
-            b.subresourceRange = r2;
-            g.fn.vkCmdPipelineBarrier(cb2, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                                      VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
-            VkClearColorValue magenta{};
-            magenta.float32[0] = 1.f; magenta.float32[2] = 1.f; magenta.float32[3] = 1.f;
-            g.fn.vkCmdClearColorImage(cb2, g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                      &magenta, 1, &r2);
-            b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            b.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            g.fn.vkCmdPipelineBarrier(cb2, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                      VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
-        }
-        std::lock_guard<std::mutex> lock(g.outMutex);
-        g.outReady = true;
-        return;
-    }
+  UnityVulkanRecordingState rs{};
 
-    ImportedBuffer* buf = FindBuffer(ahb);
-    if (!buf) {
-        EvictBuffers(safe);
-        buf = ImportBuffer(ahb); // takes its own reference
-    }
-    AHardwareBuffer_release(ahb); // drop the mailbox reference either way
-    if (!buf || !EnsureOutput(buf->width, buf->height, frame)) return;
+  if (!g.vk->CommandRecordingState(&rs, kUnityVulkanGraphicsQueueAccess_DontCare)) {
+    AHardwareBuffer_release(ahb);
+    return;
+  }
 
-    buf->lastUsedFrame = frame;
-    const VkCommandBuffer cb = rs.commandBuffer;
-    const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+  const uint64_t frame = rs.currentFrameNumber;
+  const uint64_t safe = rs.safeFrameNumber;
+  PumpRetired(safe);
 
-    // 1. Acquire the camera image from the camera pipeline (transitioning from
-    //    UNDEFINED while acquiring from VK_QUEUE_FAMILY_FOREIGN_EXT is the
-    //    documented way to keep the externally written contents), make the private
-    //    compute target writable, and make Unity's image a copy destination. The
-    //    whole of both images is overwritten, so their old contents are discarded.
-    VkImageMemoryBarrier pre[3]{};
-    pre[0].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    pre[0].srcAccessMask = 0;
-    pre[0].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    pre[0].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    pre[0].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    pre[0].srcQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
-    pre[0].dstQueueFamilyIndex = g.queueFamily;
-    pre[0].image = buf->image;
-    pre[0].subresourceRange = range;
+  ImportedBuffer* buf = FindBuffer(ahb);
+  if (!buf) {
+    EvictBuffers(safe);
+    buf = ImportBuffer(ahb); // takes its own reference
+  }
 
-    pre[1].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    pre[1].srcAccessMask = 0;
-    pre[1].dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    pre[1].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    pre[1].newLayout = VK_IMAGE_LAYOUT_GENERAL;
-    pre[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    pre[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    pre[1].image = g.out.cimage;
-    pre[1].subresourceRange = range;
+  AHardwareBuffer_release(ahb); // drop the mailbox reference either way
+  if (!buf || !EnsureOutput(buf->width, buf->height, frame)) return;
 
-    pre[2].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    pre[2].srcAccessMask = 0;
-    pre[2].dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    pre[2].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    pre[2].newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    pre[2].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    pre[2].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    pre[2].image = g.out.image;
-    pre[2].subresourceRange = range;
+  buf->lastUsedFrame = frame;
+  const VkCommandBuffer cb = rs.commandBuffer;
+  const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
 
-    // ALL_COMMANDS as source also orders us after earlier frames' reads of Unity's image.
-    g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                              VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
-                              0, 0, nullptr, 0, nullptr, 3, pre);
+  // 1. Acquire the camera image from the camera pipeline (transitioning from
+  //    UNDEFINED while acquiring from VK_QUEUE_FAMILY_FOREIGN_EXT is the
+  //    documented way to keep the externally written contents), make the private
+  //    compute target writable, and make Unity's image a copy destination. The
+  //    whole of both images is overwritten, so their old contents are discarded.
+  VkImageMemoryBarrier pre[3]{};
+  pre[0].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  pre[0].srcAccessMask = 0;
+  pre[0].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+  pre[0].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  pre[0].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  pre[0].srcQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
+  pre[0].dstQueueFamilyIndex = g.queueFamily;
+  pre[0].image = buf->image;
+  pre[0].subresourceRange = range;
 
-    // 2. Convert into the private compute target.
-    // Mode 3: import and queue-family transfers happen, but no dispatch and no copy.
-    if (mode != 3) {
-        VkDescriptorSet sets[2] = {buf->set, g.out.cset};
-        g.fn.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipeline);
-        g.fn.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipelineLayout,
-                                     0, 2, sets, 0, nullptr);
-        g.fn.vkCmdDispatch(cb, (buf->width + 7) / 8, (buf->height + 7) / 8, 1);
-    }
+  pre[1].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  pre[1].srcAccessMask = 0;
+  pre[1].dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+  pre[1].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  pre[1].newLayout = VK_IMAGE_LAYOUT_GENERAL;
+  pre[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  pre[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  pre[1].image = g.out.cimage;
+  pre[1].subresourceRange = range;
 
-    // 3. Release the camera image back, and turn the compute target into a copy source.
-    VkImageMemoryBarrier mid[2]{};
-    mid[0].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    mid[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    mid[0].dstAccessMask = 0;
-    mid[0].oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    mid[0].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    mid[0].srcQueueFamilyIndex = g.queueFamily;
-    mid[0].dstQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
-    mid[0].image = buf->image;
-    mid[0].subresourceRange = range;
+  pre[2].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  pre[2].srcAccessMask = 0;
+  pre[2].dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+  pre[2].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  pre[2].newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  pre[2].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  pre[2].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  pre[2].image = g.out.image;
+  pre[2].subresourceRange = range;
 
-    mid[1].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    mid[1].srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    mid[1].dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-    mid[1].oldLayout = VK_IMAGE_LAYOUT_GENERAL;
-    mid[1].newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-    mid[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    mid[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    mid[1].image = g.out.cimage;
-    mid[1].subresourceRange = range;
+  // ALL_COMMANDS as source also orders us after earlier frames' reads of Unity's image.
+  g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                            0, 0, nullptr, 0, nullptr, 3, pre);
 
-    g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                              VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 2, mid);
+  // 2. Convert into the private compute target.
+  VkDescriptorSet sets[2] = {buf->set, g.out.cset};
+  g.fn.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipeline);
+  g.fn.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipelineLayout,
+                                0, 2, sets, 0, nullptr);
+  g.fn.vkCmdDispatch(cb, (buf->width + 7) / 8, (buf->height + 7) / 8, 1);
 
-    // 4. Copy into the image Unity samples.
-    VkImageCopy region{};
-    region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    region.extent = {buf->width, buf->height, 1};
-    if (mode != 3)
-        g.fn.vkCmdCopyImage(cb, g.out.cimage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                            g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+  // 3. Release the camera image back, and turn the compute target into a copy source.
+  VkImageMemoryBarrier mid[2]{};
+  mid[0].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  mid[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+  mid[0].dstAccessMask = 0;
+  mid[0].oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  mid[0].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  mid[0].srcQueueFamilyIndex = g.queueFamily;
+  mid[0].dstQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
+  mid[0].image = buf->image;
+  mid[0].subresourceRange = range;
 
-    // 5. Publish Unity's image for sampling.
-    VkImageMemoryBarrier post{};
-    post.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    post.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    post.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    post.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    post.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    post.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    post.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    post.image = g.out.image;
-    post.subresourceRange = range;
-    g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                              VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &post);
+  mid[1].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  mid[1].srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+  mid[1].dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+  mid[1].oldLayout = VK_IMAGE_LAYOUT_GENERAL;
+  mid[1].newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+  mid[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  mid[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  mid[1].image = g.out.cimage;
+  mid[1].subresourceRange = range;
 
-    std::lock_guard<std::mutex> lock(g.outMutex);
-    g.outReady = true;
+  g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                            VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 2, mid);
+
+  // 4. Copy into the image Unity samples.
+  VkImageCopy region{};
+  region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  region.extent = {buf->width, buf->height, 1};
+  g.fn.vkCmdCopyImage(cb, g.out.cimage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                      g.out.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+
+  // 5. Publish Unity's image for sampling.
+  VkImageMemoryBarrier post{};
+  post.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  post.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+  post.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+  post.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  post.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  post.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  post.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  post.image = g.out.image;
+  post.subresourceRange = range;
+  g.fn.vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                            VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &post);
+
+  std::lock_guard<std::mutex> lock(g.outMutex);
+  g.outReady = true;
 }
 
 // ---------------------------------------------------------------------------
 // Unity plugin lifecycle
 // ---------------------------------------------------------------------------
 
-void InitVulkan()
-{
-    if (g.supported) return; // already initialized (UnityPluginLoad calls us once manually)
-    const UnityVulkanInstance inst = g.vk->Instance();
-    g.instance = inst.instance;
-    g.physicalDevice = inst.physicalDevice;
-    g.device = inst.device;
-    g.queueFamily = inst.queueFamilyIndex;
+void InitVulkan() {
+  if (g.supported) return; // already initialized (UnityPluginLoad calls us once manually)
 
-    if (!g.extensionsEnabled) {
-        LOGW("Hardware buffer extensions were not enabled on Unity's device; use the CPU image path");
-        return;
-    }
-    PFN_vkGetInstanceProcAddr gipa = g.realGipa ? g.realGipa : inst.getInstanceProcAddr;
-    if (!gipa || !LoadDeviceFns(gipa)) return;
-    g.getMemProps(g.physicalDevice, &g.memProps);
-    if (!CreateSharedObjects()) { LOGE("Failed to create shared Vulkan objects"); return; }
+  const UnityVulkanInstance inst = g.vk->Instance();
+  g.instance = inst.instance;
+  g.physicalDevice = inst.physicalDevice;
+  g.device = inst.device;
+  g.queueFamily = inst.queueFamilyIndex;
 
-    // The conversion records compute work, so it must run outside a render pass
-    // and Unity must re-bind its own pipeline/descriptor state afterwards.
-    UnityVulkanPluginEventConfig cfg{};
-    cfg.renderPassPrecondition = kUnityVulkanRenderPass_EnsureOutside;
-    cfg.graphicsQueueAccess = kUnityVulkanGraphicsQueueAccess_DontCare;
-    cfg.flags = kUnityVulkanEventConfigFlag_ModifiesCommandBuffersState;
-    g.vk->ConfigureEvent(kEventConvert, &cfg);
+  if (!g.extensionsEnabled) {
+    MK_LOGW("Hardware buffer extensions were not enabled on Unity's device; use the CPU image path");
+    return;
+  }
 
-    g.supported = true;
-    LOGI("Vulkan hardware buffer bridge ready");
+  PFN_vkGetInstanceProcAddr gipa = g.realGipa
+    ? g.realGipa
+    : inst.getInstanceProcAddr;
+
+  if (!gipa || !LoadDeviceFns(gipa)) return;
+
+  g.getMemProps(g.physicalDevice, &g.memProps);
+
+  if (!CreateSharedObjects()) {
+    MK_LOGE("Failed to create shared Vulkan objects");
+    return;
+  }
+
+  // The conversion records compute work, so it must run outside a render pass
+  // and Unity must re-bind its own pipeline/descriptor state afterwards.
+  UnityVulkanPluginEventConfig cfg{};
+  cfg.renderPassPrecondition = kUnityVulkanRenderPass_EnsureOutside;
+  cfg.graphicsQueueAccess = kUnityVulkanGraphicsQueueAccess_DontCare;
+  cfg.flags = kUnityVulkanEventConfigFlag_ModifiesCommandBuffersState;
+  g.vk->ConfigureEvent(kEventConvert, &cfg);
+
+  g.supported = true;
+  MK_LOGI("Vulkan hardware buffer bridge ready");
 }
 
-void ShutdownVulkan()
-{
-    {
-        std::lock_guard<std::mutex> lock(g.outMutex); // stop ARCVK_GetOutput handing out the image
-        g.outReady = false;
-    }
-    if (g.device && g.fn.vkDeviceWaitIdle) g.fn.vkDeviceWaitIdle(g.device);
+void ShutdownVulkan() {
+  {
+    std::lock_guard<std::mutex> lock(g.outMutex); // stop ARCVK_GetOutput handing out the image
+    g.outReady = false;
+  }
 
-    if (g.device && g.supported) {
-        for (auto& b : g.cache) DestroyBuffer(b);
-        g.cache.clear();
-        for (auto& r : g.retired) DestroyRetired(r);
-        g.retired.clear();
-        if (g.out.image) {
-            DestroyOutput(g.out);
-            std::lock_guard<std::mutex> lock(g.outMutex);
-            g.out = OutputImage{};
-        }
-        for (auto& s : g.ycbcrStates) {
-            g.fn.vkDestroyPipeline(g.device, s->pipeline, nullptr);
-            g.fn.vkDestroyPipelineLayout(g.device, s->pipelineLayout, nullptr);
-            g.fn.vkDestroyDescriptorSetLayout(g.device, s->cameraLayout, nullptr);
-            g.fn.vkDestroySampler(g.device, s->sampler, nullptr);
-            g.fn.vkDestroySamplerYcbcrConversion(g.device, s->conversion, nullptr);
-        }
-        g.ycbcrStates.clear();
-        if (g.pool) g.fn.vkDestroyDescriptorPool(g.device, g.pool, nullptr);
-        if (g.outputLayout) g.fn.vkDestroyDescriptorSetLayout(g.device, g.outputLayout, nullptr);
-        if (g.shader) g.fn.vkDestroyShaderModule(g.device, g.shader, nullptr);
-        g.pool = VK_NULL_HANDLE;
-        g.outputLayout = VK_NULL_HANDLE;
-        g.shader = VK_NULL_HANDLE;
+  if (g.device && g.fn.vkDeviceWaitIdle) {
+    g.fn.vkDeviceWaitIdle(g.device);
+  }
+
+  if (g.device && g.supported) {
+    for (auto& b : g.cache) {
+      DestroyBuffer(b);
     }
 
-    {
-        std::lock_guard<std::mutex> lock(g.pendingMutex);
-        if (g.pending) AHardwareBuffer_release(g.pending);
-        g.pending = nullptr;
+    g.cache.clear();
+
+    for (auto& r : g.retired) {
+      DestroyRetired(r);
     }
-    {
-        std::lock_guard<std::mutex> lock(g.outMutex);
-        g.outReady = false;
+
+    g.retired.clear();
+    if (g.out.image) {
+      DestroyOutput(g.out);
+      std::lock_guard<std::mutex> lock(g.outMutex);
+      g.out = OutputImage{};
     }
-    g.supported = false;
-    g.device = VK_NULL_HANDLE;
+
+    for (auto& s : g.ycbcrStates) {
+      g.fn.vkDestroyPipeline(g.device, s->pipeline, nullptr);
+      g.fn.vkDestroyPipelineLayout(g.device, s->pipelineLayout, nullptr);
+      g.fn.vkDestroyDescriptorSetLayout(g.device, s->cameraLayout, nullptr);
+      g.fn.vkDestroySampler(g.device, s->sampler, nullptr);
+      g.fn.vkDestroySamplerYcbcrConversion(g.device, s->conversion, nullptr);
+    }
+
+    g.ycbcrStates.clear();
+    if (g.pool) {
+      g.fn.vkDestroyDescriptorPool(g.device, g.pool, nullptr);
+    }
+
+    if (g.outputLayout) {
+      g.fn.vkDestroyDescriptorSetLayout(g.device, g.outputLayout, nullptr);
+    }
+
+    if (g.shader) {
+      g.fn.vkDestroyShaderModule(g.device, g.shader, nullptr);
+    }
+    g.pool = VK_NULL_HANDLE;
+    g.outputLayout = VK_NULL_HANDLE;
+    g.shader = VK_NULL_HANDLE;
+  }
+
+  {
+    std::lock_guard<std::mutex> lock(g.pendingMutex);
+    if (g.pending) AHardwareBuffer_release(g.pending);
+    g.pending = nullptr;
+  }
+
+  {
+    std::lock_guard<std::mutex> lock(g.outMutex);
+    g.outReady = false;
+  }
+
+  g.supported = false;
+  g.device = VK_NULL_HANDLE;
 }
 
-void UNITY_INTERFACE_API OnGraphicsDeviceEvent(UnityGfxDeviceEventType type)
-{
-    switch (type) {
-        case kUnityGfxDeviceEventInitialize:
-            if (g.gfx->GetRenderer() == kUnityGfxRendererVulkan) InitVulkan();
-            break;
-        case kUnityGfxDeviceEventShutdown:
-            ShutdownVulkan();
-            break;
-        default:
-            break;
-    }
+void UNITY_INTERFACE_API OnGraphicsDeviceEvent(UnityGfxDeviceEventType type) {
+  switch (type) {
+    case kUnityGfxDeviceEventInitialize: {
+      if (g.gfx->GetRenderer() == kUnityGfxRendererVulkan) {
+        InitVulkan();
+      }
+    } break;
+    case kUnityGfxDeviceEventShutdown: {
+      ShutdownVulkan();
+    } break;
+    default:
+      break;
+  }
 }
 
 } // namespace
@@ -971,68 +1047,73 @@ void UNITY_INTERFACE_API OnGraphicsDeviceEvent(UnityGfxDeviceEventType type)
 
 extern "C" {
 
-UNITY_INTERFACE_EXPORT void UNITY_INTERFACE_API UnityPluginLoad(IUnityInterfaces* interfaces)
-{
-  LOGI(__func__);
-  g.debugMode.store(0);
-    g.unity = interfaces;
-    g.gfx = interfaces->Get<IUnityGraphics>();
-    g.vk = interfaces->Get<IUnityGraphicsVulkan>();
+UNITY_INTERFACE_EXPORT void UNITY_INTERFACE_API UnityPluginLoad(IUnityInterfaces* interfaces) {
+  MK_LOGI(__func__);
 
-    if (g.vk) {
-        // Must happen before Unity creates its Vulkan device, which is why the
-        // plugin has to be marked "Load on startup".
-        if (!g.vk->InterceptInitialization(&OnVulkanInit, nullptr))
-            LOGE("InterceptInitialization failed (plugin loaded too late?)");
+  g.unity = interfaces;
+  g.gfx = interfaces->Get<IUnityGraphics>();
+  g.vk = interfaces->Get<IUnityGraphicsVulkan>();
+
+  if (g.vk) {
+    // Must happen before Unity creates its Vulkan device, which is why the
+    // plugin has to be marked "Load on startup".
+    if (!g.vk->InterceptInitialization(&OnVulkanInit, nullptr)) {
+      MK_LOGE("InterceptInitialization failed (plugin loaded too late?)");
     }
+  }
 
-    g.gfx->RegisterDeviceEventCallback(OnGraphicsDeviceEvent);
-    // Standard Unity pattern: the device may already exist when we load.
-    OnGraphicsDeviceEvent(kUnityGfxDeviceEventInitialize);
+  g.gfx->RegisterDeviceEventCallback(OnGraphicsDeviceEvent);
+
+  // Standard Unity pattern: the device may already exist when we load.
+  OnGraphicsDeviceEvent(kUnityGfxDeviceEventInitialize);
 }
 
-UNITY_INTERFACE_EXPORT void UNITY_INTERFACE_API UnityPluginUnload()
-{
-    if (g.gfx) g.gfx->UnregisterDeviceEventCallback(OnGraphicsDeviceEvent);
+UNITY_INTERFACE_EXPORT void UNITY_INTERFACE_API UnityPluginUnload() {
+  if (g.gfx) {
+    g.gfx->UnregisterDeviceEventCallback(OnGraphicsDeviceEvent);
+  }
 }
 
 // True when Unity runs on Vulkan and the device supports hardware buffer import.
-UNITY_INTERFACE_EXPORT bool ARCVK_IsSupported() { return g.supported; }
+UNITY_INTERFACE_EXPORT bool ARCVK_IsSupported() {
+  return g.supported;
+}
 
 // Main thread, right after ArFrame_getHardwareBuffer. Takes its own reference,
 // because ARCore only guarantees the buffer until the next ArSession_update.
-UNITY_INTERFACE_EXPORT void ARCVK_SetCameraBuffer(void* hardwareBuffer)
-{
-    auto* ahb = static_cast<AHardwareBuffer*>(hardwareBuffer);
-    if (ahb) AHardwareBuffer_acquire(ahb);
-    std::lock_guard<std::mutex> lock(g.pendingMutex);
-    if (g.pending) AHardwareBuffer_release(g.pending);
-    g.pending = ahb;
-}
+UNITY_INTERFACE_EXPORT void ARCVK_SetCameraBuffer(AHardwareBuffer* hardwareBuffer) {
+  if (hardwareBuffer) {
+    AHardwareBuffer_acquire(hardwareBuffer);
+  }
 
-// Bisecting aid. 0 = normal. 1 = create the output image only (no GPU work).
-// 2 = fill it with magenta, no ARCore import or compute. 3 = full import and
-// queue-family transfers, but no dispatch or copy.
-UNITY_INTERFACE_EXPORT void ARCVK_SetDebugMode(int mode) {
-  LOGI("Set debug mode to %d", mode);
-  g.debugMode.store(mode);
+  std::lock_guard<std::mutex> lock(g.pendingMutex);
+  if (g.pending) {
+    AHardwareBuffer_release(g.pending);
+  }
+
+  g.pending = hardwareBuffer;
 }
 
 // Pass to GL.IssuePluginEvent(func, 1) after ARCVK_SetCameraBuffer.
-UNITY_INTERFACE_EXPORT UnityRenderingEvent ARCVK_GetRenderEventFunc() { return OnRenderEvent; }
+UNITY_INTERFACE_EXPORT UnityRenderingEvent ARCVK_GetRenderEventFunc() {
+  return OnRenderEvent;
+}
 
 // Output VkImage (RGBA8_UNORM, SHADER_READ_ONLY_OPTIMAL after the event runs).
 // 'generation' changes whenever the image is recreated; rewrap it then.
 // arm64 only: VkImage is a pointer-sized handle there.
-UNITY_INTERFACE_EXPORT bool ARCVK_GetOutput(uint64_t* image, int* width, int* height, int* generation)
-{
-    std::lock_guard<std::mutex> lock(g.outMutex);
-    if (!g.outReady || !g.out.image) return false;
-    *image = reinterpret_cast<uint64_t>(g.out.image);
-    *width = static_cast<int>(g.out.width);
-    *height = static_cast<int>(g.out.height);
-    *generation = g.outGeneration;
-    return true;
+UNITY_INTERFACE_EXPORT bool ARCVK_GetOutput(uint64_t* image, int* width, int* height, int* generation) {
+  std::lock_guard<std::mutex> lock(g.outMutex);
+
+  if (!g.outReady || !g.out.image) {
+    return false;
+  }
+
+  *image = reinterpret_cast<uint64_t>(g.out.image);
+  *width = static_cast<int>(g.out.width);
+  *height = static_cast<int>(g.out.height);
+  *generation = g.outGeneration;
+  return true;
 }
 
 } // extern "C"

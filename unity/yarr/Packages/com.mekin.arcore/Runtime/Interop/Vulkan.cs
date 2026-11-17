@@ -26,9 +26,6 @@ namespace Mekin.ArCore.Interop {
     [return: MarshalAs(UnmanagedType.U1)]
     static extern bool ARCVK_GetOutput(out ulong image, out int width, out int height, out int generation);
 
-    [DllImport(libName)]
-    static extern void ARCVK_SetDebugMode(int mode);
-
     int _generation = -1;
 
     NativeArray<ulong> _vkImage;
@@ -36,12 +33,6 @@ namespace Mekin.ArCore.Interop {
     public IntPtr NativeTex { get; private set; }
 
     public int Width, Height;
-
-    /// <summary>
-    /// Bisecting aid. 0 = normal. 1 = output image only, no GPU work. 2 = magenta fill, no ARCore
-    /// import or compute. 3 = import and queue-family transfers only (no dispatch, no copy).
-    /// </summary>
-    public static void SetDebugMode(int mode) => ARCVK_SetDebugMode(mode);
 
     /// <summary>True when Unity is running Vulkan and the bridge could enable hardware buffer import.</summary>
     public static bool IsAvailable {
@@ -91,7 +82,7 @@ namespace Mekin.ArCore.Interop {
 
       _vkImage[0] = image;
 
-      Debug.Log($"Create vkImage: image=0x{image:x} {width}x{height} generation={generation}");
+      Debug.Log($"vkImage created: 0x{image:x} {width}x{height} generation={generation}");
 
       NativeTex = new(_vkImage.GetUnsafeReadOnlyPtr());
       Width = width;
