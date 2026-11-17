@@ -1,9 +1,9 @@
 ﻿using System;
 using System.IO;
-using System.Runtime.Serialization;
 using Mekin.ArCore.Interop;
 using Unity.Burst;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;

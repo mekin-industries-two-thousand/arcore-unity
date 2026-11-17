@@ -194,9 +194,21 @@ namespace Mekin.ARCoreSamples {
                   var width = image.GetWidth(session);
                   var height = image.GetHeight(session);
 
+                  using (var arCamera = frame.AcquireCamera(session)) {
+                    arCamera.GetDisplayOrientedPose(session, arPose);
+                    var displayOrientedPose = arPose.GetPose(session);
+                    arCamera.GetPose(session, arPose);
+                    var worldPose = arPose.GetPose(session);
+
+                    UIImage.rectTransform.localRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
+                    UIImage.rectTransform.localScale = new Vector3(1, -1, 1);
+                  }
+
                   if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
                     if (_cameraImage) Destroy(_cameraImage);
                     _cameraImage = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
+                    var uiRect = UIImage.rectTransform.rect;
+                    uiRect.height = uiRect.width * height / width;
                     UIImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
                   }
 
