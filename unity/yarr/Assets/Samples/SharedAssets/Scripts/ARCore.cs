@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace Mekin.ARCoreSamples {
   public class ARCore : MonoBehaviour {
@@ -35,6 +36,11 @@ namespace Mekin.ARCoreSamples {
     [SerializeField] ArAugmentedFaceMode _augmentedFaceMode;
     [SerializeField] Transform _augmentedFacePrefab;
     [SerializeField] Transform _augmentedFaceRegionPrefab;
+
+    [Header("Camera Image")]
+    [SerializeField] Image UIImage;
+
+    Texture2D _cameraImage;
 
     struct FaceTransforms {
       public Transform Center;
@@ -174,6 +180,35 @@ namespace Mekin.ARCoreSamples {
 
               _camera.projectionMatrix =
                 arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
+            }
+          }
+
+          if (UIImage) {
+            using (new ProfilerScope("Camera Image")) {
+              Profiler.BeginSample("AcquireCameraImage");
+              var status = frame.AcquireCameraImage(session, out var image);
+              Profiler.EndSample();
+
+              if (status.Success()) {
+                using (image) {
+                  var width = image.GetWidth(session);
+                  var height = image.GetHeight(session);
+
+                  if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
+                    if (_cameraImage) Destroy(_cameraImage);
+                    _cameraImage = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
+                    UIImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
+                  }
+
+                  if (image.GetFormat(session) == ArImageFormat.Yuv420888) {
+                    var job = ImageFormatConverter.ScheduleYuv420888ToRgbaJob(session, image,
+                      _cameraImage.GetRawTextureData<Color32>());
+
+                    job.Complete();
+                    _cameraImage.Apply(updateMipmaps: false);
+                  }
+                }
+              }
             }
           }
 

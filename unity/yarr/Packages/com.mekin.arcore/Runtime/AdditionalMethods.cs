@@ -540,6 +540,13 @@ namespace Mekin.ArCore {
     }
   }
 
+  partial struct ArImage {
+    public unsafe ReadOnlySpan<byte> GetPlaneData(ArSession session, int planeIndex) {
+      GetPlaneData(session, planeIndex, out var data, out var length);
+      return new(data, length);
+    }
+  }
+
   partial struct ArImageCubemap {
     public Enumerator GetEnumerator() => new(this);
     IEnumerator<ArImage> IEnumerable<ArImage>.GetEnumerator() => GetEnumerator();

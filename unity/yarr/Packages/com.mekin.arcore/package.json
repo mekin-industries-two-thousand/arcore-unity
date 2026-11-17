@@ -32,6 +32,11 @@
       "displayName": "Face Tracking",
       "path": "Samples~/FaceTracking",
       "description": "Enables face tracking using the front-facing (selfie) camera."
+    },
+    {
+      "displayName": "Camera Image",
+      "path": "Samples~/CameraImage",
+      "description": "Gets the camera image CPU pixels and renders it to a UI texture."
     }
   ]
 }
