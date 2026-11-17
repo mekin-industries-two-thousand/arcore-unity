@@ -9,6 +9,7 @@ using Mekin.ArCore.Interop;
 
 namespace Mekin.ArCore {
   public class ARCoreCameraPassthroughRendererFeature : ScriptableRendererFeature {
+    static readonly int s_Texture = Shader.PropertyToID("_ArCameraTexture");
     static readonly int s_DisplayTransform = Shader.PropertyToID("_DisplayTransform");
     static readonly int s_CrossFade = Shader.PropertyToID("_CrossFade");
 
@@ -21,21 +22,32 @@ namespace Mekin.ArCore {
     Texture2D _cameraTexture;
 
     // Called every frame
-    public void UpdateTextureParameters(int width, int height, uint textureName, in Matrix4x4 displayTransform) {
+    public void UpdateTextureParameters(int width, int height, IntPtr nativeTex, in Matrix4x4 displayTransform) {
+      if (nativeTex == IntPtr.Zero)
+        throw new ArgumentNullException(nameof(nativeTex));
+
       if (_cameraTexture == null ||
           _cameraTexture.width != width ||
           _cameraTexture.height != height) {
         Debug.Log($"Creating external texture");
-        _cameraTexture = Texture2D.CreateExternalTexture(width, height, TextureFormat.RGBA32, mipChain: false, linear: false, (nint)textureName);
+        _cameraTexture = Texture2D.CreateExternalTexture(
+          width,
+          height,
+          TextureFormat.RGBA32,
+          mipChain: false,
+          linear: true,
+          nativeTex);
+
         _cameraTexture.wrapMode = TextureWrapMode.Clamp;
         _cameraTexture.filterMode = FilterMode.Bilinear;
         _cameraTexture.hideFlags = HideFlags.HideAndDontSave;
       } else {
-        _cameraTexture.UpdateExternalTexture((nint)textureName);
+        _cameraTexture.UpdateExternalTexture(nativeTex);
       }
 
       if (_scriptablePass != null) {
-        _scriptablePass.TextureName = textureName;
+        _scriptablePass.NativeTex = nativeTex;
+        _scriptablePass.Texture = _cameraTexture;
         _scriptablePass.DisplayTransform = displayTransform;
       }
     }
@@ -72,9 +84,13 @@ namespace Mekin.ArCore {
     class RenderPass : ScriptableRenderPass {
       float? _startTime;
 
-      public uint TextureName;
+      public IntPtr NativeTex;
 
       public Matrix4x4 DisplayTransform;
+
+      public Texture Texture;
+
+      public readonly MaterialPropertyBlock Properties = new();
 
       readonly Settings _settings;
 
@@ -86,6 +102,8 @@ namespace Mekin.ArCore {
       // It is passed as a parameter to the delegate function that executes the RenderGraph pass.
       class PassData {
         public Material PassthroughMaterial;
+        public MaterialPropertyBlock Properties;
+        public Texture Texture;
         public Matrix4x4 DisplayTransform;
         public float CrossFade;
       }
@@ -121,9 +139,13 @@ namespace Mekin.ArCore {
       // This static method is passed as the RenderFunc delegate to the RenderGraph render pass.
       // It is used to execute draw commands.
       static void ExecutePass(PassData data, RasterGraphContext context) {
-        context.cmd.SetGlobalMatrix(s_DisplayTransform, data.DisplayTransform);
-        context.cmd.SetGlobalFloat(s_CrossFade, data.CrossFade);
-        Blitter.BlitTexture(context.cmd, new(1, 1), data.PassthroughMaterial, pass: 0);
+        var p = data.Properties;
+        p.SetTexture(s_Texture, data.Texture);
+        p.SetMatrix(s_DisplayTransform, data.DisplayTransform);
+        p.SetFloat(s_CrossFade, data.CrossFade);
+
+        //Blitter.BlitTexture(context.cmd, new(1, 1), data.PassthroughMaterial, pass: 0);
+        context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3, 1, p);
       }
 
       // RecordRenderGraph is where the RenderGraph handle can be accessed, through which render passes can be added to the graph.
@@ -131,7 +153,7 @@ namespace Mekin.ArCore {
       public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData) {
         const string passName = "CameraBlitPass";
 
-        if (TextureName == 0) return;
+        if (NativeTex == IntPtr.Zero) return;
         if (_startTime == null) {
           _startTime = Time.time;
         }
@@ -142,6 +164,8 @@ namespace Mekin.ArCore {
         using (var builder = renderGraph.AddRasterRenderPass<PassData>(passName, out var passData)) {
           passData.PassthroughMaterial = _settings.PassthroughMaterial;
           passData.DisplayTransform = DisplayTransform;
+          passData.Properties = Properties;
+          passData.Texture = Texture;
 
           if (_settings.FadeInSeconds > 0) {
             passData.CrossFade = Mathf.Min(_settings.FadeInSeconds, Time.time - _startTime.Value) /
@@ -151,6 +175,7 @@ namespace Mekin.ArCore {
           }
 
           builder.SetRenderAttachment(resourceData.cameraColor, index: 0, AccessFlags.Write);
+          builder.SetRenderAttachment(resourceData.activeColorTexture, index: 0);
           builder.AllowPassCulling(false);
           builder.SetRenderFunc((PassData data, RasterGraphContext context) => ExecutePass(data, context));
         }

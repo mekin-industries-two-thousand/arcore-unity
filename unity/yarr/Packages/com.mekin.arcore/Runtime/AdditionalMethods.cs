@@ -159,6 +159,12 @@ namespace Mekin.ArCore {
   }
 
   partial struct ArFrame {
+    public unsafe ArStatus GetHardwareBuffer(ArSession session, out AHardwareBuffer outHardwareBuffer) {
+      var status = ArFrame_getHardwareBuffer(session, this, out var ptr);
+      outHardwareBuffer = AHardwareBuffer.FromIntPtr((nint)ptr);
+      return status;
+    }
+
     public ArStatus RecordTrackData(ArSession session, in Guid trackId, Span<byte> payload) {
       unsafe {
         fixed (byte* ptr = payload) {
@@ -688,5 +694,20 @@ namespace Mekin.ArCore {
 
       return polygon;
     }
+  }
+
+  public readonly struct AHardwareBuffer {
+    readonly nint _self;
+    AHardwareBuffer(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static AHardwareBuffer FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is AHardwareBuffer other && this == other;
+    public static implicit operator bool(AHardwareBuffer value) => value._self != 0;
+    public static readonly AHardwareBuffer Null = new(0);
+    public bool Equals(AHardwareBuffer other) => _self == other._self;
+    public static bool operator ==(AHardwareBuffer lhs, AHardwareBuffer rhs) => lhs._self == rhs._self;
+    public static bool operator !=(AHardwareBuffer lhs, AHardwareBuffer rhs) => lhs._self != rhs._self;
   }
 }

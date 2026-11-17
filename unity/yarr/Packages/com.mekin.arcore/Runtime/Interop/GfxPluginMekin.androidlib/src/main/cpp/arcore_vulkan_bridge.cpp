@@ -973,6 +973,8 @@ extern "C" {
 
 UNITY_INTERFACE_EXPORT void UNITY_INTERFACE_API UnityPluginLoad(IUnityInterfaces* interfaces)
 {
+  LOGI(__func__);
+  g.debugMode.store(0);
     g.unity = interfaces;
     g.gfx = interfaces->Get<IUnityGraphics>();
     g.vk = interfaces->Get<IUnityGraphicsVulkan>();
@@ -1011,7 +1013,10 @@ UNITY_INTERFACE_EXPORT void ARCVK_SetCameraBuffer(void* hardwareBuffer)
 // Bisecting aid. 0 = normal. 1 = create the output image only (no GPU work).
 // 2 = fill it with magenta, no ARCore import or compute. 3 = full import and
 // queue-family transfers, but no dispatch or copy.
-UNITY_INTERFACE_EXPORT void ARCVK_SetDebugMode(int mode) { g.debugMode.store(mode); }
+UNITY_INTERFACE_EXPORT void ARCVK_SetDebugMode(int mode) {
+  LOGI("Set debug mode to %d", mode);
+  g.debugMode.store(mode);
+}
 
 // Pass to GL.IssuePluginEvent(func, 1) after ARCVK_SetCameraBuffer.
 UNITY_INTERFACE_EXPORT UnityRenderingEvent ARCVK_GetRenderEventFunc() { return OnRenderEvent; }
@@ -1019,11 +1024,11 @@ UNITY_INTERFACE_EXPORT UnityRenderingEvent ARCVK_GetRenderEventFunc() { return O
 // Output VkImage (RGBA8_UNORM, SHADER_READ_ONLY_OPTIMAL after the event runs).
 // 'generation' changes whenever the image is recreated; rewrap it then.
 // arm64 only: VkImage is a pointer-sized handle there.
-UNITY_INTERFACE_EXPORT bool ARCVK_GetOutput(void** image, int* width, int* height, int* generation)
+UNITY_INTERFACE_EXPORT bool ARCVK_GetOutput(uint64_t* image, int* width, int* height, int* generation)
 {
     std::lock_guard<std::mutex> lock(g.outMutex);
     if (!g.outReady || !g.out.image) return false;
-    *image = reinterpret_cast<void*>(g.out.image);
+    *image = reinterpret_cast<uint64_t>(g.out.image);
     *width = static_cast<int>(g.out.width);
     *height = static_cast<int>(g.out.height);
     *generation = g.outGeneration;

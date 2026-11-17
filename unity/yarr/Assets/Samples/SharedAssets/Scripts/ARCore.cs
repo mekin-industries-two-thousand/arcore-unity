@@ -127,23 +127,37 @@ namespace Mekin.ARCoreSamples {
 
           if (_cameraPassthroughRendererFeature) {
             using (new ProfilerScope("Render Params")) {
+              var displayTransform = Util.ComputeDisplayTransform(session, frame);
+
               switch (SystemInfo.graphicsDeviceType) {
                 case GraphicsDeviceType.OpenGLES3: {
                   var cameraName = frame.GetCameraTextureName(session);
                   if (cameraName != 0) {
-                    var displayTransform = Util.ComputeDisplayTransform(session, frame);
-
                     using var camera = frame.AcquireCamera(session);
                     using var intrinsics = new ArCameraIntrinsics(session);
                     camera.GetTextureIntrinsics(session, intrinsics);
                     intrinsics.GetImageDimensions(session, out var width, out var height);
 
-                    _cameraPassthroughRendererFeature.UpdateTextureParameters(width, height, cameraName,
+                    _cameraPassthroughRendererFeature.UpdateTextureParameters(
+                      width,
+                      height,
+                      (nint)cameraName,
                       displayTransform);
                   }
                 } break;
                 case GraphicsDeviceType.Vulkan: {
-                  _vulkanCameraImage.OnFrameUpdated(session, frame);
+                  var status = frame.GetHardwareBuffer(session, out AHardwareBuffer buffer);
+                  if (status == ArStatus.Success) {
+                    _vulkanCameraImage.ImportHardwareBuffer(buffer);
+                  }
+
+                  if (_vulkanCameraImage.NativeTex != IntPtr.Zero) {
+                    _cameraPassthroughRendererFeature.UpdateTextureParameters(
+                      _vulkanCameraImage.Width,
+                      _vulkanCameraImage.Height,
+                      _vulkanCameraImage.NativeTex,
+                      displayTransform);
+                  }
                 } break;
               }
             }
