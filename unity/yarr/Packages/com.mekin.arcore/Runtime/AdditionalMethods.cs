@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Mekin.ArCore.Interop;
 using static Mekin.ArCore.Interop.PInvoke;
 using Unity.Collections;
@@ -696,7 +697,7 @@ namespace Mekin.ArCore {
     }
   }
 
-  public readonly struct AHardwareBuffer {
+  public readonly struct AHardwareBuffer : IDisposable {
     readonly nint _self;
     AHardwareBuffer(nint value) => _self = value;
     public bool IsNull => _self == 0;
@@ -709,5 +710,19 @@ namespace Mekin.ArCore {
     public bool Equals(AHardwareBuffer other) => _self == other._self;
     public static bool operator ==(AHardwareBuffer lhs, AHardwareBuffer rhs) => lhs._self == rhs._self;
     public static bool operator !=(AHardwareBuffer lhs, AHardwareBuffer rhs) => lhs._self != rhs._self;
+    public void Acquire() => AHardwareBuffer_acquire(this);
+    public void Release() => AHardwareBuffer_release(this);
+
+    void IDisposable.Dispose() {
+      if (!IsNull) {
+        Release();
+      }
+    }
+
+    [DllImport("android")]
+    static extern void AHardwareBuffer_acquire(AHardwareBuffer buffer);
+
+    [DllImport("android")]
+    static extern void AHardwareBuffer_release(AHardwareBuffer buffer);
   }
 }

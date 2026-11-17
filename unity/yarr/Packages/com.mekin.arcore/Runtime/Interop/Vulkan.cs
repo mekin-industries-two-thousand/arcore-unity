@@ -17,9 +17,6 @@ namespace Mekin.ArCore.Interop {
     static extern bool Mekin_IsVulkanSupported();
 
     [DllImport(libName)]
-    static extern void Mekin_SetCameraBuffer(AHardwareBuffer hardwareBuffer);
-
-    [DllImport(libName)]
     static extern IntPtr Mekin_GetRenderEventFunc();
 
     [DllImport(libName)]
@@ -29,6 +26,8 @@ namespace Mekin.ArCore.Interop {
     int _generation = -1;
 
     NativeArray<ulong> _vkImage;
+
+    CommandBuffer _cmd;
 
     public IntPtr NativeTex { get; private set; }
 
@@ -55,10 +54,15 @@ namespace Mekin.ArCore.Interop {
 
     /// <summary>Call on the main thread right after a successful ArSession_update.</summary>
     public void ImportHardwareBuffer(AHardwareBuffer hardwareBuffer) {
-      // The bridge takes its own reference: ARCore only guarantees the buffer
-      // until the next ArSession_update, and the render thread runs later.
-      Mekin_SetCameraBuffer(hardwareBuffer);
-      GL.IssuePluginEvent(Mekin_GetRenderEventFunc(), EventConvert);
+      // ARCore only guarantees the buffer until the next ArSession_update, and
+      // the render thread runs later. The plugin releases the reference.
+      hardwareBuffer.Acquire();
+
+      _cmd ??= new() { name = "ARCore Ycbcr to Rgb" };
+      _cmd.Clear();
+      _cmd.IssuePluginEventAndData(Mekin_GetRenderEventFunc(), EventConvert, hardwareBuffer.ToIntPtr());
+      Graphics.ExecuteCommandBuffer(_cmd);
+
       RefreshTexture();
     }
 
@@ -90,9 +94,7 @@ namespace Mekin.ArCore.Interop {
     }
 
     public void Dispose() {
-      try {
-        Mekin_SetCameraBuffer(AHardwareBuffer.Null);
-      } catch (DllNotFoundException) { }
+      _cmd.Release();
 
       if (_vkImage.IsCreated) {
         _vkImage.Dispose();

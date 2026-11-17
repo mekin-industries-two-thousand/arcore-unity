@@ -160,10 +160,6 @@ struct Globals {
   OutputImage out;
   std::vector<Retired> retired;
 
-  // Mailbox: main thread -> render thread
-  std::mutex pendingMutex;
-  AHardwareBuffer* pending = nullptr; // holds a reference
-
   // Output info: render thread -> main thread
   std::mutex outMutex;
   bool outReady = false;
@@ -496,7 +492,7 @@ ImportedBuffer* ImportBuffer(AHardwareBuffer* ahb) {
   VkAndroidHardwareBufferPropertiesANDROID props{
       VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID, &fmt};
 
-      if (g.fn.vkGetAndroidHardwareBufferPropertiesANDROID(g.device, ahb, &props) != VK_SUCCESS) {
+  if (g.fn.vkGetAndroidHardwareBufferPropertiesANDROID(g.device, ahb, &props) != VK_SUCCESS) {
     MK_LOGE("vkGetAndroidHardwareBufferPropertiesANDROID failed");
     return nullptr;
   }
@@ -507,7 +503,9 @@ ImportedBuffer* ImportBuffer(AHardwareBuffer* ahb) {
   }
 
   YcbcrState* yc = GetOrCreateYcbcr(fmt);
-  if (!yc) return nullptr;
+  if (!yc) {
+    return nullptr;
+  }
 
   const bool external = (fmt.format == VK_FORMAT_UNDEFINED);
   ImportedBuffer b;
@@ -540,7 +538,11 @@ ImportedBuffer* ImportBuffer(AHardwareBuffer* ahb) {
 
   // Memory: import the hardware buffer as a dedicated allocation.
   const int memType = props.memoryTypeBits ? __builtin_ctz(props.memoryTypeBits) : -1;
-  if (memType < 0) { DestroyBuffer(b); return nullptr; }
+  if (memType < 0) {
+    DestroyBuffer(b);
+    return nullptr;
+  }
+
   VkImportAndroidHardwareBufferInfoANDROID imp{
       VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID, nullptr, ahb};
   VkMemoryDedicatedAllocateInfo ded{VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO, &imp, b.image, VK_NULL_HANDLE};
@@ -778,14 +780,10 @@ bool EnsureOutput(uint32_t w, uint32_t h, uint64_t frame) {
 // Render event
 // ---------------------------------------------------------------------------
 
-void UNITY_INTERFACE_API OnRenderEvent(int eventId) {
+void UNITY_INTERFACE_API OnRenderEventAndData(int eventId, void* data) {
   if (eventId != kEventConvert || !g.supported) return;
 
-  AHardwareBuffer* ahb = nullptr;
-  {
-    std::lock_guard<std::mutex> lock(g.pendingMutex);
-    std::swap(ahb, g.pending);
-  }
+  AHardwareBuffer* ahb = static_cast<AHardwareBuffer*>(data);
 
   if (!ahb) return; // no new camera frame since the last event
 
@@ -806,7 +804,7 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId) {
     buf = ImportBuffer(ahb); // takes its own reference
   }
 
-  AHardwareBuffer_release(ahb); // drop the mailbox reference either way
+  AHardwareBuffer_release(ahb); // drop the reference either way
   if (!buf || !EnsureOutput(buf->width, buf->height, frame)) return;
 
   buf->lastUsedFrame = frame;
@@ -858,7 +856,7 @@ void UNITY_INTERFACE_API OnRenderEvent(int eventId) {
   VkDescriptorSet sets[2] = {buf->set, g.out.cset};
   g.fn.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipeline);
   g.fn.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, buf->ycbcr->pipelineLayout,
-                                0, 2, sets, 0, nullptr);
+                               0, 2, sets, 0, nullptr);
   g.fn.vkCmdDispatch(cb, (buf->width + 7) / 8, (buf->height + 7) / 8, 1);
 
   // 3. Release the camera image back, and turn the compute target into a copy source.
@@ -1008,12 +1006,6 @@ void ShutdownVulkan() {
   }
 
   {
-    std::lock_guard<std::mutex> lock(g.pendingMutex);
-    if (g.pending) AHardwareBuffer_release(g.pending);
-    g.pending = nullptr;
-  }
-
-  {
     std::lock_guard<std::mutex> lock(g.outMutex);
     g.outReady = false;
   }
@@ -1077,24 +1069,8 @@ UNITY_INTERFACE_EXPORT bool Mekin_IsVulkanSupported() {
   return g.supported;
 }
 
-// Main thread, right after ArFrame_getHardwareBuffer. Takes its own reference,
-// because ARCore only guarantees the buffer until the next ArSession_update.
-UNITY_INTERFACE_EXPORT void Mekin_SetCameraBuffer(AHardwareBuffer* hardwareBuffer) {
-  if (hardwareBuffer) {
-    AHardwareBuffer_acquire(hardwareBuffer);
-  }
-
-  std::lock_guard<std::mutex> lock(g.pendingMutex);
-  if (g.pending) {
-    AHardwareBuffer_release(g.pending);
-  }
-
-  g.pending = hardwareBuffer;
-}
-
-// Pass to GL.IssuePluginEvent(func, 1) after ARCVK_SetCameraBuffer.
-UNITY_INTERFACE_EXPORT UnityRenderingEvent Mekin_GetRenderEventFunc() {
-  return OnRenderEvent;
+UNITY_INTERFACE_EXPORT UnityRenderingEventAndData Mekin_GetRenderEventFunc() {
+  return OnRenderEventAndData;
 }
 
 // Output VkImage (RGBA8_UNORM, SHADER_READ_ONLY_OPTIMAL after the event runs).
