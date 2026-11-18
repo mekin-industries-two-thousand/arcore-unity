@@ -9,7 +9,7 @@ using Unity.Mathematics;
 using UnityEngine;
 
 namespace Mekin.ArCore {
-  public static class ImageFormatConverter {
+  public static class ImageConversion {
     [BurstCompile]
     public struct Yuv420888ToRgbaJob : IJobFor {
       public int Width, Height;

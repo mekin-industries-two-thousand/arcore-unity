@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using Mekin.ArCore.Interop;
 using static Mekin.ArCore.Interop.PInvoke;
@@ -718,6 +719,18 @@ namespace Mekin.ArCore {
     }
   }
 
+  partial class ArString {
+    public readonly unsafe struct Scope : IDisposable {
+      readonly sbyte* _string;
+      public sbyte* Bytes => _string;
+      public Scope(sbyte* bytes) => _string = bytes;
+      public override string ToString() => Marshal.PtrToStringUTF8((nint)_string);
+      public void Dispose() => Release(_string);
+      public static implicit operator Scope(sbyte* bytes) => new(bytes);
+      public static implicit operator sbyte*(Scope str) => str._string;
+    }
+  }
+
   public readonly struct AHardwareBuffer : IDisposable, IEquatable<AHardwareBuffer> {
     readonly nint _self;
     AHardwareBuffer(nint value) => _self = value;
@@ -745,5 +758,194 @@ namespace Mekin.ArCore {
 
     [DllImport("android")]
     static extern void AHardwareBuffer_release(AHardwareBuffer buffer);
+  }
+
+  public enum CameraStatus : int {
+    /**
+     * Camera operation has succeeded.
+     */
+    ACAMERA_OK = 0,
+
+    ACAMERA_ERROR_BASE = -10000,
+
+    /**
+     * Camera operation has failed due to an unspecified cause.
+     */
+    ACAMERA_ERROR_UNKNOWN = ACAMERA_ERROR_BASE,
+
+    /**
+     * Camera operation has failed due to an invalid parameter being passed to the method.
+     */
+    ACAMERA_ERROR_INVALID_PARAMETER = ACAMERA_ERROR_BASE - 1,
+
+    /**
+     * Camera operation has failed because the camera device has been closed, possibly because a
+     * higher-priority client has taken ownership of the camera device.
+     */
+    ACAMERA_ERROR_CAMERA_DISCONNECTED = ACAMERA_ERROR_BASE - 2,
+
+    /**
+     * Camera operation has failed due to insufficient memory.
+     */
+    ACAMERA_ERROR_NOT_ENOUGH_MEMORY = ACAMERA_ERROR_BASE - 3,
+
+    /**
+     * Camera operation has failed due to the requested metadata tag cannot be found in input
+     * {@link ACameraMetadata} or {@link ACaptureRequest}.
+     */
+    ACAMERA_ERROR_METADATA_NOT_FOUND = ACAMERA_ERROR_BASE - 4,
+
+    /**
+     * Camera operation has failed and the camera device has encountered a fatal error and needs to
+     * be re-opened before it can be used again.
+     */
+    ACAMERA_ERROR_CAMERA_DEVICE = ACAMERA_ERROR_BASE - 5,
+
+    /**
+     * Camera operation has failed and the camera service has encountered a fatal error.
+     *
+     * <p>The Android device may need to be shut down and restarted to restore
+     * camera function, or there may be a persistent hardware problem.</p>
+     *
+     * <p>An attempt at recovery may be possible by closing the
+     * ACameraDevice and the ACameraManager, and trying to acquire all resources
+     * again from scratch.</p>
+     */
+    ACAMERA_ERROR_CAMERA_SERVICE = ACAMERA_ERROR_BASE - 6,
+
+    /**
+     * The {@link ACameraCaptureSession} has been closed and cannot perform any operation other
+     * than {@link ACameraCaptureSession_close}.
+     */
+    ACAMERA_ERROR_SESSION_CLOSED = ACAMERA_ERROR_BASE - 7,
+
+    /**
+     * Camera operation has failed due to an invalid internal operation. Usually this is due to a
+     * low-level problem that may resolve itself on retry
+     */
+    ACAMERA_ERROR_INVALID_OPERATION = ACAMERA_ERROR_BASE - 8,
+
+    /**
+     * Camera device does not support the stream configuration provided by application in
+     * {@link ACameraDevice_createCaptureSession} or {@link
+     * ACameraDevice_isSessionConfigurationSupported}.
+     */
+    ACAMERA_ERROR_STREAM_CONFIGURE_FAIL = ACAMERA_ERROR_BASE - 9,
+
+    /**
+     * Camera device is being used by another higher priority camera API client.
+     */
+    ACAMERA_ERROR_CAMERA_IN_USE = ACAMERA_ERROR_BASE - 10,
+
+    /**
+     * The system-wide limit for number of open cameras or camera resources has been reached, and
+     * more camera devices cannot be opened until previous instances are closed.
+     */
+    ACAMERA_ERROR_MAX_CAMERA_IN_USE = ACAMERA_ERROR_BASE - 11,
+
+    /**
+     * The camera is disabled due to a device policy, and cannot be opened.
+     */
+    ACAMERA_ERROR_CAMERA_DISABLED = ACAMERA_ERROR_BASE - 12,
+
+    /**
+     * The application does not have permission to open camera.
+     */
+    ACAMERA_ERROR_PERMISSION_DENIED = ACAMERA_ERROR_BASE - 13,
+
+    /**
+     * The operation is not supported by the camera device.
+     */
+    ACAMERA_ERROR_UNSUPPORTED_OPERATION = ACAMERA_ERROR_BASE - 14,
+  }
+
+  public readonly struct ACameraManager : IDisposable {
+    readonly nint _self;
+    ACameraManager(nint value) => _self = value;
+    public bool IsNull => _self == 0;
+    public nint ToIntPtr() => _self;
+    public static ACameraManager FromIntPtr(nint ptr) => new(ptr);
+    public override int GetHashCode() => _self.GetHashCode();
+    public override bool Equals(object obj) => obj is ACameraManager other && this == other;
+    public static implicit operator bool(ACameraManager value) => value._self != 0;
+    public static readonly ACameraManager Null = new(0);
+    public bool Equals(ACameraManager other) => _self == other._self;
+    public static bool operator ==(ACameraManager lhs, ACameraManager rhs) => lhs._self == rhs._self;
+    public static bool operator !=(ACameraManager lhs, ACameraManager rhs) => lhs._self != rhs._self;
+    public static ACameraManager Create() => ACameraManager_create();
+    public void Dispose() => ACameraManager_delete(this);
+
+    /// <summary>
+    /// Gets the camera hardware sensor orientation as mounted onto the physical device.
+    /// </summary>
+    /// <remarks>
+    /// This value will never change for a given <paramref name="config"/>. It is typically
+    /// different between the front and back cameras.
+    /// </remarks>
+    /// <param name="session"></param>
+    /// <param name="config"></param>
+    /// <returns>Returns the sensor orientation, in degrees.</returns>
+    /// <exception cref="InvalidOperationException"></exception>
+    /// <exception cref="InvalidDataException"></exception>
+    public unsafe int GetSensorOrientation(ArSession session, ArCameraConfig config) {
+      using ArString.Scope cameraId = config.GetCameraId(session);
+      var result = GetCameraCharacteristics(cameraId, out var cameraCharacteristics);
+
+      if (result != CameraStatus.ACAMERA_OK) {
+        throw new InvalidOperationException(
+          $"Unable to get camera characteristics: {result}");
+      }
+
+      const uint ACAMERA_SENSOR_ORIENTATION = 0xe000e;
+      result = GetConstEntry(cameraCharacteristics, ACAMERA_SENSOR_ORIENTATION, out var entry);
+
+      if (result != CameraStatus.ACAMERA_OK) {
+        throw new InvalidOperationException(
+          $"Unable to get ACAMERA_SENSOR_ORIENTATION from camera characteristics: {result}");
+      }
+
+      if (entry is {Type: ArImageMetadata_const_entry.DataType.Int32, Count: > 0}) {
+        return *(int*) entry.Data;
+      }
+
+      throw new InvalidDataException(
+        $"Invalid format for ACAMERA_SENSOR_ORIENTATION. type={entry.Type}, count={entry.Count}");
+    }
+
+    public unsafe CameraStatus GetCameraCharacteristics(ArSession session, out ArImageMetadata metadata) {
+      using var config = new ArCameraConfig(session);
+      session.GetCameraConfig(config);
+      using ArString.Scope cameraId = config.GetCameraId(session);
+      return GetCameraCharacteristics(cameraId, out metadata);
+    }
+
+    public unsafe CameraStatus GetCameraCharacteristics(sbyte* cameraId, out ArImageMetadata metadata) =>
+      ACameraManager_getCameraCharacteristics(this, cameraId, out metadata);
+
+    public unsafe CameraStatus GetCameraCharacteristics(string cameraId, out ArImageMetadata metadata) {
+      using (var str = new Unsafe.UnmanagedUTF8String(cameraId)) {
+        return ACameraManager_getCameraCharacteristics(this, str.ToPointer(), out metadata);
+      }
+    }
+
+    public static CameraStatus GetConstEntry(ArImageMetadata metadata, uint tag, out ArImageMetadata_const_entry entry)
+      => ACameraMetadata_getConstEntry(metadata, tag, out entry);
+
+    public void Free(ArImageMetadata metadata) => ACameraMetadata_free(metadata);
+
+    [DllImport("camera2ndk")]
+    static extern ACameraManager ACameraManager_create();
+
+    [DllImport("camera2ndk")]
+    static extern void ACameraManager_delete(ACameraManager mgr);
+
+    [DllImport("camera2ndk")]
+    static unsafe extern CameraStatus ACameraManager_getCameraCharacteristics(ACameraManager mgr, sbyte* cameraId, out ArImageMetadata meta);
+
+    [DllImport("camera2ndk")]
+    static extern CameraStatus ACameraMetadata_getConstEntry(ArImageMetadata meta, uint tag, out ArImageMetadata_const_entry entry);
+
+    [DllImport("camera2ndk")]
+    static extern void ACameraMetadata_free(ArImageMetadata meta);
   }
 }

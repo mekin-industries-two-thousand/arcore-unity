@@ -9,6 +9,7 @@ using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using ImageConversion = Mekin.ArCore.ImageConversion;
 
 namespace Mekin.ARCoreSamples {
   public class ARCore : MonoBehaviour {
@@ -38,7 +39,16 @@ namespace Mekin.ARCoreSamples {
     [SerializeField] Transform _augmentedFaceRegionPrefab;
 
     [Header("Camera Image")]
-    [SerializeField] Image UIImage;
+    [SerializeField] Image _uiImage;
+    [SerializeField, Tooltip("How to account for device and sensor rotation when rendering the camera image pixels.")]
+    CameraImageTransformOptions _transformOptions;
+
+    public enum CameraImageTransformOptions {
+      None,
+      ReorderPixels,
+      ApplyTransform,
+      TouchToCycle,
+    }
 
     Texture2D _cameraImage;
 
@@ -195,7 +205,7 @@ namespace Mekin.ARCoreSamples {
             }
           }
 
-          if (UIImage) {
+          if (_uiImage) {
             using (new ProfilerScope("Camera Image")) {
               Profiler.BeginSample("AcquireCameraImage");
               var status = frame.AcquireCameraImage(session, out var image);
@@ -205,13 +215,16 @@ namespace Mekin.ARCoreSamples {
                 using (image) {
                   var width = image.GetWidth(session);
                   var height = image.GetHeight(session);
+                  var options = default(ImageConversion.Options);
 
-                  var value = _tapCount % 16;
-                  var options = new ImageFormatConverter.Options {
-                    MirrorX = (value & 4) == 4,
-                    MirrorY = (value & 8) == 8,
-                    Rotation = (ASurfaceRotation) (value % 4),
-                  };
+                  if (_transformOptions == CameraImageTransformOptions.TouchToCycle) {
+                    var value = _tapCount % 16;
+                    options = new() {
+                      MirrorX = (value & 4) == 4,
+                      MirrorY = (value & 8) == 8,
+                      Rotation = (ASurfaceRotation) (value % 4),
+                    };
+                  }
 
                   using (var arCamera = frame.AcquireCamera(session)) {
                     arCamera.GetDisplayOrientedPose(session, arPose);
@@ -220,20 +233,22 @@ namespace Mekin.ARCoreSamples {
                     var worldPose = arPose.GetPose(session);
 
                     var relativeRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
-                    var angle = (int)Mathf.Round(relativeRotation.eulerAngles.z / 90f);
 
-                    options = new() {
-                      MirrorY = true,
-                      Rotation = angle switch {
-                        1 => ASurfaceRotation.Rotation90,
-                        2 => ASurfaceRotation.Rotation180,
-                        3 => ASurfaceRotation.Rotation270,
-                        _ => ASurfaceRotation.Rotation0
-                      }
-                    };
-
-                    // UIImage.rectTransform.localRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
-                    // UIImage.rectTransform.localScale = new Vector3(1, -1, 1);
+                    if (_transformOptions == CameraImageTransformOptions.ReorderPixels) {
+                      var angle = (int) Mathf.Round(relativeRotation.eulerAngles.z / 90f);
+                      options = new() {
+                        MirrorY = true,
+                        Rotation = angle switch {
+                          1 => ASurfaceRotation.Rotation90,
+                          2 => ASurfaceRotation.Rotation180,
+                          3 => ASurfaceRotation.Rotation270,
+                          _ => ASurfaceRotation.Rotation0
+                        }
+                      };
+                    } else if (_transformOptions == CameraImageTransformOptions.ApplyTransform) {
+                      _uiImage.rectTransform.localRotation = relativeRotation;
+                      _uiImage.rectTransform.localScale = new Vector3(1, -1, 1);
+                    }
                   }
 
                   // If rotated sideways, swap width and height
@@ -244,9 +259,9 @@ namespace Mekin.ARCoreSamples {
                   if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
                     if (_cameraImage) Destroy(_cameraImage);
                     _cameraImage = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
-                    var uiRect = UIImage.rectTransform.rect;
+                    var uiRect = _uiImage.rectTransform.rect;
                     uiRect.height = uiRect.width * height / width;
-                    UIImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
+                    _uiImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
                   }
 
                   var profilerName = "Convert";
@@ -256,7 +271,7 @@ namespace Mekin.ARCoreSamples {
 
                   using (new ProfilerScope(profilerName)) {
                     if (image.GetFormat(session) == ArImageFormat.Yuv420888) {
-                      var job = ImageFormatConverter.ScheduleYuv420888ToRgbaJob(session, image,
+                      var job = ImageConversion.ScheduleYuv420888ToRgbaJob(session, image,
                         _cameraImage.GetRawTextureData<Color32>(),
                         options);
 
@@ -546,6 +561,7 @@ namespace Mekin.ARCoreSamples {
             config.SetAugmentedFaceMode(session, _augmentedFaceMode);
 
             using (var cameraConfigList = new ArCameraConfigList(session)) {
+              using var manager = ACameraManager.Create();
               using var filter = new ArCameraConfigFilter(session);
               filter.SetFacingDirection(session, _cameraFacingDirection);
               session.GetSupportedCameraConfigsWithFilter(filter, cameraConfigList);
@@ -560,7 +576,8 @@ namespace Mekin.ARCoreSamples {
                   $"{maxFps}), " +
                   $"size=({width} x {height}), " +
                   $"facing={cameraConfig.GetFacingDirection(session)}, " +
-                  $"depth_usage={cameraConfig.GetDepthSensorUsage(session)}");
+                  $"depth_usage={cameraConfig.GetDepthSensorUsage(session)}, " +
+                  $"sensor_orientation={manager.GetSensorOrientation(session, cameraConfig)}");
 
                 session.SetCameraConfig(cameraConfig);
 
