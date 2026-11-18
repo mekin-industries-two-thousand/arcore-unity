@@ -11,9 +11,27 @@ using UnityEngine;
 
 namespace Mekin.ArCore {
   public static class ImageConversion {
+    /// <summary>
+    /// Transformation options to be applied in the conversion jobs.
+    /// </summary>
+    /// <remarks>
+    /// If both mirroring and rotation is specified, the result is as though the image was
+    /// first mirrored and then rotated.
+    /// </remarks>
     public struct Options {
+      /// <summary>
+      /// Mirrors (flips) the image across the vertical axis. The left-most pixel becomes the right-most.
+      /// </summary>
       public bool MirrorX;
+
+      /// <summary>
+      /// Mirrors (flips) the image across the horizontal axis. The top-most pixel becomes the bottom-most.
+      /// </summary>
       public bool MirrorY;
+
+      /// <summary>
+      /// Rotates the image by the specified amount (90 degree increments).
+      /// </summary>
       public ASurfaceRotation Rotation;
     }
 
