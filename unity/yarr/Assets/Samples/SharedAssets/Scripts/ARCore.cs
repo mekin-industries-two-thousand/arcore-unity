@@ -61,6 +61,8 @@ namespace Mekin.ARCoreSamples {
 
     VulkanCameraTexture _vulkanCameraTexture;
 
+    int _tapCount;
+
     struct ProfilerScope : IDisposable {
       public ProfilerScope(string name) => Profiler.BeginSample(name);
       public void Dispose() => Profiler.EndSample();
@@ -115,7 +117,17 @@ namespace Mekin.ARCoreSamples {
       }
     }
 
+    void UpdateTouchCount() {
+      if (Touchscreen.current != null) {
+        if (Touchscreen.current.primaryTouch.press.wasReleasedThisFrame) {
+          _tapCount++;
+        }
+      }
+    }
+
     void Update() {
+      UpdateTouchCount();
+
       if (_arCoreManager != null) {
         var session = _arCoreManager.Session;
         var frame = _frame;
@@ -194,14 +206,39 @@ namespace Mekin.ARCoreSamples {
                   var width = image.GetWidth(session);
                   var height = image.GetHeight(session);
 
+                  var value = _tapCount % 16;
+                  var options = new ImageFormatConverter.Options {
+                    MirrorX = (value & 4) == 4,
+                    MirrorY = (value & 8) == 8,
+                    Rotation = (ASurfaceRotation) (value % 4),
+                  };
+
                   using (var arCamera = frame.AcquireCamera(session)) {
                     arCamera.GetDisplayOrientedPose(session, arPose);
                     var displayOrientedPose = arPose.GetPose(session);
                     arCamera.GetPose(session, arPose);
                     var worldPose = arPose.GetPose(session);
 
-                    UIImage.rectTransform.localRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
-                    UIImage.rectTransform.localScale = new Vector3(1, -1, 1);
+                    var relativeRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
+                    var angle = (int)Mathf.Round(relativeRotation.eulerAngles.z / 90f);
+
+                    options = new() {
+                      MirrorY = true,
+                      Rotation = angle switch {
+                        1 => ASurfaceRotation.Rotation90,
+                        2 => ASurfaceRotation.Rotation180,
+                        3 => ASurfaceRotation.Rotation270,
+                        _ => ASurfaceRotation.Rotation0
+                      }
+                    };
+
+                    // UIImage.rectTransform.localRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
+                    // UIImage.rectTransform.localScale = new Vector3(1, -1, 1);
+                  }
+
+                  // If rotated sideways, swap width and height
+                  if (options.Rotation is ASurfaceRotation.Rotation90 or ASurfaceRotation.Rotation270) {
+                    (width, height) = (height, width);
                   }
 
                   if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
@@ -212,12 +249,20 @@ namespace Mekin.ARCoreSamples {
                     UIImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
                   }
 
-                  if (image.GetFormat(session) == ArImageFormat.Yuv420888) {
-                    var job = ImageFormatConverter.ScheduleYuv420888ToRgbaJob(session, image,
-                      _cameraImage.GetRawTextureData<Color32>());
+                  var profilerName = "Convert";
+                  if (options.MirrorX) profilerName += "|X";
+                  if (options.MirrorY) profilerName += "|Y";
+                  if (options.Rotation != ASurfaceRotation.Rotation0) profilerName = $"{profilerName}|{options.Rotation}";
 
-                    job.Complete();
-                    _cameraImage.Apply(updateMipmaps: false);
+                  using (new ProfilerScope(profilerName)) {
+                    if (image.GetFormat(session) == ArImageFormat.Yuv420888) {
+                      var job = ImageFormatConverter.ScheduleYuv420888ToRgbaJob(session, image,
+                        _cameraImage.GetRawTextureData<Color32>(),
+                        options);
+
+                      job.Complete();
+                      _cameraImage.Apply(updateMipmaps: false);
+                    }
                   }
                 }
               }
