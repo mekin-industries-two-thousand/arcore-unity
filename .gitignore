@@ -6,3 +6,4 @@ bin/
 arcoreimg/
 arcoreimg.meta
 /artifacts
+*.code-workspace
