@@ -896,20 +896,22 @@ namespace Mekin.ArCore {
           $"Unable to get camera characteristics: {result}");
       }
 
-      const uint ACAMERA_SENSOR_ORIENTATION = 0xe000e;
-      result = GetConstEntry(cameraCharacteristics, ACAMERA_SENSOR_ORIENTATION, out var entry);
+      using (cameraCharacteristics) {
+        const uint ACAMERA_SENSOR_ORIENTATION = 0xe000e;
+        result = GetConstEntry(cameraCharacteristics, ACAMERA_SENSOR_ORIENTATION, out var entry);
 
-      if (result != CameraStatus.ACAMERA_OK) {
-        throw new InvalidOperationException(
-          $"Unable to get ACAMERA_SENSOR_ORIENTATION from camera characteristics: {result}");
+        if (result != CameraStatus.ACAMERA_OK) {
+          throw new InvalidOperationException(
+            $"Unable to get ACAMERA_SENSOR_ORIENTATION from camera characteristics: {result}");
+        }
+
+        if (entry is {Type: ArImageMetadata_const_entry.DataType.Int32, Count: > 0}) {
+          return *(int*) entry.Data;
+        }
+
+        throw new InvalidDataException(
+          $"Invalid format for ACAMERA_SENSOR_ORIENTATION. type={entry.Type}, count={entry.Count}");
       }
-
-      if (entry is {Type: ArImageMetadata_const_entry.DataType.Int32, Count: > 0}) {
-        return *(int*) entry.Data;
-      }
-
-      throw new InvalidDataException(
-        $"Invalid format for ACAMERA_SENSOR_ORIENTATION. type={entry.Type}, count={entry.Count}");
     }
 
     public unsafe CameraStatus GetCameraCharacteristics(ArSession session, out ArImageMetadata metadata) {
@@ -933,6 +935,7 @@ namespace Mekin.ArCore {
 
     public void Free(ArImageMetadata metadata) => ACameraMetadata_free(metadata);
 
+    // todo(tim): Move this to the PInvoke class and allow overrides
     [DllImport("camera2ndk")]
     static extern ACameraManager ACameraManager_create();
 
