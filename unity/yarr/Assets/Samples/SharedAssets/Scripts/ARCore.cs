@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
+using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
@@ -42,6 +43,12 @@ namespace Mekin.ARCoreSamples {
     [SerializeField] Image _uiImage;
     [SerializeField, Tooltip("How to account for device and sensor rotation when rendering the camera image pixels.")]
     CameraImageTransformOptions _transformOptions;
+    [SerializeField] CameraImageFormat _format;
+
+    public enum CameraImageFormat {
+      Color,
+      Grayscale,
+    }
 
     public enum CameraImageTransformOptions {
       None,
@@ -270,14 +277,13 @@ namespace Mekin.ARCoreSamples {
                   if (options.Rotation != ASurfaceRotation.Rotation0) profilerName = $"{profilerName}|{options.Rotation}";
 
                   using (new ProfilerScope(profilerName)) {
-                    if (image.GetFormat(session) == ArImageFormat.Yuv420888) {
-                      var job = ImageConversion.ScheduleYuv420888ToRgbaJob(session, image,
-                        _cameraImage.GetRawTextureData<Color32>(),
-                        options);
+                    var texturePixels = _cameraImage.GetRawTextureData<Color32>();
+                    var job = _format == CameraImageFormat.Color
+                      ? ImageConversion.ScheduleYuv420888ToRgbaJob(session, image, texturePixels, options)
+                      : ImageConversion.ScheduleYuv420888ToGrayscaleJob(session, image, texturePixels, options);
 
-                      job.Complete();
-                      _cameraImage.Apply(updateMipmaps: false);
-                    }
+                    job.Complete();
+                    _cameraImage.Apply(updateMipmaps: false);
                   }
                 }
               }
