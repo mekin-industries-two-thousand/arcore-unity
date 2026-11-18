@@ -258,7 +258,7 @@ static class Program {
     };
 
     var pinvokes = new Class {
-      Modifiers = Modifier.Public | Modifier.Static,
+      Modifiers = Modifier.Public | Modifier.Static | Modifier.Partial,
       Name = "PInvoke",
       Renderables = [versionField, .. pinvokeMethods,],
       Namespace = Constants.InteropNamespace,
@@ -286,7 +286,7 @@ static class Program {
     var worldEmulator = Emulator.GenerateWorldEmulator(emulator);
 
     var emulatorShim = new Class {
-      Modifiers = Modifier.Public | Modifier.Static,
+      Modifiers = pinvokes.Modifiers,
       Name = "PInvoke",
       Renderables = [versionField, .. shimMethods,],
       Namespace = "Mekin.ArCore.Interop",

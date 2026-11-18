@@ -47,7 +47,7 @@ namespace Mekin.ArCore.Interop {
 
 #if UNITY_ANDROID && !UNITY_EDITOR
 
-  public static class PInvoke {
+  public static partial class PInvoke {
     // Determined from https://github.com/google-ar/arcore-android-sdk/tags
     public static readonly Version SdkVersion = new(1, 57, 0);
 
@@ -980,7 +980,7 @@ namespace Mekin.ArCore.Interop {
 
 #else
 
-  public static class PInvoke {
+  public static partial class PInvoke {
     // Determined from https://github.com/google-ar/arcore-android-sdk/tags
     public static readonly Version SdkVersion = new(1, 57, 0);
 
