@@ -187,6 +187,7 @@ MonoBehaviour:
   _rendererData: {fileID: 11400000, guid: 65bc7dbf4170f435aa868c779acfb082, type: 2}
   _lightEstimationMode: 0
   _hitTestObject: {fileID: 248070369}
+  _anchorPrefab: {fileID: 0}
   _planeFindingMode: 3
   _planePrefab: {fileID: 5250967073631628609, guid: 6f8dd8066ed4dca4a81ee93e09844ba0, type: 3}
   _augmentedImageDatabase: {fileID: -6635499618312605692, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
@@ -375,7 +376,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 0}
+  m_BackGroundColor: {r: 1, g: 0, b: 0, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0

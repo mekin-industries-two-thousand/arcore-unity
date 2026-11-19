@@ -29,6 +29,11 @@
       "description": "Demonstrates basic 6 dof world tracking, image tracking, and plane detection."
     },
     {
+      "displayName": "InstantPlacement",
+      "path": "Samples~/InstantPlacement",
+      "description": "Creates an anchor with a finger tap."
+    },
+    {
       "displayName": "Face Tracking",
       "path": "Samples~/FaceTracking",
       "description": "Enables face tracking using the front-facing (selfie) camera."

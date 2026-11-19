@@ -25,6 +25,13 @@ namespace MekinARCoreSamples {
     [Header("Ray cast")]
     [SerializeField] Transform _hitTestObject;
 
+    [Header("Instant Placement")]
+    [SerializeField] ArInstantPlacementMode _instantPlacementMode;
+
+    [Header("Anchors")]
+    [SerializeField] Transform _anchorPrefab;
+    Pose? _nextAnchorPose;
+
     [Header("Plane Tracking")]
     [SerializeField] ArPlaneFindingMode _planeFindingMode;
     [SerializeField] Transform _planePrefab;
@@ -66,9 +73,16 @@ namespace MekinARCoreSamples {
       public List<Transform> Regions;
     }
 
+    struct InstantPlacementAnchor {
+      public ArAnchor Anchor;
+      public Transform Transform;
+    }
+
     readonly Dictionary<ArPlane, Transform> _planes = new();
     readonly Dictionary<ArAugmentedFace, FaceTransforms> _faces = new();
     readonly Dictionary<ArAugmentedImage, Transform> _augmentedImages = new();
+    readonly Dictionary<ArInstantPlacementPoint, InstantPlacementAnchor> _instantPlacementPoints = new(); // todo(tim)
+    readonly Dictionary<ArAnchor, Transform> _anchors = new();
 
     readonly HashSet<ArPlane> _planesToRemove = new();
 
@@ -290,7 +304,50 @@ namespace MekinARCoreSamples {
             }
           }
 
+          using (new ProfilerScope("Anchors")) {
+            using (var anchorList = new ArAnchorList(session)) {
+              frame.GetUpdatedAnchors(session, anchorList);
+              foreach (var anchor in anchorList.ToEnumerable(session)) {
+                using (anchor) { // enumerating the anchor list creates a strong reference
+                  if (_anchors.TryGetValue(anchor, out var t)) {
+                    var trackingState = anchor.GetTrackingState(session);
+                    if (trackingState == ArTrackingState.Stopped) {
+                      // Stopped means it will never resume tracking, so we can get rid of it.
+                      Debug.LogWarning($"Anchor {anchor.ToIntPtr()} stopped tracking; destroying GameObject");
+                      Destroy(t.gameObject);
+                      anchor.Release();
+                      _anchors.Remove(anchor);
+                    } else {
+                      anchor.GetPose(session, arPose);
+                      var pose = arPose.GetPose(session);
+                      t.SetLocalPositionAndRotation(pose.position, pose.rotation);
+                    }
+                  }
+                }
+              }
+            }
+          }
+
           using (var list = new ArTrackableList(session)) {
+            // Instant placement
+            using (new ProfilerScope("Update instant placement")) {
+              frame.GetUpdatedTrackables<ArInstantPlacementPoint>(session, list);
+              foreach (var point in list.ToEnumerable<ArInstantPlacementPoint>(session)) {
+                using (point) {
+                  if (_instantPlacementPoints.TryGetValue(point, out var data)) {
+                    var trackingMethod = point.GetTrackingMethod(session);
+                    point.GetPose(session, arPose);
+                    var pointPose = arPose.GetPose(session);
+                    data.Transform.SetLocalPositionAndRotation(pointPose.position, pointPose.rotation);
+
+                    data.Anchor.GetPose(session, arPose);
+                    var anchorPose = arPose.GetPose(session);
+                    Debug.Log($"IP={trackingMethod} {pointPose}, Anchor({data.Anchor.ToIntPtr()})={data.Anchor.GetTrackingState(session)} {anchorPose}");
+                  }
+                }
+              }
+            }
+
             // Faces
             using (new ProfilerScope("Update faces")) {
               frame.GetUpdatedTrackables<ArAugmentedFace>(session, list);
@@ -406,93 +463,95 @@ namespace MekinARCoreSamples {
 
             // See if we detected any planes
             using (new ProfilerScope("Update Planes")) {
-              frame.GetUpdatedTrackables<ArPlane>(session, list);
-              foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-                // Note: The enumerator acquires a strong reference to each plane
-
-                // If a plane was "subsumed", it means it got merged into the "subsumedBy" plane.
-                // ARCore keeps the subsumed plane around, which can be useful if you were using that plane before it
-                // it got merged into another one. ARCore will continue to update the subsumed plane, and it acts like
-                // a copy of the plane that subsumed it.
-                //
-                // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
-                // that have been subsumed.
-                using var subsumedBy = plane.AcquireSubsumedBy(session);
-                if (!subsumedBy.IsNull) {
-                  plane.Release();
-
-                  // Ignore subsumed (merged) planes
-                  continue;
-                }
-
-                plane.GetCenterPose(session, arPose);
-                var pose = arPose.GetPose(session);
-
-                Mesh mesh = null;
-                if (!_planes.TryGetValue(plane, out var planeObj)) {
-                  var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
-                  var type = plane.GetType(session);
-                  Debug.Log(
-                    $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
-
-                  planeObj = Instantiate(_planePrefab, transform);
-                  planeObj.name = $"{type} Plane {(long) plane.ToIntPtr():x}";
-                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
-                    // Force a new mesh on instantiation
-                    mesh = filter.mesh;
-                  }
-
-                  _planes.Add(plane, planeObj);
-                } else {
-                  // We already have a reference to it, so it is safe to release this reference
-                  plane.Release();
-
-                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
-                    // If the GameObject already exists, then just get the sharedMesh
-                    mesh = filter.sharedMesh;
-                    mesh.name = $"Generated plane mesh";
-                  }
-                }
-
-                planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
-
-                if (mesh) {
-                  Util.UpdateMeshFromPlanePolygon(session, plane, pose, mesh);
-                }
-              }
-
-              using (new ProfilerScope("Remove destroyed planes")) {
-                // Collect all existing planes
-                _planesToRemove.Clear();
-                session.GetAllTrackables<ArPlane>(list);
+              if (_planePrefab) {
+                frame.GetUpdatedTrackables<ArPlane>(session, list);
                 foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-                  using (plane) {
-                    _planesToRemove.Add(plane);
-                  }
-                }
+                  // Note: The enumerator acquires a strong reference to each plane
 
-                // Now find planes in our dictionary that no longer exist
-                foreach (var (plane, planeObj) in _planes) {
+                  // If a plane was "subsumed", it means it got merged into the "subsumedBy" plane.
+                  // ARCore keeps the subsumed plane around, which can be useful if you were using that plane before it
+                  // it got merged into another one. ARCore will continue to update the subsumed plane, and it acts like
+                  // a copy of the plane that subsumed it.
+                  //
+                  // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
+                  // that have been subsumed.
                   using var subsumedBy = plane.AcquireSubsumedBy(session);
-                  if (!subsumedBy.IsNull || !_planesToRemove.Contains(plane)) {
-                    // Plane doesn't exist; destroy it.
-                    if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
-                      if (meshFilter.sharedMesh) {
-                        Destroy(meshFilter.sharedMesh);
-                      }
+                  if (!subsumedBy.IsNull) {
+                    plane.Release();
+
+                    // Ignore subsumed (merged) planes
+                    continue;
+                  }
+
+                  plane.GetCenterPose(session, arPose);
+                  var pose = arPose.GetPose(session);
+
+                  Mesh mesh = null;
+                  if (!_planes.TryGetValue(plane, out var planeObj)) {
+                    var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
+                    var type = plane.GetType(session);
+                    Debug.Log(
+                      $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
+
+                    planeObj = Instantiate(_planePrefab, transform);
+                    planeObj.name = $"{type} Plane {(long) plane.ToIntPtr():x}";
+                    if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                      // Force a new mesh on instantiation
+                      mesh = filter.mesh;
                     }
 
-                    Destroy(planeObj.gameObject);
+                    _planes.Add(plane, planeObj);
                   } else {
-                    // Keep this one
-                    _planesToRemove.Remove(plane);
+                    // We already have a reference to it, so it is safe to release this reference
+                    plane.Release();
+
+                    if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                      // If the GameObject already exists, then just get the sharedMesh
+                      mesh = filter.sharedMesh;
+                      mesh.name = $"Generated plane mesh";
+                    }
+                  }
+
+                  planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
+
+                  if (mesh) {
+                    Util.UpdateMeshFromPlanePolygon(session, plane, pose, mesh);
                   }
                 }
 
-                // Finally, remove them from the dictionary. This has to be separate from the above loop because we can't
-                // modify the dictionary while iterating it.
-                foreach (var plane in _planesToRemove) {
-                  _planes.Remove(plane);
+                using (new ProfilerScope("Remove destroyed planes")) {
+                  // Collect all existing planes
+                  _planesToRemove.Clear();
+                  session.GetAllTrackables<ArPlane>(list);
+                  foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
+                    using (plane) {
+                      _planesToRemove.Add(plane);
+                    }
+                  }
+
+                  // Now find planes in our dictionary that no longer exist
+                  foreach (var (plane, planeObj) in _planes) {
+                    using var subsumedBy = plane.AcquireSubsumedBy(session);
+                    if (!subsumedBy.IsNull || !_planesToRemove.Contains(plane)) {
+                      // Plane doesn't exist; destroy it.
+                      if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                        if (meshFilter.sharedMesh) {
+                          Destroy(meshFilter.sharedMesh);
+                        }
+                      }
+
+                      Destroy(planeObj.gameObject);
+                    } else {
+                      // Keep this one
+                      _planesToRemove.Remove(plane);
+                    }
+                  }
+
+                  // Finally, remove them from the dictionary. This has to be separate from the above loop because we can't
+                  // modify the dictionary while iterating it.
+                  foreach (var plane in _planesToRemove) {
+                    _planes.Remove(plane);
+                  }
                 }
               }
             }
@@ -502,21 +561,74 @@ namespace MekinARCoreSamples {
           var hitSomething = false;
           if (Touchscreen.current != null) {
             var touch = Touchscreen.current.primaryTouch;
-            if (touch is {isInProgress: true}) {
+            if (touch.isInProgress) {
               using (new ProfilerScope("Raycast")) {
                 using var rayHitList = new ArHitResultList(session);
                 frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
-
                 foreach (var hit in rayHitList.ToEnumerable(session)) {
                   hit.GetHitPose(session, arPose);
                   var hitPose = arPose.GetPose(session);
 
                   // First is closest, so only set position if first
-                  if (_hitTestObject && !hitSomething) {
-                    _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+                  if (!hitSomething) {
+                    if (_hitTestObject) {
+                      _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+                    }
                   }
 
                   hitSomething = true;
+                }
+              }
+            }
+
+            if (touch.press.wasReleasedThisFrame) {
+              using (new ProfilerScope("Instant Placement")) {
+                if (_anchorPrefab && touch.press.wasReleasedThisFrame) {
+                  var touchPosition = touch.position.ReadValue();
+                  touchPosition.y = Screen.height - touchPosition.y;
+                  using var hitResultList = new ArHitResultList(session);
+                  frame.HitTestInstantPlacement(session, touchPosition.x, touchPosition.y,
+                    approximateDistanceMeters: 1f, hitResultList);
+
+                  // Docs say if it hit anything, there will be exactly one
+                  if (hitResultList.GetSize(session) > 0) {
+                    using var hitResult = new ArHitResult(session);
+                    hitResultList.GetItem(session, 0, hitResult);
+                    using var trackable = hitResult.AcquireTrackable(session);
+
+                    // HitTestInstantPlacement should only give us trackables of type InstantPlacementPoint
+                    if (trackable.GetType(session) == ArTrackableType.InstantPlacementPoint) {
+                      var instantPlacementPoint = (ArInstantPlacementPoint)trackable;
+                      instantPlacementPoint.GetPose(session, arPose);
+
+                      // Docs say to perform an instant placement hit-test, then create a new anchor using the
+                      // instant placement point's pose. This will create an anchor that is "attached" to the instant
+                      // placement point. From here on, we can just keep track of the anchor.
+                      if (instantPlacementPoint.AcquireNewAnchor(session, arPose, out var anchor)
+                          .OrLogErrorFormat("Failed to acquire new anchor: {0}")
+                          .Success()) {
+
+                        // Instantiate prefab to visualize it
+                        var anchorTransform = Instantiate(_anchorPrefab, parent: transform, worldPositionStays: false);
+
+                        // Note the initial instant placement pose might be approximate, based on the distance we
+                        // provided to HitTestInstantPlacement. In this case, the anchor will likely "jump" to the
+                        // correct pose after a few frames. You can detect when this happens by checking the
+                        // instant placement point's tracking method:
+                        // - ArInstantPlacementPointTrackingMethod.ScreenspaceWithApproximateDistance
+                        // - ArInstantPlacementPointTrackingMethod.FullTracking
+                        var hitPose = arPose.GetPose(session);
+                        anchorTransform.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+
+                        _anchors.Add(anchor, anchorTransform);
+
+                        Debug.Log($"Created new instant placement anchor {anchor.ToIntPtr()} at {hitPose} " +
+                                  $"with {instantPlacementPoint.GetTrackingMethod(session)}");
+                      }
+                    } else {
+                      Debug.LogWarning($"Instant placement hit test returned a {trackable.GetType(session)}");
+                    }
+                  }
                 }
               }
             }
@@ -573,6 +685,7 @@ namespace MekinARCoreSamples {
             config.SetLightEstimationMode(session, _lightEstimationMode);
             config.SetFocusMode(session, _focusMode);
             config.SetPlaneFindingMode(session, _planeFindingMode);
+            config.SetInstantPlacementMode(session, _instantPlacementMode);
 
             if (_augmentedImageDatabase) {
               var imageDatabaseStatus = ArAugmentedImageDatabase.Deserialize(session, _augmentedImageDatabase.DatabaseRawBytes,
