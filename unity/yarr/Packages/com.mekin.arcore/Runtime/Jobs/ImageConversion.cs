@@ -10,6 +10,7 @@ using Unity.Mathematics;
 using UnityEngine;
 
 namespace Mekin.ArCore {
+  // todo(tim): The grayscale vs fullcolor should be a parameter rather than a separate function
   public static class ImageConversion {
     /// <summary>
     /// Transformation options to be applied in the conversion jobs.
