@@ -210,7 +210,7 @@ namespace MekinARCoreSamples {
           }
 
           // Get a temporary pose object to be reused a few times below
-          using var arPose = new ArPose(session, Pose.identity);
+          using var arPose = new ArPose(session);
 
           // Update camera properties
           if (_camera) {

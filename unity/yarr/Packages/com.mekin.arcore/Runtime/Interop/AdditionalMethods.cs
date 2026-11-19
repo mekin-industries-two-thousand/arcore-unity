@@ -146,6 +146,12 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
+    public ArPose(ArSession session) {
+      unsafe {
+        this = new(session, null);
+      }
+    }
+
     public Pose GetPose(ArSession session) {
       unsafe {
         // The order of the values is : qx, qy, qz, qw, tx, ty, tz.

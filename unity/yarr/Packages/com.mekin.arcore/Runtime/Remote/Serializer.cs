@@ -102,7 +102,7 @@ namespace Mekin.ArCore {
     
     public static void Serialize(BinaryWriter writer, ArSession session, ArHitResultList hitResultList) {
       writer.Write(hitResultList.GetSize(session));
-      using var pose = new ArPose(session, Pose.identity);
+      using var pose = new ArPose(session);
       foreach (var hitResult in hitResultList.ToEnumerable(session)) {
         writer.Write(hitResult.GetDistance(session));
         hitResult.GetHitPose(session, pose);
@@ -113,7 +113,7 @@ namespace Mekin.ArCore {
     }
 
     public static unsafe void Serialize(BinaryWriter writer, in Input input, ArSession session, ArFrame frame) {
-      using var pose = new ArPose(session, Pose.identity);
+      using var pose = new ArPose(session);
 
       writer.Write(frame.GetTimestamp(session));
 
