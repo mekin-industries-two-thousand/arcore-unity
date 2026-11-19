@@ -68,7 +68,7 @@ namespace Mekin.ArCore {
 
     // This must be called on the render thread
     // We use CommandBuffer.IssuePluginEventAndData to accomplish this
-    void UpdateARCore() {
+    void UpdateArSession() {
       Profiler.BeginSample("Acquire mutex");
       lock (Mutex) {
         Profiler.EndSample();
@@ -87,7 +87,7 @@ namespace Mekin.ArCore {
     [MonoPInvokeCallback(typeof(RenderPluginAndDataCallback))]
     static void OnRenderEvent(int eventId, nint data) {
       // Interpret the input data ptr as a GCHandle to ourself and invoke our UpdateARCore mehtod
-      ((ARCoreManager)GCHandle.FromIntPtr(data).Target).UpdateARCore();
+      ((ARCoreManager)GCHandle.FromIntPtr(data).Target).UpdateArSession();
     }
 
     static RenderPluginAndDataCallback s_onRenderEvent = OnRenderEvent;

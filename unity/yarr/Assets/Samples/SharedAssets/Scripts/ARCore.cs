@@ -11,7 +11,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using ImageConversion = Mekin.ArCore.ImageConversion;
 
-namespace Mekin.ARCoreSamples {
+namespace MekinARCoreSamples {
   public class ARCore : MonoBehaviour {
     [Header("Camera")]
     [SerializeField] Camera _camera;
