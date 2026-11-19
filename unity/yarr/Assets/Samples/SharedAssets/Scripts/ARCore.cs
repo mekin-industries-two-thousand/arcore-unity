@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
-using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
@@ -377,6 +376,26 @@ namespace Mekin.ARCoreSamples {
                 }
 
                 imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+
+                // Update outline
+                var lineRenderer = imageTransform.GetComponentInChildren<LineRenderer>();
+                if (lineRenderer) {
+                  lineRenderer.transform.localScale = new(
+                    augmentedImage.GetExtentX(session),
+                    0,
+                    augmentedImage.GetExtentZ(session));
+
+                  // Color indicates tracking state
+                  lineRenderer.startColor = lineRenderer.endColor = trackingMethod switch {
+                    ArAugmentedImageTrackingMethod.NotTracking => Color.gray,
+                    ArAugmentedImageTrackingMethod.LastKnownPose => Color.orange,
+                    ArAugmentedImageTrackingMethod.FullTracking => Color.green,
+                    _ => Color.black,
+                  };
+                }
+
+                // Hide when not tracking
+                imageTransform.gameObject.SetActive(trackingMethod != ArAugmentedImageTrackingMethod.NotTracking);
               }
             }
 

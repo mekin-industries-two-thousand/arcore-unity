@@ -194,6 +194,9 @@ MonoBehaviour:
   _augmentedFaceMode: 0
   _augmentedFacePrefab: {fileID: 0}
   _augmentedFaceRegionPrefab: {fileID: 0}
+  _uiImage: {fileID: 0}
+  _transformOptions: 0
+  _format: 0
 --- !u!4 &321423402
 Transform:
   m_ObjectHideFlags: 0
