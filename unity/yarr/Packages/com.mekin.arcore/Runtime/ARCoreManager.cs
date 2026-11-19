@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using AOT;
 using Mekin.ArCore.Interop;
 using UnityEngine;
@@ -29,9 +30,14 @@ namespace Mekin.ArCore {
     public void Dispose() {
       lock (Mutex) {
         _gcHandle.Free();
-        Session.Pause();
-        Session.Dispose();
         _commandBuffer.Dispose();
+
+        Session.Pause();
+
+        // From the ARCore docs:
+        // This function will take several seconds to complete. To prevent blocking the main thread, call
+        // ArSession_pause on the main thread, and then call ArSession_destroy on a background thread.
+        Task.Run(() => Session.Dispose());
       }
     }
 
