@@ -32,6 +32,7 @@ namespace MekinARCoreSamples {
     [Header("Image Tracking")]
     [SerializeField] AugmentedImageDatabase _augmentedImageDatabase;
     [SerializeField] Transform _augmentedImagePrefab;
+    bool _suppressImageUpdates;
 
     [Header("Face Tracking")]
     [SerializeField] ArAugmentedFaceMode _augmentedFaceMode;
@@ -43,6 +44,8 @@ namespace MekinARCoreSamples {
     [SerializeField, Tooltip("How to account for device and sensor rotation when rendering the camera image pixels.")]
     CameraImageTransformOptions _transformOptions;
     [SerializeField] CameraImageFormat _format;
+
+    bool _menuIsOpen;
 
     public enum CameraImageFormat {
       Color,
@@ -79,6 +82,10 @@ namespace MekinARCoreSamples {
 
     int _tapCount;
 
+    GUIStyle _buttonStyle;
+
+    int _lastRenderedFrame;
+
     struct ProfilerScope : IDisposable {
       public ProfilerScope(string name) => Profiler.BeginSample(name);
       public void Dispose() => Profiler.EndSample();
@@ -108,8 +115,6 @@ namespace MekinARCoreSamples {
       }
     }
 
-    int _lastRenderedFrame;
-
     void OnEndContextRendering(ScriptableRenderContext context, List<Camera> cameras) {
       if (Application.isPlaying && Time.frameCount != _lastRenderedFrame) {
         _ = StartNextARCoreFrame();
@@ -133,16 +138,12 @@ namespace MekinARCoreSamples {
       }
     }
 
-    void UpdateTouchCount() {
+    void Update() {
       if (Touchscreen.current != null) {
         if (Touchscreen.current.primaryTouch.press.wasReleasedThisFrame) {
           _tapCount++;
         }
       }
-    }
-
-    void Update() {
-      UpdateTouchCount();
 
       if (_arCoreManager != null) {
         var session = _arCoreManager.Session;
@@ -359,43 +360,47 @@ namespace MekinARCoreSamples {
             }
 
             // Images
-            using (new ProfilerScope("Update images")) {
-              frame.GetUpdatedTrackables<ArAugmentedImage>(session, list);
-              foreach (var augmentedImage in list.ToEnumerable<ArAugmentedImage>(session)) {
-                var imageName = augmentedImage.GetName(session);
-                var trackingMethod = augmentedImage.GetTrackingMethod(session);
-                augmentedImage.GetCenterPose(session, arPose);
-                var pose = arPose.GetPose(session);
+            if (_augmentedImagePrefab) {
+              using (new ProfilerScope("Update images")) {
+                frame.GetUpdatedTrackables<ArAugmentedImage>(session, list);
+                foreach (var augmentedImage in list.ToEnumerable<ArAugmentedImage>(session)) {
+                  var imageName = augmentedImage.GetName(session);
+                  var trackingMethod = augmentedImage.GetTrackingMethod(session);
+                  augmentedImage.GetCenterPose(session, arPose);
+                  var pose = arPose.GetPose(session);
 
-                if (_augmentedImages.TryGetValue(augmentedImage, out var imageTransform)) {
-                  augmentedImage.Release();
-                } else {
-                  Debug.Log($"Detected image '{imageName}': {trackingMethod} at {pose}");
-                  imageTransform = Instantiate(_augmentedImagePrefab, parent: transform);
-                  _augmentedImages.Add(augmentedImage, imageTransform);
+                  if (_augmentedImages.TryGetValue(augmentedImage, out var imageTransform)) {
+                    augmentedImage.Release();
+                  } else {
+                    Debug.Log($"Detected image '{imageName}': {trackingMethod} at {pose}");
+                    imageTransform = Instantiate(_augmentedImagePrefab, parent: transform);
+                    _augmentedImages.Add(augmentedImage, imageTransform);
+                  }
+
+                  if (!_suppressImageUpdates) {
+                    imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+
+                    // Hide when not tracking
+                    imageTransform.gameObject.SetActive(trackingMethod != ArAugmentedImageTrackingMethod.NotTracking);
+                  }
+
+                  // Update outline
+                  var lineRenderer = imageTransform.GetComponentInChildren<LineRenderer>();
+                  if (lineRenderer) {
+                    lineRenderer.transform.localScale = new(
+                      augmentedImage.GetExtentX(session),
+                      0,
+                      augmentedImage.GetExtentZ(session));
+
+                    // Color indicates tracking state
+                    lineRenderer.startColor = lineRenderer.endColor = trackingMethod switch {
+                      ArAugmentedImageTrackingMethod.NotTracking => Color.gray,
+                      ArAugmentedImageTrackingMethod.LastKnownPose => Color.orange,
+                      ArAugmentedImageTrackingMethod.FullTracking => Color.green,
+                      _ => Color.black,
+                    };
+                  }
                 }
-
-                imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
-
-                // Update outline
-                var lineRenderer = imageTransform.GetComponentInChildren<LineRenderer>();
-                if (lineRenderer) {
-                  lineRenderer.transform.localScale = new(
-                    augmentedImage.GetExtentX(session),
-                    0,
-                    augmentedImage.GetExtentZ(session));
-
-                  // Color indicates tracking state
-                  lineRenderer.startColor = lineRenderer.endColor = trackingMethod switch {
-                    ArAugmentedImageTrackingMethod.NotTracking => Color.gray,
-                    ArAugmentedImageTrackingMethod.LastKnownPose => Color.orange,
-                    ArAugmentedImageTrackingMethod.FullTracking => Color.green,
-                    _ => Color.black,
-                  };
-                }
-
-                // Hide when not tracking
-                imageTransform.gameObject.SetActive(trackingMethod != ArAugmentedImageTrackingMethod.NotTracking);
               }
             }
 
@@ -655,6 +660,47 @@ namespace MekinARCoreSamples {
         }
       } catch (Exception e) {
         Debug.LogException(e);
+      }
+    }
+
+    static float GetUiScale() => Screen.dpi > 0f ? Mathf.Max(1f, Screen.dpi / 160f) : 1f;
+
+    void OnGUI() {
+      var scale = GetUiScale();
+      if (_buttonStyle == null) {
+        _buttonStyle = new GUIStyle(GUI.skin.button) {
+          fontSize = Mathf.RoundToInt(18f * scale),
+          alignment = TextAnchor.MiddleLeft,
+          padding = new RectOffset(
+            Mathf.RoundToInt(12f * scale), Mathf.RoundToInt(12f * scale),
+            Mathf.RoundToInt(6f * scale), Mathf.RoundToInt(6f * scale)),
+        };
+      }
+
+      var safe = Screen.safeArea;
+      safe.y = Screen.height - safe.yMax;
+
+      var panel = safe;
+      panel.width = Math.Min(256, safe.width / 2);
+      panel.height = ( _buttonStyle.lineHeight + _buttonStyle.padding.vertical) * (_menuIsOpen ? 3 : 1) + 0.5f;
+
+      if (_menuIsOpen) {
+        using (new GUILayout.AreaScope(panel, GUIContent.none, GUI.skin.box)) {
+          if (_augmentedImageDatabase) {
+            if (GUILayout.Button(_suppressImageUpdates ? "Image updates: Frozen" : "Image updates: Realtime",
+                  _buttonStyle)) {
+              _suppressImageUpdates = !_suppressImageUpdates;
+            }
+          }
+
+          if (GUILayout.Button("Close menu", _buttonStyle)) {
+            _menuIsOpen = false;
+          }
+        }
+      } else {
+        if (GUI.Button(new Rect(safe.x, safe.y, 256f, 36f * scale), "Open menu", _buttonStyle)) {
+          _menuIsOpen = true;
+        }
       }
     }
   }

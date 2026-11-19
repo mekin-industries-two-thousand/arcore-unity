@@ -58,7 +58,8 @@ namespace MekinARCoreSamples {
       var rowHeight = 48f * scale; // Android minimum touch target is 48dp
 
       if (!_open) {
-        var toggle = new Rect(safe.x + pad, safe.y + pad, 140f * scale, rowHeight);
+        var toggleWidth = 140f * scale;
+        var toggle = new Rect(safe.xMax - pad - toggleWidth, safe.y + pad, toggleWidth, rowHeight);
         if (GUI.Button(toggle, "Scenes", _buttonStyle)) {
           _open = true;
         }
@@ -67,7 +68,7 @@ namespace MekinARCoreSamples {
       }
 
       var width = Mathf.Min(safe.width - 2f * pad, 480f * scale);
-      var panel = new Rect(safe.x + pad, safe.y + pad, width, safe.height - 2f * pad);
+      var panel = new Rect(safe.xMax - pad - width, safe.y + pad, width, safe.height - 2f * pad);
 
       using (new GUILayout.AreaScope(panel, GUIContent.none, GUI.skin.box)) {
         using (new GUILayout.HorizontalScope()) {
