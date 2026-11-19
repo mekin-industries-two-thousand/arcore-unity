@@ -335,7 +335,7 @@ namespace Mekin.ArCore.Interop {
   }
 
   public readonly struct ReferenceListEnumerable<TElement, TList> : IReadOnlyCollection<TElement>
-    where TElement : unmanaged, IReferenceType
+    where TElement : unmanaged, IReferenceType, IObject<TElement>
     where TList : unmanaged, IReferenceList<TElement> {
     readonly ArSession _session;
     readonly TList _list;

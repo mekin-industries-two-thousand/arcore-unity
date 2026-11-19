@@ -1,8 +1,11 @@
 using System;
 
 namespace Mekin.ArCore.Interop {
-  public interface IObject<T> : IDisposable {
+  public interface IObject : IDisposable {
     IntPtr ToIntPtr();
+  }
+  
+  public interface IObject<T> : IObject {
     /// <summary>
     /// Constructs an <typeparamref name="T"/> from an `IntPtr`, as an instance method.
     /// </summary>
@@ -24,11 +27,11 @@ namespace Mekin.ArCore.Interop {
   ///   destroyed using `Dispose`. They are opaque objects whose data is populated by
   ///   ARCore using functions with "Get" in the method name.
   /// </summary>
-  public interface IValueType : IDisposable {
+  public interface IValueType : IObject {
     void Destroy();
   }
 
-  public interface IConstructibleValueType<T> : IValueType {
+  public interface IConstructibleValueType<T> : IValueType, IObject<T> {
     T Create(ArSession session);
   }
 
@@ -37,7 +40,7 @@ namespace Mekin.ArCore.Interop {
   ///   `Acquire` function. The application must call `Dispose` on
   ///   each acquired object to release its reference.
   /// </summary>
-  public interface IReferenceType : IDisposable {
+  public interface IReferenceType : IObject {
     void Release();
   }
 
@@ -69,11 +72,11 @@ namespace Mekin.ArCore.Interop {
     int GetSize(ArSession session);
   }
 
-  public interface IReferenceList<T> : IList where T : IReferenceType {
+  public interface IReferenceList<T> : IList where T : IReferenceType, IObject<T> {
     T AcquireItem(ArSession session, int index);
   }
 
-  public interface IValueList<T> : IList where T : IValueType {
+  public interface IValueList<T> : IList where T : IValueType, IObject<T> {
     void GetItem(ArSession session, int index, T value);
   }
 
