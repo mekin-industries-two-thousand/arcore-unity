@@ -63,9 +63,13 @@ Shader "Mekin/ARCore Camera Passthrough"
 
             void main()
             {
-                // Same as mix(black, color, fade), without blending the camera's alpha.
+                // Sample camera texture
                 vec3 rgb = texture(_ArCameraTexture, vs_CameraUv).rgb;
-                fragColor = vec4(rgb * _CrossFade, 1.0);
+
+                // Apply fade-in effect
+                rgb *= 1.0 - clamp(_CrossFade, 0.0, 1.0);
+
+                fragColor = vec4(rgb, 1.0);
             }
             #endif
 
@@ -133,20 +137,24 @@ Shader "Mekin/ARCore Camera Passthrough"
                 // backbuffer it starts at the top, so flip it.
                 float2 s = i.uv;
             #if UNITY_UV_STARTS_AT_TOP
-                if (_ProjectionParams.x > 0.0)
-                    s.y = 1.0 - s.y;
+                if (_ProjectionParams.x > 0.0) s.y = 1.0 - s.y;
             #endif
 
                 float2 camUv = mul(_DisplayTransform, float4(s, 0.0, 1.0)).xy;
 
+                // Sample camera texture
                 half3 c = SAMPLE_TEXTURE2D_LOD(_ArCameraTexture, sampler_ArCameraTexture, camUv, 0).rgb;
+
+                // Fade in over time
+                c *= 1 - saturate(_CrossFade);
 
                 // The camera image is sRGB-encoded video. In a Linear color space project
                 // the camera target is sRGB, which encodes on write, so decode first.
             #ifndef UNITY_COLORSPACE_GAMMA
                 c = SRGBToLinear(c);
             #endif
-                return half4(lerp(half3(0, 0, 0), c, (half)_CrossFade), 1.0);
+
+                return half4(c, 1.0);
             }
             ENDHLSL
         }

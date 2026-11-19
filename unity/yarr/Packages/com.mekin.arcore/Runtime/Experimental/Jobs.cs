@@ -1,11 +1,10 @@
 ﻿using System;
-using Mekin.ArCore.Interop;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using UnityEngine;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   partial struct ArAugmentedImageDatabase {
     public readonly struct AddJobResult {
       public readonly ArStatus Status;

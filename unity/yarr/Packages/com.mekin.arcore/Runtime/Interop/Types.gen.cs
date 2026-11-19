@@ -18,13 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Mekin.ArCore.Interop;
+using Mekin.ArCore;
 using System;
 using System.Collections.Generic;
 
 using static Mekin.ArCore.Interop.PInvoke;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   public enum ArTrackableType : int {
     BaseTrackable = 1095893248,
     Plane = 1095893249,

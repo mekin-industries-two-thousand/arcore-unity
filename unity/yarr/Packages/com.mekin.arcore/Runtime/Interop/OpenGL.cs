@@ -35,7 +35,6 @@ namespace Mekin.ArCore.Interop {
 
       var handle = GCHandle.FromIntPtr(ptr);
       try {
-        var tcs = handle.Target as TaskCompletionSource<uint[]>;
         var textures = new uint[count];
 
         unsafe {
@@ -44,7 +43,7 @@ namespace Mekin.ArCore.Interop {
           }
         }
 
-        tcs.SetResult(textures);
+        ((TaskCompletionSource<uint[]>)handle.Target).SetResult(textures);
       } finally {
         handle.Free();
       }

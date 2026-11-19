@@ -295,7 +295,7 @@ static class Program {
 
     WriteFile(new CSharp.File {
       Comments = [_license],
-      Namespace = "Mekin.ArCore",
+      Namespace = "Mekin.ArCore.Interop",
       AdditionalNamespaces = [pinvokes.Namespace],
       StaticUsings = [pinvokes.FullyQualifiedName],
       Renderables = [
@@ -303,7 +303,7 @@ static class Program {
         .. TypeRegistry.Instance.ARCoreObjects,
         .. TypeRegistry.Instance.ARCoreStatics,
       ],
-    }, Path.Combine(_packagePath, "Runtime", "Api.gen.cs"));
+    }, Path.Combine(_packagePath, "Runtime", "Interop", "Types.gen.cs"));
 
     WriteFile(new CSharp.File {
       Comments = [
@@ -334,6 +334,7 @@ static class Program {
 
     WriteFile(new CSharp.File {
       Comments = [_license],
+      AdditionalNamespaces = ["Mekin.ArCore.Interop"],
       Namespace = worldEmulator.Namespace,
       Renderables = [worldEmulator,],
     }, Path.Combine(_packagePath, "Runtime", "Experimental", "WorldEmulator.gen.cs"));

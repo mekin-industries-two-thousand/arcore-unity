@@ -9,9 +9,6 @@ namespace Mekin.ArCore.Editor {
 
     ReorderableList _entryList;
 
-    static class Content {
-    }
-
     void OnEnable() {
       var entries = serializedObject.FindProperty(nameof(AugmentedImageList.Entries));
 

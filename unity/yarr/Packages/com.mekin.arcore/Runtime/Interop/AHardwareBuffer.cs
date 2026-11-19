@@ -1,7 +1,7 @@
 ﻿using System;
 using static Mekin.ArCore.Interop.PInvoke;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   public readonly struct AHardwareBuffer : IDisposable, IEquatable<AHardwareBuffer> {
     readonly nint _self;
     AHardwareBuffer(nint value) => _self = value;
@@ -23,11 +23,5 @@ namespace Mekin.ArCore {
         Release();
       }
     }
-  }
-
-  partial class Emulator {
-    public virtual void AHardwareBuffer_acquire(AHardwareBuffer buffer) { }
-
-    public virtual void AHardwareBuffer_release(AHardwareBuffer buffer) { }
   }
 }

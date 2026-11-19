@@ -3,11 +3,10 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AOT;
-using Mekin.ArCore.Interop;
 using UnityEngine;
 using UnityEngine.Android;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   public class ArException<T> : Exception where T : unmanaged, Enum {
     public readonly T Error;
     readonly string _message;

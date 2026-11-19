@@ -1,9 +1,8 @@
 ﻿using System;
 using System.IO;
-using Mekin.ArCore.Interop;
 using static Mekin.ArCore.Interop.PInvoke;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   // Matches camera_status_t from NdkCameraError.h
   public enum CameraStatus : int {
     Ok = 0,
@@ -121,24 +120,5 @@ namespace Mekin.ArCore {
 
     public static CameraStatus GetConstEntry(ArImageMetadata metadata, uint tag, out ArImageMetadata_const_entry entry)
       => ACameraMetadata_getConstEntry(metadata, tag, out entry);
-  }
-
-  partial class Emulator {
-    public virtual ACameraManager ACameraManager_create() => new();
-
-    public virtual void ACameraManager_delete(ACameraManager mgr) { }
-
-    public virtual unsafe CameraStatus ACameraManager_getCameraCharacteristics(ACameraManager mgr,
-      sbyte* cameraId,
-      out ArImageMetadata meta) {
-      meta = default;
-      return default;
-    }
-
-    public virtual CameraStatus ACameraMetadata_getConstEntry(ArImageMetadata meta, uint tag,
-      out ArImageMetadata_const_entry entry) {
-      entry = default;
-      return default;
-    }
   }
 }

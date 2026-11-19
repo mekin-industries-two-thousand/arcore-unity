@@ -2,13 +2,11 @@
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using AOT;
-using JetBrains.Annotations;
-using Mekin.ArCore.Interop;
 using UnityEngine;
 using UnityEngine.Android;
 using static Mekin.ArCore.Interop.PInvoke;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   public static partial class ArCoreApk {
     public static ArAvailability CheckAvailability() {
       unsafe {

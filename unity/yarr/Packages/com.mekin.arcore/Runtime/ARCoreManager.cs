@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using AOT;
+using Mekin.ArCore.Interop;
 using UnityEngine;
 using UnityEngine.Profiling;
 using UnityEngine.Rendering;

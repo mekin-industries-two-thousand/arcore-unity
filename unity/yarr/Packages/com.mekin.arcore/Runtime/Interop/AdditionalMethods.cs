@@ -1,15 +1,13 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Runtime.InteropServices;
-using Mekin.ArCore.Interop;
 using static Mekin.ArCore.Interop.PInvoke;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   /// <summary>
   /// Android surface rotations.
   /// </summary>

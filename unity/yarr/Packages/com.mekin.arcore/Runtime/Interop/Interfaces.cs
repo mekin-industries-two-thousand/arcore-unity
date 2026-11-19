@@ -1,6 +1,6 @@
 using System;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   public interface IObject<T> : IDisposable {
     IntPtr ToIntPtr();
     /// <summary>

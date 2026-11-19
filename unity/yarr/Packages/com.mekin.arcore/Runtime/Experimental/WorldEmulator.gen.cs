@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Mekin.ArCore.Interop;
+
 namespace Mekin.ArCore {
   public partial class WorldEmulator : Emulator {
     public partial class Config : ValueType<Config, ArConfig> {

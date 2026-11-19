@@ -1,11 +1,8 @@
 using System;
-using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Rendering.RenderGraphModule;
-using AOT;
-using Mekin.ArCore.Interop;
 
 namespace Mekin.ArCore {
   public class ARCoreCameraPassthroughRendererFeature : ScriptableRendererFeature {
@@ -107,35 +104,7 @@ namespace Mekin.ArCore {
         public MaterialPropertyBlock Properties;
         public Texture Texture;
         public Matrix4x4 DisplayTransform;
-        public float CrossFade;
-      }
-
-      [DllImport("GLESv3", EntryPoint = "glActiveTexture")]
-      public static extern void glActiveTexture(int textureUnit);
-
-      [DllImport("GLESv3", EntryPoint = "glBindTexture")]
-      public static extern void glBindTexture(int target, uint texture);
-
-      delegate void UnityRenderingEventWithDataCallback(int eventId, nint data);
-
-      static UnityRenderingEventWithDataCallback _renderingCallback = BindGlTexture;
-
-      [MonoPInvokeCallback(typeof(UnityRenderingEventWithDataCallback))]
-      static void BindGlTexture(int slot, nint texture) {
-        const int GL_TEXTURE0 = 0x84C0;
-        const int GL_TEXTURE_2D = 0x0DE1;
-        const int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
-
-        OpenGL.LogErrors("existing");
-
-        glActiveTexture(GL_TEXTURE0 + slot);
-        OpenGL.LogErrors("glActiveTexture");
-
-        glBindTexture(GL_TEXTURE_2D, 0);
-        OpenGL.LogErrors("glBindTexture_0");
-
-        glBindTexture(GL_TEXTURE_EXTERNAL_OES, (uint)texture);
-        OpenGL.LogErrors("glBindTexture_oes");
+        public float CrossFade; // 1 = black, 0 = camera texture
       }
 
       // This static method is passed as the RenderFunc delegate to the RenderGraph render pass.
@@ -146,7 +115,6 @@ namespace Mekin.ArCore {
         p.SetMatrix(s_DisplayTransform, data.DisplayTransform);
         p.SetFloat(s_CrossFade, data.CrossFade);
 
-        //Blitter.BlitTexture(context.cmd, new(1, 1), data.PassthroughMaterial, pass: 0);
         context.cmd.DrawProcedural(Matrix4x4.identity, data.PassthroughMaterial, 0, MeshTopology.Triangles, 3, 1, p);
       }
 
@@ -170,10 +138,9 @@ namespace Mekin.ArCore {
           passData.Texture = Texture;
 
           if (_settings.FadeInSeconds > 0) {
-            passData.CrossFade = Mathf.Min(_settings.FadeInSeconds, Time.time - _startTime.Value) /
-                                 _settings.FadeInSeconds;
+            passData.CrossFade = 1f - Mathf.Min(_settings.FadeInSeconds, Time.time - _startTime.Value) / _settings.FadeInSeconds;
           } else {
-            passData.CrossFade = 1;
+            passData.CrossFade = 0;
           }
 
           builder.SetRenderAttachment(resourceData.cameraColor, index: 0, AccessFlags.Write);

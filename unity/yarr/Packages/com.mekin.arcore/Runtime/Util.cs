@@ -2,6 +2,7 @@
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Profiling;
+using Mekin.ArCore.Interop;
 
 namespace Mekin.ArCore {
   public static class Util {

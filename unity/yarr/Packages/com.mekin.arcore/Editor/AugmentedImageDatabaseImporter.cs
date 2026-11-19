@@ -17,7 +17,7 @@ namespace Mekin.ArCore.Editor {
       db.DatabaseRawBytes = File.ReadAllBytes(ctx.assetPath);
       db.ImageList = AssetDatabase.LoadAssetAtPath<AugmentedImageList>(GetImageListPath(ctx.assetPath));
 
-      ctx.AddObjectToAsset("Database", db);
+      ctx.AddObjectToAsset(nameof(AugmentedImageDatabase), db);
       ctx.SetMainObject(db);
     }
   }
