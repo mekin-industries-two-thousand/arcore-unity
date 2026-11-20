@@ -3,9 +3,10 @@ using System;
 namespace Mekin.ArCore.Interop {
   public interface IObject : IDisposable {
     IntPtr ToIntPtr();
+    bool IsNull { get; }
   }
-  
-  public interface IObject<T> : IObject {
+
+  public interface IObject<T> : IObject, IEquatable<T> {
     /// <summary>
     /// Constructs an <typeparamref name="T"/> from an `IntPtr`, as an instance method.
     /// </summary>
