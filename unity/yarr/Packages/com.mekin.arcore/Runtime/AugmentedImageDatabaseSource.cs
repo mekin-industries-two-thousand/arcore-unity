@@ -2,7 +2,7 @@
 using UnityEngine;
 
 namespace Mekin.ArCore {
-  [CreateAssetMenu]
+  [CreateAssetMenu(menuName = "Mekin/ARCore/Augmented Image Database")]
   public class AugmentedImageDatabaseSource : ScriptableObject {
     [Serializable]
     public struct Entry {
