@@ -23,6 +23,7 @@ namespace Mekin.ArCore {
     static readonly Dictionary<ArSession, Dictionary<TNative, TBehaviour>> _map = new();
 
     protected ArSession _session;
+
     protected TNative _object;
 
     protected virtual void OnInstantiate(ArSession session, TNative nativeObject) {

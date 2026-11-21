@@ -9,7 +9,7 @@ namespace Mekin.ArCore {
 
   public class ARTrackable<TBehaviour> : ARObject<ArTrackable, TBehaviour>, IARTrackable
     where TBehaviour : ARObject<ArTrackable, TBehaviour> {
-    public ArTrackable ArTrackable => _object;
+    public ref ArTrackable Trackable => ref UnsafeUtility.As<ArTrackable, ArTrackable>(ref _object);
 
     public ArTrackingState TrackingState => _object.GetTrackingState(_session);
 

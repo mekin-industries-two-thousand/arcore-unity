@@ -67,6 +67,9 @@ namespace Mekin.ArCore.Interop {
     /// This property is the same for every instance, as if a static property.
     /// </summary>
     ArTrackableType InstanceStaticTrackableType { get; }
+
+    ArTrackingState GetTrackingState(ArSession session);
+    void GetAnchors(ArSession session, ArAnchorList anchorList);
   }
 
   public interface IList {

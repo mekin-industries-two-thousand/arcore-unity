@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Mekin.ArCore {
   public class ARAnchor : ARObject<ArAnchor, ARAnchor> {
-    public ArAnchor ArAnchor => _object;
+    public ref ArAnchor ArAnchor => ref _object;
 
     ArPose _pose;
     
