@@ -1,4 +1,7 @@
-﻿using Mekin.ArCore.Interop;
+﻿using System;
+using System.Collections.Generic;
+using Mekin.ArCore.Interop;
+using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace Mekin.ArCore {
@@ -7,23 +10,28 @@ namespace Mekin.ArCore {
     public ARAnchor[] GetAnchors();
   }
 
+  public static class ARTrackable {
+    public static readonly Dictionary<Type, ArTrackableType> TrackableTypes = new() {
+      { typeof(ARPlane), ArTrackableType.Plane },
+    };
+  }
+
   public class ARTrackable<TBehaviour> : ARObject<ArTrackable, TBehaviour>, IARTrackable
     where TBehaviour : ARObject<ArTrackable, TBehaviour> {
     public ref ArTrackable Trackable => ref UnsafeUtility.As<ArTrackable, ArTrackable>(ref _object);
-
-    public ArTrackingState TrackingState => _object.GetTrackingState(_session);
+    public ArTrackingState TrackingState => Trackable.GetTrackingState(_session);
 
     public ARAnchor CreateAnchor(Pose pose) {
       using var arPose = new ArPose(_session, pose);
-      ArTrackable.AcquireNewAnchor(_session, arPose, out var anchor)
-        .OrThrow("Anchor creation failed: {0}");
+      Trackable.AcquireNewAnchor(_session, arPose, out var anchor)
+        .OrThrow("Anchor creation failed");
 
       return ARAnchor.GetOrInstantiate(_session, anchor, transform.parent);
     }
 
     public ARAnchor[] GetAnchors() {
       using var anchorList = new ArAnchorList(_session);
-      ArTrackable.GetAnchors(_session, anchorList);
+      Trackable.GetAnchors(_session, anchorList);
 
       var anchors = new ARAnchor[anchorList.GetSize(_session)];
       for (var i = 0; i < anchors.Length; i++) {
