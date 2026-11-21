@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
@@ -16,11 +18,15 @@ namespace MekinARCoreSamples {
     [Header("Camera")]
     [SerializeField] Camera _camera;
     [SerializeField] ArCameraConfigFacingDirection _cameraFacingDirection;
-    [SerializeField] ArFocusMode _focusMode;
     [SerializeField] ScriptableRendererData _rendererData;
 
     [Header("Light estimation")]
     [SerializeField] ArLightEstimationMode _lightEstimationMode;
+
+    [Header("Hardware")]
+    [SerializeField] ArFocusMode _focusMode;
+    [SerializeField] ArFlashMode _flashMode;
+    [SerializeField] ArImageStabilizationMode _imageStabilizationMode;
 
     [Header("Ray cast")]
     [SerializeField] Transform _hitTestObject;
@@ -29,8 +35,18 @@ namespace MekinARCoreSamples {
     [SerializeField] ArInstantPlacementMode _instantPlacementMode;
 
     [Header("Anchors")]
+    [SerializeField] ArCloudAnchorMode _cloudAnchorMode;
     [SerializeField] Transform _anchorPrefab;
-    Pose? _nextAnchorPose;
+    [SerializeField] ArGeospatialMode _geospatialMode;
+    [SerializeField] ArStreetscapeGeometryMode _streetscapeGeometryMode;
+
+    [Header("Depth")]
+    [SerializeField] ArDepthMode _depthMode;
+    [SerializeField] ArSemanticMode _semanticMode;
+    [SerializeField] Material _pointCloudMaterial;
+    [SerializeField] bool _enablePointCloud;
+    GraphicsBuffer _pointCloudGraphicsBuffer;
+    static readonly int s_Points = Shader.PropertyToID("_Points");
 
     [Header("Plane Tracking")]
     [SerializeField] ArPlaneFindingMode _planeFindingMode;
@@ -122,6 +138,7 @@ namespace MekinARCoreSamples {
     }
 
     void OnDestroy() {
+      _pointCloudGraphicsBuffer?.Release();
       _arCoreManager?.Dispose();
       _vulkanCameraTexture?.Dispose();
       if (!_frame.IsNull) {
@@ -298,6 +315,43 @@ namespace MekinARCoreSamples {
 
                     job.Complete();
                     _cameraImage.Apply(updateMipmaps: false);
+                  }
+                }
+              }
+            }
+          }
+
+          if (_pointCloudMaterial && _enablePointCloud) {
+            using (new ProfilerScope("Point cloud")) {
+              if (frame.AcquirePointCloud(session, out var pointCloud).Success()) {
+                using (pointCloud) {
+                  var count = pointCloud.GetNumberOfPoints(session);
+                  if (count > 0) {
+                    if (_pointCloudGraphicsBuffer == null || _pointCloudGraphicsBuffer.count < count) {
+                      _pointCloudGraphicsBuffer?.Release();
+
+                      // ARCore provides an array of Vector4s representing (x, y, z, confidence)
+                      _pointCloudGraphicsBuffer = new(
+                        GraphicsBuffer.Target.Structured,
+                        GraphicsBuffer.UsageFlags.LockBufferForWrite,
+                        Mathf.NextPowerOfTwo(count),
+                        stride: 16 /* sizeof(Vector4) */);
+                    }
+
+                    // Copy point cloud data directly into graphics buffer:
+                    unsafe {
+                      UnsafeUtility.MemCpy(
+                        destination: _pointCloudGraphicsBuffer.LockBufferForWrite<Vector4>(0, count).GetUnsafePtr(),
+                        source: pointCloud.GetData(session),
+                        size: sizeof(Vector4) * count);
+                    }
+                    _pointCloudGraphicsBuffer.UnlockBufferAfterWrite<Vector4>(count);
+
+                    // Render
+                    _pointCloudMaterial.SetBuffer(s_Points, _pointCloudGraphicsBuffer);
+                    Graphics.RenderPrimitives(new RenderParams(_pointCloudMaterial) {
+                      worldBounds = new Bounds(Vector3.zero, Vector3.one * 1000f)
+                    }, MeshTopology.Triangles, 6, count);
                   }
                 }
               }
@@ -680,12 +734,19 @@ namespace MekinARCoreSamples {
               .OrLogErrorFormat("ArSession creation failed: {0}")
               .Success()) {
             using var config = new ArConfig(session);
-
             config.SetUpdateMode(session, ArUpdateMode.Blocking);
             config.SetLightEstimationMode(session, _lightEstimationMode);
             config.SetFocusMode(session, _focusMode);
+            config.SetFlashMode(session, _flashMode);
             config.SetPlaneFindingMode(session, _planeFindingMode);
             config.SetInstantPlacementMode(session, _instantPlacementMode);
+            config.SetCloudAnchorMode(session, _cloudAnchorMode);
+            config.SetDepthMode(session, _depthMode);
+            config.SetGeospatialMode(session, _geospatialMode);
+            config.SetImageStabilizationMode(session, _imageStabilizationMode);
+            config.SetSemanticMode(session, _semanticMode);
+            config.SetStreetscapeGeometryMode(session, _streetscapeGeometryMode);
+            config.SetAugmentedFaceMode(session, _augmentedFaceMode);
 
             if (_augmentedImageDatabase) {
               var imageDatabaseStatus = ArAugmentedImageDatabase.Deserialize(session, _augmentedImageDatabase.DatabaseRawBytes,
@@ -700,8 +761,6 @@ namespace MekinARCoreSamples {
                 }
               }
             }
-
-            config.SetAugmentedFaceMode(session, _augmentedFaceMode);
 
             using (var cameraConfigList = new ArCameraConfigList(session)) {
               using var manager = ACameraManager.Create();
@@ -803,6 +862,12 @@ namespace MekinARCoreSamples {
             if (GUILayout.Button(_suppressImageUpdates ? "Image updates: Frozen" : "Image updates: Realtime",
                   _buttonStyle)) {
               _suppressImageUpdates = !_suppressImageUpdates;
+            }
+          }
+
+          if (_pointCloudMaterial) {
+            if (GUILayout.Button(_enablePointCloud ? "Point Cloud: Enabled" : "Point Cloud: Disabled", _buttonStyle)) {
+              _enablePointCloud = !_enablePointCloud;
             }
           }
 

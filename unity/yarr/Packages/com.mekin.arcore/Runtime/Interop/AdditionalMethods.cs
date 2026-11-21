@@ -591,7 +591,7 @@ namespace Mekin.ArCore.Interop {
   }
 
   partial struct ArPointCloud {
-    public ReadOnlySpan<float> GetDataSpan(ArSession session) {
+    public ReadOnlySpan<Vector4> GetDataSpan(ArSession session) {
       unsafe {
         return new(GetData(session), GetNumberOfPoints(session));
       }
