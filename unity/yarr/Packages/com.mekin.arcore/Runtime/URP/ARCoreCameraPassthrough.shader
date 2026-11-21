@@ -8,7 +8,7 @@
 // Everything the shader reads (_ArCameraTexture, _DisplayTransform, _CrossFade) is
 // supplied per draw by ARCoreCameraPassthroughRendererFeature through a MaterialPropertyBlock,
 // so there are deliberately no Properties here: a declared texture property would shadow it.
-Shader "Mekin/ARCore Camera Passthrough"
+Shader "Mekin/ARCore/Camera Passthrough"
 {
     Properties { }
 
