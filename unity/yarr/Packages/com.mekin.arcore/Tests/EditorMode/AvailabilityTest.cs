@@ -16,30 +16,32 @@ namespace Mekin.ArCore.Tests.EditMode {
     int _requestInstallCalls;
     Task<ArAvailability> _task;
 
+    [OneTimeSetUp]
+    public unsafe void OneTimeSetUp() {
+      _mockEmulator.Implementation.ArCoreApk_checkAvailabilityAsync =
+        (_, _, callbackContext, callback) => {
+          _context = callbackContext;
+          _callback = callback;
+        };
+
+      _mockEmulator.Implementation.ArCoreApk_requestInstallCustom = (void* _, void* _, int install,
+        ArInstallBehavior behavior, ArInstallUserMessageType type, out ArInstallStatus status) => {
+        if (_requestInstallCalls++ == 0) {
+          status = ArInstallStatus.InstallRequested;
+          return ArStatus.Success;
+        }
+
+        status = _installStatus;
+        return _requestInstallStatus;
+      };
+    }
+
+
     [SetUp]
     public void SetUpTests() {
-      unsafe {
-        _mockEmulator.Implementation.ArCoreApk_checkAvailabilityAsync =
-          (_, _, callbackContext, callback) => {
-            _context = callbackContext;
-            _callback = callback;
-          };
-
-        _requestInstallStatus = ArStatus.Success;
-        _installStatus = ArInstallStatus.Installed;
-        _requestInstallCalls = 0;
-
-        _mockEmulator.Implementation.ArCoreApk_requestInstallCustom = (void* _, void* _, int install,
-          ArInstallBehavior behavior, ArInstallUserMessageType type, out ArInstallStatus status) => {
-          if (_requestInstallCalls++ == 0) {
-            status = ArInstallStatus.InstallRequested;
-            return ArStatus.Success;
-          }
-
-          status = _installStatus;
-          return _requestInstallStatus;
-        };
-      }
+      _requestInstallStatus = ArStatus.Success;
+      _installStatus = ArInstallStatus.Installed;
+      _requestInstallCalls = 0;
 
       // Begin the test
       _task = ARCoreManager.InstallARCoreIfNecessary();

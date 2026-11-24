@@ -5,12 +5,13 @@ namespace Mekin.ArCore.Tests.EditMode {
   [TestFixture]
   public class Mock {
     protected MockEmulator _mockEmulator;
-    [SetUp]
+
+    [OneTimeSetUp]
     public void SetUpMock() {
       Api.Instance = _mockEmulator = new MockEmulator();
     }
 
-    [TearDown]
+    [OneTimeTearDown]
     public void TearDownMock() {
       Api.Instance = Api.CreateDefaultInstance();
       _mockEmulator = null;
