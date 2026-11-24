@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using static Mekin.ArCore.Interop.PInvoke;
+using static Mekin.ArCore.Interop.Api;
 
 namespace Mekin.ArCore.Interop {
   // Matches camera_status_t from NdkCameraError.h

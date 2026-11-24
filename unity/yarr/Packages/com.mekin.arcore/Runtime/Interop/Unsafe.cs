@@ -5,7 +5,7 @@ using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Android;
-using static Mekin.ArCore.Interop.PInvoke;
+using static Mekin.ArCore.Interop.Api;
 
 namespace Mekin.ArCore.Interop {
   public static unsafe class Unsafe {

@@ -26,7 +26,7 @@ namespace Mekin.ArCore {
     public override void OnEnable() {
       base.OnEnable();
 
-      if (Emulator.Instance is MyEmulator e) {
+      if (Api.Instance is MyEmulator e) {
         e.MinVertexCount = MinVertexCount;
         e.MaxVertexCount = MaxVertexCount;
         e.MaxPlaneCount = MaxPlaneCount;
@@ -37,7 +37,7 @@ namespace Mekin.ArCore {
     public override void Update() {
       base.Update();
 
-      if (Emulator.Instance is MyEmulator emulator) {
+      if (Api.Instance is MyEmulator emulator) {
         if (Time.frameCount >= _nextPlaneDetectedFrame) {
           emulator.EnqueuePlaneCreation();
           _nextPlaneDetectedFrame = Time.frameCount + Random.Range(100, 200);

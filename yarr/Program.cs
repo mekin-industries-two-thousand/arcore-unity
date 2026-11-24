@@ -1,4 +1,5 @@
-﻿using ClangSharp;
+﻿using System.Runtime.InteropServices;
+using ClangSharp;
 using ClangSharp.Interop;
 using Yarr.Clang;
 using Yarr.CSharp;
@@ -266,33 +267,63 @@ static class Program {
       SeparateMembers = true,
     };
 
+    var apiInterface = new Interface {
+      Modifiers = Modifier.Public | Modifier.Partial,
+      Name = "IApi",
+      Renderables = [
+        .. pinvokeMethods.Where(m => m.Modifiers.HasFlag(Modifier.Static)).Select(m => new Method {
+          Modifiers = m.Modifiers & ~Modifier.Static & ~Modifier.Public & ~Modifier.Extern,
+          Name = m.Name,
+          Type = m.Type,
+          Parameters = m.Parameters,
+        })
+      ]
+    };
+
+    var nativeApi = new Class {
+      Modifiers = Modifier.Public | Modifier.Partial,
+      Name = "Native",
+      Implements = [apiInterface],
+      Renderables = [
+        .. pinvokeMethods.Select(m => new Method {
+          Modifiers = m.Modifiers & ~Modifier.Extern & ~Modifier.Static,
+          Attributes = [
+            .. m.Attributes.Where(a => a is not DllImport),
+          ],
+          Type = m.Type,
+          Name = m.Name,
+          Parameters = m.Parameters,
+          IsExpressionBodied = true,
+          Body = $"{pinvokes}.{m.Name}({string.Join(", ", m.Parameters.Select(p => p.ToString(includeType: false)))})",
+        })
+      ]
+    };
+
     var emulator = new Class {
       Modifiers = Modifier.Public | Modifier.Partial,
       Name = "Emulator",
+      Implements = [apiInterface],
       Namespace = "Mekin.ArCore",
       SeparateMembers = true,
+      Renderables = [..emulatorMethods],
     };
 
-    emulator.Renderables = [
-      new AutoProperty {
-        Modifiers = Modifier.Public | Modifier.Static,
-        Type = emulator,
-        Name = "Instance",
-        HasSetter = true,
-        Value = "new()",
-      },
-      .. emulatorMethods
-    ];
+    var api = new Class {
+      Namespace = "Mekin.ArCore.Interop",
+      Modifiers = Modifier.Public | Modifier.Static | Modifier.Partial,
+      Name = "Api",
+      Renderables = [
+        new Field {
+          Modifiers = Modifier.Static | Modifier.Public,
+          Type = apiInterface,
+          Name = "Instance",
+          Value = $"CreateDefaultInstance()",
+        },
+        .. shimMethods,
+      ],
+    };
 
     var worldEmulator = Emulator.GenerateWorldEmulator(emulator);
-
-    var emulatorShim = new Class {
-      Modifiers = pinvokes.Modifiers,
-      Name = "PInvoke",
-      Renderables = [versionField, .. shimMethods,],
-      Namespace = "Mekin.ArCore.Interop",
-      SeparateMembers = true,
-    };
 
     var mockDelegates = emulatorMethods.Select(m => new Delegate {
       Name = m.Name,
@@ -386,7 +417,7 @@ static class Program {
       Comments = [_license],
       Namespace = "Mekin.ArCore.Interop",
       AdditionalNamespaces = [pinvokes.Namespace],
-      StaticUsings = [pinvokes.FullyQualifiedName],
+      StaticUsings = [api.FullyQualifiedName],
       Renderables = [
         .. TypeRegistry.Instance.ARCoreEnums,
         .. TypeRegistry.Instance.ARCoreObjects,
@@ -407,11 +438,10 @@ static class Program {
       Namespace = pinvokes.Namespace,
       Renderables = [
         .. TypeRegistry.Instance.ARCoreDelegates,
-        If.AndroidOnly,
+        apiInterface,
         pinvokes,
-        PreprocessorDirective.Else,
-        emulatorShim,
-        PreprocessorDirective.Endif,
+        nativeApi,
+        api,
       ],
     }, Path.Combine(_packagePath, "Runtime", "Interop", "Bindings.gen.cs"));
 

@@ -1,15 +1,16 @@
+using Mekin.ArCore.Interop;
 using NUnit.Framework;
 
 namespace Mekin.ArCore.Tests.PlayMode {
   public class Mock {
     [SetUp]
     public void SetUp() {
-      Emulator.Instance = new MockEmulator();
+      Api.Instance = new MockEmulator();
     }
 
     [TearDown]
     public void TearDown() {
-      Emulator.Instance = new();
+      Api.Instance = Api.CreateDefaultInstance();
     }
   }
 }

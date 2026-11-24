@@ -22,7 +22,7 @@ using Mekin.ArCore;
 using System;
 using System.Collections.Generic;
 
-using static Mekin.ArCore.Interop.PInvoke;
+using static Mekin.ArCore.Interop.Api;
 
 namespace Mekin.ArCore.Interop {
   public enum ArTrackableType : int {

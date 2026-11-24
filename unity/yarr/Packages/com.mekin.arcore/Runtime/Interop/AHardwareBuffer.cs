@@ -1,5 +1,5 @@
 ﻿using System;
-using static Mekin.ArCore.Interop.PInvoke;
+using static Mekin.ArCore.Interop.Api;
 
 namespace Mekin.ArCore.Interop {
   public readonly struct AHardwareBuffer : IDisposable, IEquatable<AHardwareBuffer> {

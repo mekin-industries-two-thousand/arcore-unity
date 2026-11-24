@@ -1,4 +1,5 @@
-﻿using NUnit.Framework;
+﻿using Mekin.ArCore.Interop;
+using NUnit.Framework;
 
 namespace Mekin.ArCore.Tests.EditMode {
   [TestFixture]
@@ -6,12 +7,12 @@ namespace Mekin.ArCore.Tests.EditMode {
     protected MockEmulator _mockEmulator;
     [SetUp]
     public void SetUpMock() {
-      Emulator.Instance = _mockEmulator = new MockEmulator();
+      Api.Instance = _mockEmulator = new MockEmulator();
     }
 
     [TearDown]
     public void TearDownMock() {
-      Emulator.Instance = new();
+      Api.Instance = Api.CreateDefaultInstance();
       _mockEmulator = null;
     }
   }

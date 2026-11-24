@@ -275,7 +275,7 @@ public static class ARCore {
       Type = pinvokeMethod.Type,
       Parameters = pinvokeMethod.Parameters,
       IsExpressionBodied = true,
-      Body = $"Emulator.Instance.{pinvokeMethod.Name}({string.Join(", ", arguments)})",
+      Body = $"Instance.{pinvokeMethod.Name}({string.Join(", ", arguments)})",
     };
   }
 }

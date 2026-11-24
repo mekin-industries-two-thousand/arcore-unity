@@ -7,6 +7,8 @@ using UnityEngine.TestTools;
 
 namespace Mekin.ArCore.Tests.EditMode {
   public class AvailabilityTest : Mock {
+    const int TimeoutMs = 1000;
+
     unsafe void* _context;
     ArAvailabilityCallback _callback;
     ArInstallStatus _installStatus;
@@ -15,7 +17,7 @@ namespace Mekin.ArCore.Tests.EditMode {
     Task<ArAvailability> _task;
 
     [SetUp]
-    public async Task SetUpTests() {
+    public void SetUpTests() {
       unsafe {
         _mockEmulator.Implementation.ArCoreApk_checkAvailabilityAsync =
           (_, _, callbackContext, callback) => {
@@ -49,26 +51,35 @@ namespace Mekin.ArCore.Tests.EditMode {
         _callback(_context, availability);
       }
 
-      Assert.That(await Task.WhenAny(_task, Task.Delay(2000)), Is.SameAs(_task), "InstallARCoreIfNecessary did not complete");
+      Assert.That(
+        await Task.WhenAny(_task, Task.Delay(TimeoutMs)),
+        Is.SameAs(_task),
+        $"{nameof(ARCoreManager.InstallARCoreIfNecessary)} timed out");
 
       // Await the task to rethrow any exception
       return await _task;
     }
 
-    [Test, Timeout(1000)]
+    [Test, Timeout(TimeoutMs)]
     public async Task CheckAvailabilitySucceedsWhenAlreadyInstalled() {
       Assert.That(await CompleteWith(ArAvailability.SupportedInstalled), Is.EqualTo(ArAvailability.SupportedInstalled));
       Assert.That(_requestInstallCalls, Is.Zero);
     }
 
-    [Timeout(2000)]
+    [Test, Timeout(TimeoutMs)]
+    public async Task InstallARCoreIfNecessaryDoesNotTryToInstallWhenDeviceUnsupported() {
+      Assert.That(await CompleteWith(ArAvailability.UnsupportedDeviceNotCapable), Is.EqualTo(ArAvailability.UnsupportedDeviceNotCapable));
+      Assert.That(_requestInstallCalls, Is.Zero, "Should not have tried to install when device not capable.");
+    }
+
+    [Timeout(TimeoutMs)]
     [TestCase(ArAvailability.SupportedNotInstalled)]
     [TestCase(ArAvailability.SupportedApkTooOld)]
     public async Task CheckAvailabilityInstallsWhenNecessary(ArAvailability availability) {
       Assert.That(await CompleteWith(availability), Is.EqualTo(ArAvailability.SupportedInstalled));
     }
 
-    [Timeout(2000)]
+    [Timeout(TimeoutMs)]
     [TestCase(ArAvailability.SupportedNotInstalled)]
     [TestCase(ArAvailability.SupportedApkTooOld)]
     public async Task CheckAvailabilityFailsWhenUserCancelsInstall(ArAvailability availability) {

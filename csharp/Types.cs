@@ -120,11 +120,14 @@ public record Parameter {
   public required Type Type;
   public required string Name;
 
-  public override string ToString() =>
+  public override string ToString() => ToString(includeType: true);
+
+  public string ToString(bool includeType) =>
     Modifiers
       .ToKeywords()
-      .Concat([Type.ToString(), Name, string.IsNullOrEmpty(Comment) ? null :  $"/* {Comment} */",])
-    .JoinNotNullOrEmpty(' ');
+      .Concat([includeType ? Type.ToString() : null, Name, string.IsNullOrEmpty(Comment) ? null : $"/* {Comment} */",])
+      .JoinNotNullOrEmpty(' ');
+
 }
 
 public class Method : Member {
@@ -149,7 +152,7 @@ public class Method : Member {
     if ((Modifiers & Modifier.Extern) != 0 || (Modifiers & Modifier.Abstract) != 0) {
       yield return $"{Decl};";
     } else if (Body == null) {
-      throw new InvalidOperationException("Non-extern, non-abstract methods must have a body");
+      yield return $"{Decl};";
     } else if (IsExpressionBodied) {
       foreach (var line in string.Join(' ', [Decl, "=>", $"{Body};"]).Split('\n')) {
         yield return line;

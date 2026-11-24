@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 using UnityEngine.Android;
-using static Mekin.ArCore.Interop.PInvoke;
+using static Mekin.ArCore.Interop.Api;
 
 namespace Mekin.ArCore.Interop {
   public static partial class ArCoreApk {
