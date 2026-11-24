@@ -176,7 +176,7 @@ namespace MekinARCoreSamples {
         }
       }
 
-      if (_arCoreManager != null) {
+      if (_arCoreManager != null && !_frame.IsNull) {
         var session = _arCoreManager.Session;
         var frame = _frame;
 
@@ -697,25 +697,8 @@ namespace MekinARCoreSamples {
 
     async void StartArCore() {
       try {
-        var availability = await ArCoreApk.CheckAvailabilityAsync();
+        var availability = await ARCoreManager.InstallARCoreIfNecessary();
         Debug.Log($"ARCore availability: {availability}");
-
-        // See if ARCore needs to be installed or updated
-        // Generally, SupportedNotInstalled and SupportedApkTooOld should be handled the same way. You may want to know
-        // for telemetry / metrics.
-        if (availability is ArAvailability.SupportedNotInstalled or ArAvailability.SupportedApkTooOld) {
-          var status = (await ArCoreApk.RequestInstallAsync(
-            installBehavior: ArInstallBehavior.Optional, // Includes the 'cancel' button in the system prompt
-            messageType: ArInstallUserMessageType
-              .Application // Localized message like "This application requires ARCore..."
-          )).OrLogErrorFormat("ARCore installation failed: {0}");
-
-          if (status.Success()) {
-            // Success means ARCore is now installed. Anything else means it failed in some way,
-            // or the user declined (ArStatus.UnavailableUserDeclinedInstallation).
-            availability = ArAvailability.SupportedInstalled;
-          }
-        }
 
         if (availability == ArAvailability.SupportedInstalled) {
           const string cameraPermission = "android.permission.CAMERA";

@@ -8,13 +8,21 @@ using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
 namespace Mekin.ArCore {
+  public enum UpdateMode {
+    MainThreadBlocking,
+    RenderThread,
+  }
+
   // todo(tim): ARCore manager should probably manage the entire lifecycle, including
   // - checking for availability and requesting install
   // - vulkan and opengl texture management
   public class ARCoreManager : IDisposable {
+
     public readonly ArSession Session;
     public readonly object Mutex = new();
     public bool IsUpdatePending => !_frame.IsNull;
+
+    public UpdateMode UpdateMode; //todo(tim)
 
     ArFrame _frame;
     GCHandle _gcHandle;
@@ -97,5 +105,43 @@ namespace Mekin.ArCore {
     }
 
     static RenderPluginAndDataCallback s_onRenderEvent = OnRenderEvent;
+
+    /// <summary>
+    /// Checks for availability and prompts the user to install ARCore if necessary.
+    /// </summary>
+    /// <param name="installBehavior">Whether ARCore is required or optional for the app to function. This governs
+    /// whether a 'cancel' button is presented to the user.</param>
+    /// <param name="messageType">The type of message to show to the user. Usually something like
+    /// "This application requires ARCore..."</param>
+    /// <returns>Returns the availability. If the device is not supported, this may return
+    /// <see cref="ArAvailability.UnsupportedDeviceNotCapable"/>. If the device is supported but not yet installed, the
+    /// result depends on the user's behavior (e.g., whether they accepted or rejected the install).
+    ///
+    /// Note: If ARCore is listed as "required" in the AndroidManifest, then the availability check always returns
+    /// <see cref="ArAvailability.SupportedInstalled"/>, regardless of device support or ARCore install status.
+    /// </returns>
+    public static async Task<ArAvailability> InstallARCoreIfNecessary(
+      ArInstallBehavior installBehavior = ArInstallBehavior.Optional,
+      ArInstallUserMessageType messageType = ArInstallUserMessageType.Application) {
+      var availability = await ArCoreApk.CheckAvailabilityAsync();
+
+      // See if ARCore needs to be installed or updated
+      // Generally, SupportedNotInstalled and SupportedApkTooOld should be handled the same way. You may want to know
+      // for telemetry / metrics.
+      if (availability is ArAvailability.SupportedNotInstalled or ArAvailability.SupportedApkTooOld) {
+        var status = (await ArCoreApk.RequestInstallAsync(
+          installBehavior: installBehavior, // Includes the 'cancel' button in the system prompt
+          messageType: messageType
+        )).OrLogErrorFormat("ARCore installation failed: {0}");
+
+        if (status.Success()) {
+          // Success means ARCore is now installed. Anything else means it failed in some way,
+          // or the user declined (ArStatus.UnavailableUserDeclinedInstallation).
+          availability = ArAvailability.SupportedInstalled;
+        }
+      }
+
+      return availability;
+    }
   }
 }

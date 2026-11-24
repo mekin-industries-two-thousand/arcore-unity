@@ -1,0 +1,80 @@
+﻿using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using Mekin.ArCore.Interop;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Mekin.ArCore.Tests.EditMode {
+  public class AvailabilityTest : Mock {
+    unsafe void* _context;
+    ArAvailabilityCallback _callback;
+    ArInstallStatus _installStatus;
+    ArStatus _requestInstallStatus;
+    int _requestInstallCalls;
+    Task<ArAvailability> _task;
+
+    [SetUp]
+    public async Task SetUpTests() {
+      unsafe {
+        _mockEmulator.Implementation.ArCoreApk_checkAvailabilityAsync =
+          (_, _, callbackContext, callback) => {
+            _context = callbackContext;
+            _callback = callback;
+          };
+
+        _requestInstallStatus = ArStatus.Success;
+        _installStatus = ArInstallStatus.Installed;
+        _requestInstallCalls = 0;
+
+        _mockEmulator.Implementation.ArCoreApk_requestInstallCustom = (void* _, void* _, int install,
+          ArInstallBehavior behavior, ArInstallUserMessageType type, out ArInstallStatus status) => {
+          if (_requestInstallCalls++ == 0) {
+            status = ArInstallStatus.InstallRequested;
+            return ArStatus.Success;
+          }
+
+          status = _installStatus;
+          return _requestInstallStatus;
+        };
+      }
+
+      // Begin the test
+      _task = ARCoreManager.InstallARCoreIfNecessary();
+      Assert.That(_callback, Is.Not.Null);
+    }
+
+    async Task<ArAvailability> CompleteWith(ArAvailability availability) {
+      unsafe {
+        _callback(_context, availability);
+      }
+
+      Assert.That(await Task.WhenAny(_task, Task.Delay(2000)), Is.SameAs(_task), "InstallARCoreIfNecessary did not complete");
+
+      // Await the task to rethrow any exception
+      return await _task;
+    }
+
+    [Test, Timeout(1000)]
+    public async Task CheckAvailabilitySucceedsWhenAlreadyInstalled() {
+      Assert.That(await CompleteWith(ArAvailability.SupportedInstalled), Is.EqualTo(ArAvailability.SupportedInstalled));
+      Assert.That(_requestInstallCalls, Is.Zero);
+    }
+
+    [Timeout(2000)]
+    [TestCase(ArAvailability.SupportedNotInstalled)]
+    [TestCase(ArAvailability.SupportedApkTooOld)]
+    public async Task CheckAvailabilityInstallsWhenNecessary(ArAvailability availability) {
+      Assert.That(await CompleteWith(availability), Is.EqualTo(ArAvailability.SupportedInstalled));
+    }
+
+    [Timeout(2000)]
+    [TestCase(ArAvailability.SupportedNotInstalled)]
+    [TestCase(ArAvailability.SupportedApkTooOld)]
+    public async Task CheckAvailabilityFailsWhenUserCancelsInstall(ArAvailability availability) {
+      LogAssert.Expect(LogType.Error, new Regex(nameof(ArStatus.UnavailableUserDeclinedInstallation), RegexOptions.IgnoreCase));
+      _requestInstallStatus = ArStatus.UnavailableUserDeclinedInstallation;
+      Assert.That(await CompleteWith(availability), Is.EqualTo(availability));
+    }
+  }
+}

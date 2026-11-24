@@ -3,6 +3,7 @@ using ClangSharp.Interop;
 using Yarr.Clang;
 using Yarr.CSharp;
 using Yarr.Utils;
+using Delegate = Yarr.CSharp.Delegate;
 using Enum = Yarr.CSharp.Enum;
 using File = System.IO.File;
 
@@ -293,6 +294,94 @@ static class Program {
       SeparateMembers = true,
     };
 
+    var mockDelegates = emulatorMethods.Select(m => new Delegate {
+      Name = m.Name,
+      Modifiers = m.Modifiers & ~Modifier.Virtual,
+      Attributes = m.Attributes,
+      ReturnType = m.Type,
+      Parameters = m.Parameters,
+    }).ToArray();
+
+    var mockImplementation = new Class {
+      Modifiers = Modifier.Public | Modifier.Partial,
+      Name = "MockImplementation",
+      Renderables = [
+        .. mockDelegates.Select(d => new Field {
+          Name = d.Name,
+          Modifiers = d.Modifiers,
+          Attributes = d.Attributes,
+          TypePrefix = "Delegate.",
+          Type = d,
+          Value =
+            $"({string.Join(", ", d.Parameters.Select(p => string.Join(' ', [.. p.Modifiers.ToKeywords(), p.Type, p.Name])))}) => throw new NotImplementedException()",
+        })
+      ]
+    };
+
+    var mockEmulator = new Class {
+      Modifiers = emulator.Modifiers,
+      Name = "MockEmulator",
+      Implements = [emulator],
+      Namespace = emulator.Namespace,
+      SeparateMembers = false,
+      Renderables = [
+        new Field {
+          Modifiers = Modifier.Public,
+          Name = "Implementation",
+          Type = mockImplementation,
+          Value = "new()",
+        },
+
+        new Class {
+          Modifiers = Modifier.Public | Modifier.Static | Modifier.Partial,
+          Name = "Delegate",
+          Renderables = [.. mockDelegates],
+        },
+
+        mockImplementation,
+
+        .. emulatorMethods.Select(m => new Method {
+          Modifiers = (m.Modifiers & ~Modifier.Virtual | Modifier.Override),
+          Attributes = m.Attributes,
+          Name = m.Name,
+          Type = m.Type,
+          Parameters = m.Parameters,
+          IsExpressionBodied = true,
+          Body = $"Implementation.{m.Name}({string.Join(", ", m.Parameters.Select(p => string.Join(' ', [..p.Modifiers.ToKeywords(), p.Name])))})",
+        })
+      ],
+    };
+
+    var notImplementedEmulator = new Class {
+      Modifiers = emulator.Modifiers,
+      Name = "NotImplementedEmulator",
+      Implements = [emulator],
+      Namespace = emulator.Namespace,
+      SeparateMembers = false,
+      Renderables = [
+        new Comment {
+          SlashCount = 3,
+          Content = """
+                    <summary>
+                    An implementation of an <see cref="Emulator"/> that always throws <see cref="NotImplementedException"/>.
+                    </summary>
+                    <remarks>
+                    Since the base class has a default implementation (usually a no-op), this useful if you want derive
+                    an <see cref="Emulator"/> implementation where no methods are silently ignored.
+                    </remarks>
+                    """
+        },
+        .. emulatorMethods.Select(m => new Method {
+        Modifiers = (m.Modifiers & ~Modifier.Virtual | Modifier.Override),
+        Attributes = m.Attributes,
+        Name = m.Name,
+        Type = m.Type,
+        Parameters = m.Parameters,
+        IsExpressionBodied = true,
+        Body = "throw new NotImplementedException()"
+      })],
+    };
+
     WriteFile(new CSharp.File {
       Comments = [_license],
       Namespace = "Mekin.ArCore.Interop",
@@ -331,6 +420,18 @@ static class Program {
       Namespace = emulator.Namespace,
       Renderables = [emulator],
     }, Path.Combine(_packagePath, "Runtime", "Emulator", "Emulator.gen.cs"));
+
+    WriteFile(new CSharp.File {
+      Comments = [_license],
+      Namespace = notImplementedEmulator.Namespace,
+      Renderables = [notImplementedEmulator],
+    }, Path.Combine(_packagePath, "Runtime", "Emulator", "NotImplementedEmulator.gen.cs"));
+
+    WriteFile(new CSharp.File {
+      Comments = [_license],
+      Namespace = mockEmulator.Namespace,
+      Renderables = [mockEmulator],
+    }, Path.Combine(_packagePath, "Runtime", "Emulator", "MockEmulator.gen.cs"));
 
     WriteFile(new CSharp.File {
       Comments = [_license],

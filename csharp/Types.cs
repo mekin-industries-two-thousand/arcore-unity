@@ -90,6 +90,15 @@ public abstract class Member : IRenderable {
 
 public class Field : Member {
   public string? Value;
+  public string TypePrefix = "";
+
+  public override string Decl =>
+    Modifiers
+      .ToKeywords()
+      .AppendNonNullOrEmpty(string.IsNullOrEmpty(TypePrefix) ? Type : TypePrefix + Type)
+      .Append(Name!)
+      .JoinNotNullOrEmpty(' ');
+
   public override IEnumerable<string> GetDefinition() {
     if (!string.IsNullOrEmpty(Comment)) {
       foreach (var line in Comment.Split('\n')) {
@@ -287,15 +296,29 @@ public interface IRenderable {
 
 public class Comment : IRenderable {
   public string Content;
+  public int SlashCount = 2;
 
   public IEnumerable<string> Render() {
     if (string.IsNullOrEmpty(Content)) yield break;
 
     foreach (var line in Content.Split('\n')) {
-      yield return $"// {line}";
+      yield return $"{new string('/', SlashCount)} {line}";
     }
   }
 }
+
+// public class XmlDocComment : IRenderable {
+//   public struct Param {
+//     public string Name;
+//     public string Content;
+//   }
+//
+//   public string? Summary;
+//   public string? Remarks;
+//   public string[] Seealso = [];
+//   public string[] Throws = [];
+//   public string[] Params = [];
+// }
 
 public class PreprocessorDirective : IRenderable {
   public string Text;
@@ -612,12 +635,12 @@ public class Delegate : NamedType {
       yield return attr.ToString();
     }
 
-    var decl =
-      Modifiers.ToKeywords()
+    var decl = Modifiers
+        .ToKeywords()
         .Concat(["delegate", ReturnType.ToString(), Name])
-        .JoinNotNullOrEmpty(' ');
+      .JoinNotNullOrEmpty(' ');
 
-    yield return $"{decl}({string.Join(", ", Parameters.Select(p => $"{p.Type} {p.Name}"))});";
+    yield return $"{decl}({string.Join(", ", Parameters.Select(p => string.Join(' ', [..p.Modifiers.ToKeywords(), p.Type.ToString(), p.Name])))});";
   }
 }
 
