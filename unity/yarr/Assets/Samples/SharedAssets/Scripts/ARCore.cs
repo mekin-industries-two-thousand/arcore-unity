@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
-using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Android;
@@ -15,6 +14,37 @@ using ImageConversion = Mekin.ArCore.ImageConversion;
 
 namespace MekinARCoreSamples {
   public class ARCore : MonoBehaviour {
+    [SerializeField] ARConfig _config;
+
+    ARConfig Config {
+      get => _config;
+      set {
+        _config = value;
+        if (_arCoreManager != null) {
+          var session = _arCoreManager.Session;
+          if (session != ArSession.Null) {
+            using var config = new ArConfig(_arCoreManager.Session);
+            // Get the current config so that any future properties are not overwritten
+            session.GetConfig(config);
+
+            config.SetAugmentedFaceMode(session, _config.AugmentedFaceMode);
+            if (_config.AugmentedImageDatabase) {
+              if (ArAugmentedImageDatabase.Deserialize(session, _config.AugmentedImageDatabase.DatabaseRawBytes,
+                    out var imageDatabase)
+                  .OrLogErrorFormat("Failed to deserialize image database: {0}")
+                  .Success()) {
+                using (imageDatabase) {
+                  config.SetAugmentedImageDatabase(session, imageDatabase);
+                }
+              }
+            } else {
+              config.SetAugmentedImageDatabase(session, ArAugmentedImageDatabase.Null);
+            }
+          }
+        }
+      }
+    }
+    
     [Header("Camera")]
     [SerializeField] Camera _camera;
     [SerializeField] ArCameraConfigFacingDirection _cameraFacingDirection;

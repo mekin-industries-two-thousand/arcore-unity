@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2223d8bb85ae43a383b62e10749a154b, type: 3}
+  m_Name: WorldTrackingConfig
+  m_EditorClassIdentifier: Mekin.ArCore.Runtime::Mekin.ArCore.SessionConfig
+  CameraFacingDirection: 0
+  FocusMode: 1
+  FlashMode: 0
+  ImageStabilizationMode: 0
+  LightEstimationMode: 0
+  GeospatialMode: 0
+  StreetscapeGeometryMode: 0
+  SemanticMode: 0
+  DepthMode: 0
+  CloudAnchorMode: 0
+  AugmentedImageDatabase: {fileID: -2690947262738217493, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
+  AugmentedFaceMode: 0
+  PlaneFindingMode: 3
+  InstantPlacementMode: 0
