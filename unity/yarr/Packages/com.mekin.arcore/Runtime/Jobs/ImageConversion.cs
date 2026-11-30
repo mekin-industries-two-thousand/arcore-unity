@@ -10,7 +10,6 @@ using Unity.Mathematics;
 using UnityEngine;
 
 namespace Mekin.ArCore {
-  // todo(tim): The grayscale vs fullcolor should be a parameter rather than a separate function
   public static class ImageConversion {
     /// <summary>
     /// Transformation options to be applied in the conversion jobs.
@@ -70,7 +69,7 @@ namespace Mekin.ArCore {
     }
 
     [BurstCompile]
-    public struct Yuv420888ToRgbaJob : IJobFor {
+    public struct YuvToRgbaColorJob : IJobFor {
       public Options Options;
       public int Width;
       public int Height;
@@ -111,6 +110,32 @@ namespace Mekin.ArCore {
       }
     }
 
+    [BurstCompile]
+    public unsafe struct YuvToRgbaGrayscaleJob : IJobFor {
+      public Options Options;
+      public int Width;
+      public int Height;
+      public int YRowStride;
+
+      [NativeDisableUnsafePtrRestriction]
+      public byte* Y;
+
+      [WriteOnly, NativeDisableParallelForRestriction]
+      public NativeArray<Color32> Pixels;
+
+      public void Execute(int row) {
+        GetYuvIndexAndStep(Options.MirrorX, Options.MirrorY, Width, Height, YRowStride, row,
+          out _, out var yOffset, out var yuvX, out var yuvStep);
+        var yIndex = yOffset + yuvX;
+        GetOutputIndexAndStep(Options.Rotation, Width, Height, row, out var outputIndex, out var outputStep);
+
+        for (var x = 0; x < Width; x++, yIndex += yuvStep, outputIndex += outputStep) {
+          var value = Y[yIndex]; // grayscale does not require U or V channels
+          Pixels[outputIndex] = new(value, value, value, 255);
+        }
+      }
+    }
+
     /// <summary>
     /// Schedules a job to convert a YUV formatted image to an RGBA image.
     /// </summary>
@@ -138,9 +163,8 @@ namespace Mekin.ArCore {
     /// ]]>
     /// </code>
     ///
-    /// If you only need a grayscale image (many CV libraries do not require full color), it is faster to use
-    /// <see cref="ScheduleYuv420888ToGrayscaleJob"/> because it only has to read the Y channel and avoids the
-    /// rgb conversion.
+    /// Note: Many CV libraries do not require full color, and it is generally faster to convert to a grayscale image
+    /// rather than full color (often 10x faster).
     /// </remarks>
     /// <param name="session">The <see cref="ArSession"/> associated with the <paramref name="image"/>.</param>
     /// <param name="image">The <see cref="ArImage"/> in <see cref="ArImageFormat.Yuv420888"/> format.
@@ -148,103 +172,16 @@ namespace Mekin.ArCore {
     /// <param name="destinationPixels">The destination pixel buffer. If you have a Texture2D, you can use `GetRawTextureData`.</param>
     /// <param name="options">(Optional) additional transformation options, like rotation and mirroring.
     /// These may increase processing time.</param>
+    /// <param name="color">(Optional) if `true`, generates a full color image, otherwise generates a grayscale
+    /// (black and white) image. A full color conversion is significantly more expensive than grayscale, and may be
+    /// unnecessary for many use cases.</param>
     /// <param name="dependency">(Optional) a dependent job.</param>
     /// <returns>Returns a `JobHandle` representing the scheduled job.</returns>
     /// <exception cref="ArgumentException"></exception>
     /// <exception cref="InvalidOperationException"></exception>
     /// <exception cref="InvalidDataException"></exception>
     public static JobHandle ScheduleYuv420888ToRgbaJob(ArSession session, ArImage image,
-      NativeArray<Color32> destinationPixels,
-      Options options = default,
-      JobHandle dependency = default) {
-      if (image.GetFormat(session) != ArImageFormat.Yuv420888) {
-        throw new ArgumentException(
-          $"Invalid image format. Expected {ArImageFormat.Yuv420888} but is {image.GetFormat(session)}",
-          nameof(image));
-      }
-
-      var width = image.GetWidth(session);
-      var height = image.GetHeight(session);
-      if (destinationPixels.Length != width * height) {
-        throw new ArgumentException($"Invalid image data. Expected {width * height} pixels but got {destinationPixels.Length}",
-          nameof(destinationPixels));
-      }
-
-      var planeCount = image.GetNumberOfPlanes(session);
-      if (planeCount != 3)
-        throw new InvalidOperationException($"Invalid planar image data. Expected 3 planes but got {planeCount}");
-
-      var uRowStride = image.GetPlaneRowStride(session, 1);
-      var vRowStride = image.GetPlaneRowStride(session, 2);
-      if (uRowStride != vRowStride)
-        throw new InvalidDataException($"UV row stride mismatch {uRowStride} != {vRowStride}");
-
-      var yPixelStride = image.GetPlanePixelStride(session, 0);
-      if (yPixelStride != 1)
-        throw new InvalidDataException($"Y pixel stride must be 1 but is {yPixelStride}");
-
-      var uPixelStride = image.GetPlanePixelStride(session, 1);
-      var vPixelStride = image.GetPlanePixelStride(session, 2);
-      if (uPixelStride != vPixelStride)
-        throw new InvalidDataException($"UV pixel stride mismatch {uPixelStride} != {vPixelStride}");
-
-      return new Yuv420888ToRgbaJob {
-        Options = options,
-        Width = width,
-        Height = height,
-        YRowStride = image.GetPlaneRowStride(session, 0),
-        UvRowStride = uRowStride,
-        UvPixelStride = uPixelStride,
-        Y = image.GetPlaneData(session, 0).AsNativeSlice(),
-        U = image.GetPlaneData(session, 1).AsNativeSlice(),
-        V = image.GetPlaneData(session, 2).AsNativeSlice(),
-        Rgba = destinationPixels,
-      }.ScheduleParallel(height, 1, dependency);
-    }
-
-    [BurstCompile]
-    public unsafe struct Yuv420888ToGrayscaleJob : IJobFor {
-      public Options Options;
-      public int Width;
-      public int Height;
-      public int YRowStride;
-
-      [NativeDisableUnsafePtrRestriction]
-      public byte* Y;
-
-      [WriteOnly, NativeDisableParallelForRestriction]
-      public NativeArray<Color32> Pixels;
-
-      public void Execute(int row) {
-        GetYuvIndexAndStep(Options.MirrorX, Options.MirrorY, Width, Height, YRowStride, row,
-          out _, out var yOffset, out var yuvX, out var yuvStep);
-        var yIndex = yOffset + yuvX;
-        GetOutputIndexAndStep(Options.Rotation, Width, Height, row, out var outputIndex, out var outputStep);
-
-        for (var x = 0; x < Width; x++, yIndex += yuvStep, outputIndex += outputStep) {
-          var value = Y[yIndex];
-          Pixels[outputIndex] = new(value, value, value, 255);
-        }
-      }
-    }
-
-    /// <summary>
-    /// Similar to <see cref="ScheduleYuv420888ToRgbaJob"/> but omits the full color conversion.
-    /// </summary>
-    /// <remarks>
-    /// This resulting job is usually faster than <see cref="ScheduleYuv420888ToRgbaJob"/>. See that method
-    /// for full details and usage example.
-    /// </remarks>
-    /// <param name="session"></param>
-    /// <param name="image"></param>
-    /// <param name="destinationPixels"></param>
-    /// <param name="options"></param>
-    /// <param name="dependency"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentException"></exception>
-    /// <exception cref="InvalidDataException"></exception>
-    public static JobHandle ScheduleYuv420888ToGrayscaleJob(ArSession session, ArImage image,
-      NativeArray<Color32> destinationPixels, Options options = default, JobHandle dependency = default) {
+      NativeArray<Color32> destinationPixels, Options options = default, bool color = false, JobHandle dependency = default) {
       if (image.GetFormat(session) != ArImageFormat.Yuv420888) {
         throw new ArgumentException(
           $"Invalid image format. Expected {ArImageFormat.Yuv420888} but is {image.GetFormat(session)}",
@@ -259,22 +196,56 @@ namespace Mekin.ArCore {
           nameof(destinationPixels));
       }
 
-      unsafe {
-        var yRowStride = image.GetPlaneRowStride(session, 0);
+      if (color) {
+        var planeCount = image.GetNumberOfPlanes(session);
+        if (planeCount != 3)
+          throw new InvalidOperationException($"Invalid planar image data. Expected 3 planes but got {planeCount}");
 
-        image.GetPlaneData(session, 0, out var y, out var length);
-        if (length < yRowStride * height) {
-          throw new InvalidDataException($"Y plane must have at least {yRowStride * height} pixels but has {length}.");
-        }
+        var uRowStride = image.GetPlaneRowStride(session, 1);
+        var vRowStride = image.GetPlaneRowStride(session, 2);
+        if (uRowStride != vRowStride)
+          throw new InvalidDataException($"UV row stride mismatch {uRowStride} != {vRowStride}");
 
-        return new Yuv420888ToGrayscaleJob {
-          YRowStride = yRowStride,
+        var yPixelStride = image.GetPlanePixelStride(session, 0);
+        if (yPixelStride != 1)
+          throw new InvalidDataException($"Y pixel stride must be 1 but is {yPixelStride}");
+
+        var uPixelStride = image.GetPlanePixelStride(session, 1);
+        var vPixelStride = image.GetPlanePixelStride(session, 2);
+        if (uPixelStride != vPixelStride)
+          throw new InvalidDataException($"UV pixel stride mismatch {uPixelStride} != {vPixelStride}");
+
+        return new YuvToRgbaColorJob {
+          Options = options,
           Width = width,
           Height = height,
-          Y = y,
-          Pixels = destinationPixels,
-          Options = options,
+          YRowStride = image.GetPlaneRowStride(session, 0),
+          UvRowStride = uRowStride,
+          UvPixelStride = uPixelStride,
+          Y = image.GetPlaneData(session, 0).AsNativeSlice(),
+          U = image.GetPlaneData(session, 1).AsNativeSlice(),
+          V = image.GetPlaneData(session, 2).AsNativeSlice(),
+          Rgba = destinationPixels,
         }.ScheduleParallel(height, 1, dependency);
+      } else {
+        unsafe {
+          var yRowStride = image.GetPlaneRowStride(session, 0);
+
+          image.GetPlaneData(session, 0, out var y, out var length);
+          if (length < yRowStride * height) {
+            throw new InvalidDataException(
+              $"Y plane must have at least {yRowStride * height} pixels but has {length}.");
+          }
+
+          return new YuvToRgbaGrayscaleJob {
+            YRowStride = yRowStride,
+            Width = width,
+            Height = height,
+            Y = y,
+            Pixels = destinationPixels,
+            Options = options,
+          }.ScheduleParallel(height, 1, dependency);
+        }
       }
     }
   }

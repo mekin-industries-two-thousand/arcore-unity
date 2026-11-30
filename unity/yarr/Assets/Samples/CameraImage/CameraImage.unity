@@ -239,8 +239,8 @@ MonoBehaviour:
   _augmentedFacePrefab: {fileID: 0}
   _augmentedFaceRegionPrefab: {fileID: 0}
   _uiImage: {fileID: 1777741464}
-  _transformOptions: 3
-  _format: 0
+  _transformOptions: 2
+  _cameraImageFormat: 0
 --- !u!4 &321423402
 Transform:
   m_ObjectHideFlags: 0

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
@@ -14,6 +15,7 @@ using ImageConversion = Mekin.ArCore.ImageConversion;
 
 namespace MekinARCoreSamples {
   public class ARCore : MonoBehaviour {
+    [Tooltip("Configuration options for the ARCore session. Create one from the context menu > Mekin > ARCore > Config")]
     [SerializeField] SessionConfig _config;
 
     [Header("Camera")]
@@ -58,12 +60,31 @@ namespace MekinARCoreSamples {
 
     public enum CameraImageTransformOptions {
       None,
+
+      /// <summary>
+      /// Rearranges the raw pixel data in the texture data (applies mirroring and rotation).
+      /// </summary>
       ReorderPixels,
+
+      /// <summary>
+      /// Uses the native pixel order, but applies a GPU transformation to render the texture in the correct orientation.
+      /// </summary>
       ApplyTransform,
+
+      /// <summary>
+      /// Cycles through the available pixel reordering options on screen touch.
+      /// </summary>
       TouchToCycle,
     }
 
     Texture2D _cameraImage;
+
+    public struct CameraImageConversionData {
+      public JobHandle Job;
+      public ArImage Image;
+    }
+
+    CameraImageConversionData? _cameraImageConversionData;
 
     struct FaceTransforms {
       public Transform Center;
@@ -149,6 +170,21 @@ namespace MekinARCoreSamples {
       }
     }
 
+    void LateUpdate() {
+      if (_cameraImageConversionData.HasValue) {
+        // Ensure job is complete
+        _cameraImageConversionData.Value.Job.Complete();
+
+        // Release the ArImage; if we don't we quickly exhaust the image resource
+        _cameraImageConversionData.Value.Image.Release();
+
+        // Update Texture2D
+        _cameraImage.Apply(updateMipmaps: false);
+
+        _cameraImageConversionData = null;
+      }
+    }
+
     void Update() {
       if (Touchscreen.current != null) {
         if (Touchscreen.current.primaryTouch.press.wasReleasedThisFrame) {
@@ -197,79 +233,76 @@ namespace MekinARCoreSamples {
           }
 
           if (_uiImage) {
+            Debug.Assert(_cameraImageConversionData == null, "An image conversion is already in progress");
+
             using (new ProfilerScope("Camera Image")) {
               Profiler.BeginSample("AcquireCameraImage");
               var status = frame.AcquireCameraImage(session, out var image);
               Profiler.EndSample();
 
               if (status.Success()) {
-                using (image) {
-                  var width = image.GetWidth(session);
-                  var height = image.GetHeight(session);
-                  var options = default(ImageConversion.Options);
+                var width = image.GetWidth(session);
+                var height = image.GetHeight(session);
+                var options = default(ImageConversion.Options);
 
-                  if (_transformOptions == CameraImageTransformOptions.TouchToCycle) {
-                    var value = _tapCount % 16;
+                if (_transformOptions == CameraImageTransformOptions.TouchToCycle) {
+                  var value = _tapCount % 16;
+                  options = new() {
+                    MirrorX = (value & 4) == 4,
+                    MirrorY = (value & 8) == 8,
+                    Rotation = (ASurfaceRotation) (value % 4),
+                  };
+                }
+
+                using (var arCamera = frame.AcquireCamera(session)) {
+                  arCamera.GetDisplayOrientedPose(session, arPose);
+                  var displayOrientedPose = arPose.GetPose(session);
+                  arCamera.GetPose(session, arPose);
+                  var worldPose = arPose.GetPose(session);
+
+                  var relativeRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
+
+                  if (_transformOptions == CameraImageTransformOptions.ReorderPixels) {
+                    var angle = (int) Mathf.Round(relativeRotation.eulerAngles.z / 90f);
                     options = new() {
-                      MirrorX = (value & 4) == 4,
-                      MirrorY = (value & 8) == 8,
-                      Rotation = (ASurfaceRotation) (value % 4),
+                      MirrorY = true,
+                      Rotation = angle switch {
+                        1 => ASurfaceRotation.Rotation90,
+                        2 => ASurfaceRotation.Rotation180,
+                        3 => ASurfaceRotation.Rotation270,
+                        _ => ASurfaceRotation.Rotation0
+                      }
                     };
-                  }
-
-                  using (var arCamera = frame.AcquireCamera(session)) {
-                    arCamera.GetDisplayOrientedPose(session, arPose);
-                    var displayOrientedPose = arPose.GetPose(session);
-                    arCamera.GetPose(session, arPose);
-                    var worldPose = arPose.GetPose(session);
-
-                    var relativeRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
-
-                    if (_transformOptions == CameraImageTransformOptions.ReorderPixels) {
-                      var angle = (int) Mathf.Round(relativeRotation.eulerAngles.z / 90f);
-                      options = new() {
-                        MirrorY = true,
-                        Rotation = angle switch {
-                          1 => ASurfaceRotation.Rotation90,
-                          2 => ASurfaceRotation.Rotation180,
-                          3 => ASurfaceRotation.Rotation270,
-                          _ => ASurfaceRotation.Rotation0
-                        }
-                      };
-                    } else if (_transformOptions == CameraImageTransformOptions.ApplyTransform) {
-                      _uiImage.rectTransform.localRotation = relativeRotation;
-                      _uiImage.rectTransform.localScale = new Vector3(1, -1, 1);
-                    }
-                  }
-
-                  // If rotated sideways, swap width and height
-                  if (options.Rotation is ASurfaceRotation.Rotation90 or ASurfaceRotation.Rotation270) {
-                    (width, height) = (height, width);
-                  }
-
-                  if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
-                    if (_cameraImage) Destroy(_cameraImage);
-                    _cameraImage = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
-                    var uiRect = _uiImage.rectTransform.rect;
-                    uiRect.height = uiRect.width * height / width;
-                    _uiImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
-                  }
-
-                  var profilerName = "Convert";
-                  if (options.MirrorX) profilerName += "|X";
-                  if (options.MirrorY) profilerName += "|Y";
-                  if (options.Rotation != ASurfaceRotation.Rotation0) profilerName = $"{profilerName}|{options.Rotation}";
-
-                  using (new ProfilerScope(profilerName)) {
-                    var texturePixels = _cameraImage.GetRawTextureData<Color32>();
-                    var job = _cameraImageFormat == CameraImageFormat.Color
-                      ? ImageConversion.ScheduleYuv420888ToRgbaJob(session, image, texturePixels, options)
-                      : ImageConversion.ScheduleYuv420888ToGrayscaleJob(session, image, texturePixels, options);
-
-                    job.Complete();
-                    _cameraImage.Apply(updateMipmaps: false);
+                  } else if (_transformOptions == CameraImageTransformOptions.ApplyTransform) {
+                    _uiImage.rectTransform.localRotation = relativeRotation;
+                    _uiImage.rectTransform.localScale = new Vector3(1, -1, 1);
                   }
                 }
+
+                // If rotated sideways, swap width and height
+                if (options.Rotation is ASurfaceRotation.Rotation90 or ASurfaceRotation.Rotation270) {
+                  (width, height) = (height, width);
+                }
+
+                if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
+                  if (_cameraImage) Destroy(_cameraImage);
+                  _cameraImage = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
+                  var uiRect = _uiImage.rectTransform.rect;
+                  uiRect.height = uiRect.width * height / width;
+                  _uiImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
+                }
+
+                // This just schedules the job; we process the results in LateUpdate
+                var job = ImageConversion.ScheduleYuv420888ToRgbaJob(session, image,
+                  destinationPixels: _cameraImage.GetRawTextureData<Color32>(),
+                  options,
+                  color: _cameraImageFormat == CameraImageFormat.Color);
+
+                // Save this info and check for completion in LateUpdate
+                _cameraImageConversionData = new CameraImageConversionData {
+                  Job = job,
+                  Image = image,
+                };
               }
             }
           }
@@ -291,7 +324,7 @@ namespace MekinARCoreSamples {
                         stride: 16 /* sizeof(Vector4) */);
                     }
 
-                    // Copy point cloud data directly into graphics buffer:
+                    // Copy point cloud data directly into graphics buffer
                     unsafe {
                       UnsafeUtility.MemCpy(
                         destination: _pointCloudGraphicsBuffer.LockBufferForWrite<Vector4>(0, count).GetUnsafePtr(),
