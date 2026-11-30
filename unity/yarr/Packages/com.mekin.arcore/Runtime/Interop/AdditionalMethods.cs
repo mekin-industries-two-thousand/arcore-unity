@@ -294,6 +294,36 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
+    public async Awaitable<int> AddImageAsync(ArSession session, string imageName, byte[] imageGrayscalePixels,
+      int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, float? imageWidthInMeters = null) {
+      using var unmanagedName = new Unsafe.UnmanagedUTF8String(imageName);
+      var handle = GCHandle.Alloc(imageGrayscalePixels, GCHandleType.Pinned);
+      using var result = new NativeArray<(ArStatus, int)>(1, Allocator.TempJob);
+
+      JobHandle job;
+      unsafe {
+        job = new AddImageJob {
+          Session = session,
+          Database = this,
+          ImageName = unmanagedName.ToPointer(),
+          ImageGrayscalePixels = (byte*)handle.AddrOfPinnedObject(),
+          ImageWidthInPixels = imageWidthInPixels,
+          ImageHeightInPixels = imageHeightInPixels,
+          ImageStrideInPixels = imageStrideInPixels,
+          ImageWidthInMeters = imageWidthInMeters,
+          Result = result,
+        }.Schedule();
+      }
+
+      await Job.WhenComplete(job);
+      handle.Free();
+
+      var (status, index) = result[0];
+      status.OrThrow("Add image failed");
+
+      return index;
+    }
+
     public ArStatus AddImageWithPhysicalSize(ArSession session, string imageName, ReadOnlySpan<byte> imageGrayscalePixels,
       int imageWidthInPixels, int imageHeightInPixels, int imageStrideInPixels, float imageWidthInMeters,
       out int outIndex) {
