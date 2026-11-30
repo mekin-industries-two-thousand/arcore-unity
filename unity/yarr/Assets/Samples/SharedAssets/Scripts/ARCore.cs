@@ -47,7 +47,7 @@ namespace MekinARCoreSamples {
     [SerializeField] Image _uiImage;
     [SerializeField, Tooltip("How to account for device and sensor rotation when rendering the camera image pixels.")]
     CameraImageTransformOptions _transformOptions;
-    [SerializeField] CameraImageFormat _format;
+    [SerializeField] CameraImageFormat _cameraImageFormat;
 
     bool _menuIsOpen;
 
@@ -78,9 +78,8 @@ namespace MekinARCoreSamples {
     readonly Dictionary<ArPlane, Transform> _planes = new();
     readonly Dictionary<ArAugmentedFace, FaceTransforms> _faces = new();
     readonly Dictionary<ArAugmentedImage, Transform> _augmentedImages = new();
-    readonly Dictionary<ArInstantPlacementPoint, InstantPlacementAnchor> _instantPlacementPoints = new(); // todo(tim)
+    readonly Dictionary<ArInstantPlacementPoint, InstantPlacementAnchor> _instantPlacementPoints = new();
     readonly Dictionary<ArAnchor, Transform> _anchors = new();
-
     readonly HashSet<ArPlane> _planesToRemove = new();
 
     ARCoreCameraPassthroughRendererFeature _cameraPassthroughRendererFeature;
@@ -89,7 +88,7 @@ namespace MekinARCoreSamples {
 
     ARCoreManager _arCoreManager;
 
-    VulkanCameraTexture _vulkanCameraTexture;
+    ICameraTextureManager _cameraTextureManager;
 
     int _tapCount;
 
@@ -121,7 +120,7 @@ namespace MekinARCoreSamples {
     void OnDestroy() {
       _pointCloudGraphicsBuffer?.Release();
       _arCoreManager?.DisposeAsync();
-      _vulkanCameraTexture?.Dispose();
+      _cameraTextureManager?.Dispose();
       if (!_frame.IsNull) {
         _frame.Dispose();
       }
@@ -171,38 +170,11 @@ namespace MekinARCoreSamples {
 
           if (_cameraPassthroughRendererFeature) {
             using (new ProfilerScope("Render Params")) {
-              var displayTransform = Util.ComputeDisplayTransform(session, frame);
-
-              switch (SystemInfo.graphicsDeviceType) {
-                case GraphicsDeviceType.OpenGLES3: {
-                  var cameraName = frame.GetCameraTextureName(session);
-                  if (cameraName != 0) {
-                    using var camera = frame.AcquireCamera(session);
-                    using var intrinsics = new ArCameraIntrinsics(session);
-                    camera.GetTextureIntrinsics(session, intrinsics);
-                    intrinsics.GetImageDimensions(session, out var width, out var height);
-
-                    _cameraPassthroughRendererFeature.UpdateTextureParameters(
-                      width,
-                      height,
-                      (nint)cameraName,
-                      displayTransform);
-                  }
-                } break;
-                case GraphicsDeviceType.Vulkan: {
-                  var status = frame.GetHardwareBuffer(session, out AHardwareBuffer buffer);
-                  if (status == ArStatus.Success) {
-                    _vulkanCameraTexture.ImportHardwareBuffer(buffer);
-                  }
-
-                  if (_vulkanCameraTexture.NativeTex != IntPtr.Zero) {
-                    _cameraPassthroughRendererFeature.UpdateTextureParameters(
-                      _vulkanCameraTexture.Width,
-                      _vulkanCameraTexture.Height,
-                      _vulkanCameraTexture.NativeTex,
-                      displayTransform);
-                  }
-                } break;
+              if (_cameraTextureManager != null &&
+                  _cameraTextureManager.TryGetTextureParameters(session, frame, out var width, out var height,
+                    out var nativeTex)) {
+                _cameraPassthroughRendererFeature.UpdateTextureParameters(width, height, nativeTex,
+                  Util.ComputeDisplayTransform(session, frame));
               }
             }
           }
@@ -290,7 +262,7 @@ namespace MekinARCoreSamples {
 
                   using (new ProfilerScope(profilerName)) {
                     var texturePixels = _cameraImage.GetRawTextureData<Color32>();
-                    var job = _format == CameraImageFormat.Color
+                    var job = _cameraImageFormat == CameraImageFormat.Color
                       ? ImageConversion.ScheduleYuv420888ToRgbaJob(session, image, texturePixels, options)
                       : ImageConversion.ScheduleYuv420888ToGrayscaleJob(session, image, texturePixels, options);
 
@@ -369,7 +341,7 @@ namespace MekinARCoreSamples {
               frame.GetUpdatedTrackables<ArInstantPlacementPoint>(session, list);
               foreach (var point in list.ToEnumerable<ArInstantPlacementPoint>(session)) {
                 using (point) {
-                  if (_instantPlacementPoints.TryGetValue(point, out var data)) {
+                  if (_instantPlacementPoints.TryGetValue(point, out var data) && data.Transform) {
                     var trackingMethod = point.GetTrackingMethod(session);
                     point.GetPose(session, arPose);
                     var pointPose = arPose.GetPose(session);
@@ -634,31 +606,38 @@ namespace MekinARCoreSamples {
                     // HitTestInstantPlacement should only give us trackables of type InstantPlacementPoint
                     if (trackable.GetType(session) == ArTrackableType.InstantPlacementPoint) {
                       var instantPlacementPoint = (ArInstantPlacementPoint)trackable;
-                      instantPlacementPoint.GetPose(session, arPose);
+                      if (!_instantPlacementPoints.ContainsKey(instantPlacementPoint)) {
+                        instantPlacementPoint.GetPose(session, arPose);
 
-                      // Docs say to perform an instant placement hit-test, then create a new anchor using the
-                      // instant placement point's pose. This will create an anchor that is "attached" to the instant
-                      // placement point. From here on, we can just keep track of the anchor.
-                      if (instantPlacementPoint.AcquireNewAnchor(session, arPose, out var anchor)
-                          .OrLogErrorFormat("Failed to acquire new anchor: {0}")
-                          .Success()) {
+                        // Docs say to perform an instant placement hit-test, then create a new anchor using the
+                        // instant placement point's pose. This will create an anchor that is "attached" to the instant
+                        // placement point. From here on, we can just keep track of the anchor.
+                        if (instantPlacementPoint.AcquireNewAnchor(session, arPose, out var anchor)
+                            .OrLogErrorFormat("Failed to acquire new anchor: {0}")
+                            .Success()) {
 
-                        // Instantiate prefab to visualize it
-                        var anchorTransform = Instantiate(_anchorPrefab, parent: transform, worldPositionStays: false);
+                          // Instantiate prefab to visualize it
+                          var anchorTransform =
+                            Instantiate(_anchorPrefab, parent: transform, worldPositionStays: false);
 
-                        // Note the initial instant placement pose might be approximate, based on the distance we
-                        // provided to HitTestInstantPlacement. In this case, the anchor will likely "jump" to the
-                        // correct pose after a few frames. You can detect when this happens by checking the
-                        // instant placement point's tracking method:
-                        // - ArInstantPlacementPointTrackingMethod.ScreenspaceWithApproximateDistance
-                        // - ArInstantPlacementPointTrackingMethod.FullTracking
-                        var hitPose = arPose.GetPose(session);
-                        anchorTransform.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+                          // Note the initial instant placement pose might be approximate, based on the distance we
+                          // provided to HitTestInstantPlacement. In this case, the anchor will likely "jump" to the
+                          // correct pose after a few frames. You can detect when this happens by checking the
+                          // instant placement point's tracking method:
+                          // - ArInstantPlacementPointTrackingMethod.ScreenspaceWithApproximateDistance
+                          // - ArInstantPlacementPointTrackingMethod.FullTracking
+                          var hitPose = arPose.GetPose(session);
+                          anchorTransform.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
 
-                        _anchors.Add(anchor, anchorTransform);
+                          _anchors.Add(anchor, anchorTransform);
+                          _instantPlacementPoints.Add(instantPlacementPoint, new InstantPlacementAnchor {
+                            Anchor = anchor,
+                            Transform = anchorTransform,
+                          });
 
-                        Debug.Log($"Created new instant placement anchor {anchor.ToIntPtr()} at {hitPose} " +
-                                  $"with {instantPlacementPoint.GetTrackingMethod(session)}");
+                          Debug.Log($"Created new instant placement anchor {anchor.ToIntPtr()} at {hitPose} " +
+                                    $"with {instantPlacementPoint.GetTrackingMethod(session)}");
+                        }
                       }
                     } else {
                       Debug.LogWarning($"Instant placement hit test returned a {trackable.GetType(session)}");
@@ -684,12 +663,12 @@ namespace MekinARCoreSamples {
         if (availability == ArAvailability.SupportedInstalled) {
           const string cameraPermission = "android.permission.CAMERA";
           if (!Permission.HasUserAuthorizedPermission(cameraPermission)) {
-            var permissionManager = new PermissionManager();
-            var permissionStatus = await permissionManager.RequestPermissionAsync("android.permission.CAMERA");
+            var permissionManager = new AsyncPermissionManager();
+            var permissionStatus = await permissionManager.RequestPermissionAsync(cameraPermission);
             Debug.Log($"Camera permission {permissionStatus}");
 
             if (permissionStatus != PermissionStatus.Granted) {
-              Debug.Log($"Camera permisison not granted; stop trying to make AR a thing.");
+              Debug.LogWarning($"Camera permisison not granted; abort starting ARCore.");
               return;
             }
           }
@@ -713,47 +692,41 @@ namespace MekinARCoreSamples {
               }
 
               session.GetSupportedCameraConfigsWithFilter(filter, cameraConfigList);
-              Debug.Log($"Camera configs: {cameraConfigList.GetSize(session)}");
+              Debug.Log($"Number of camera configs matching filter: {cameraConfigList.GetSize(session)}");
               foreach (var cameraConfig in cameraConfigList.ToEnumerable(session)) {
                 cameraConfig.GetFpsRange(session, out var minFps, out var maxFps);
                 cameraConfig.GetImageDimensions(session, out var width, out var height);
 
                 Debug.Log(
                   $"cameraId={cameraConfig.GetCameraIdString(session)}, " +
-                  $"fps range=({minFps}, " +
-                  $"{maxFps}), " +
-                  $"size=({width} x {height}), " +
+                  $"fps range=({minFps}, {maxFps}), " +
+                  $"size={width}x{height}, " +
                   $"facing={cameraConfig.GetFacingDirection(session)}, " +
                   $"depth_usage={cameraConfig.GetDepthSensorUsage(session)}, " +
                   $"sensor_orientation={manager.GetSensorOrientation(session, cameraConfig)}");
 
                 session.SetCameraConfig(cameraConfig);
-
-                if (maxFps >= 60) {
-                  Debug.Log($"Setting camera config with maxfps {maxFps}");
-                  session.SetCameraConfig(cameraConfig);
-                }
               }
             }
 
-            Debug.Log($"graphicsDeviceType={SystemInfo.graphicsDeviceType}");
-
-            uint[] openglTextures = null;
-
             switch (SystemInfo.graphicsDeviceType) {
               case GraphicsDeviceType.OpenGLES3: {
-                // Use OpenGL
-                config.SetTextureUpdateMode(session, ArTextureUpdateMode.BindToTextureExternalOes);
+                _cameraTextureManager = await OpenGLCameraTextureManager.CreateAsync(
+                  // Multithreaded rendering requires at least 2 textures.
+                  SystemInfo.graphicsMultiThreaded ? 2 : 1);
 
-                // Create textures for ARCore to use. Multithreaded requires at least 2.
-                openglTextures = await OpenGL.GenTexturesAsync(SystemInfo.graphicsMultiThreaded ? 2 : 1);
-            } break;
+                // Note: Unlike the Vulkan texture update mode, the OpenGL update mode requires the app to supply
+                // OpenGL textures (this is done by the OpenGLCameraTextureManager).
+                // Even if you do not plan to render the camera texture, you must still create the textures for ARCore to use.
+                config.SetTextureUpdateMode(session, ArTextureUpdateMode.BindToTextureExternalOes);
+              } break;
               case GraphicsDeviceType.Vulkan: {
-                _vulkanCameraTexture = new();
+                _cameraTextureManager = new VulkanCameraTextureManager();
                 config.SetTextureUpdateMode(session, ArTextureUpdateMode.ExposeHardwareBuffer);
               } break;
               default: {
-                Debug.LogError($"{SystemInfo.graphicsDeviceType} is not supported.");
+                _cameraTextureManager = new NullCameraTextureManager();
+                Debug.LogError($"{SystemInfo.graphicsDeviceType} is not supported by ARCore.");
               } break;
             }
 
@@ -764,10 +737,7 @@ namespace MekinARCoreSamples {
               if (session.Resume()
                   .OrLogErrorFormat("Failed to resume ArSession: {0}")
                   .Success()) {
-                if (openglTextures != null) {
-                  session.SetCameraTextureNames(openglTextures);
-                }
-
+                _cameraTextureManager.OnResume(session);
                 _arCoreManager = new(session);
                 RenderPipelineManager.endContextRendering += OnEndContextRendering;
               }
@@ -814,6 +784,15 @@ namespace MekinARCoreSamples {
           if (_pointCloudMaterial) {
             if (GUILayout.Button(_visualizePointCloud ? "Point Cloud: Enabled" : "Point Cloud: Disabled", _buttonStyle)) {
               _visualizePointCloud = !_visualizePointCloud;
+            }
+          }
+
+          if (_uiImage) {
+            if (GUILayout.Button(_cameraImageFormat == CameraImageFormat.Color ? "Camera Image: Color" : "Camera Image: Grayscale",
+                  _buttonStyle)) {
+              _cameraImageFormat = _cameraImageFormat == CameraImageFormat.Color
+                ? CameraImageFormat.Grayscale
+                : CameraImageFormat.Color;
             }
           }
 

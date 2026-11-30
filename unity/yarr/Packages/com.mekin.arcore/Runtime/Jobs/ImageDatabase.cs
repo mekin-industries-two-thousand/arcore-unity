@@ -1,5 +1,4 @@
 ﻿using Mekin.ArCore.Interop;
-using Unity.Android.Gradle.Manifest;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;

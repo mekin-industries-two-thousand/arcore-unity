@@ -14,7 +14,6 @@ namespace Mekin.ArCore {
   }
 
   // todo(tim): ARCore manager should probably manage the entire lifecycle, including
-  // - checking for availability and requesting install
   // - vulkan and opengl texture management
   public class ARCoreManager : IDisposable, IAsyncDisposable {
 
@@ -22,7 +21,7 @@ namespace Mekin.ArCore {
     public readonly object Mutex = new();
     public bool IsUpdatePending => !_frame.IsNull;
 
-    public UpdateMode UpdateMode; //todo(tim)
+    public UpdateMode UpdateMode = UpdateMode.RenderThread;
 
     ArFrame _frame;
     GCHandle _gcHandle;
@@ -75,7 +74,7 @@ namespace Mekin.ArCore {
       await Session.DisposeAsync();
     }
 
-    void EnqueueUpdate() {
+    void EnqueueUpdateOnRenderThread() {
       _commandBuffer.Clear();
       _commandBuffer.IssuePluginEventAndData(
         Marshal.GetFunctionPointerForDelegate(s_onRenderEvent),
@@ -95,18 +94,27 @@ namespace Mekin.ArCore {
 
       _acs.Reset();
 
-      if (!_gcHandle.IsAllocated) {
-        throw new InvalidOperationException("GCHandle has been deallocated. Likely shutting down.");
+      switch (UpdateMode) {
+        case UpdateMode.MainThreadBlocking: {
+          _frame = frame;
+          UpdateArSession();
+        } break;
+        case UpdateMode.RenderThread: {
+          if (!_gcHandle.IsAllocated) {
+            throw new InvalidOperationException("GCHandle has been deallocated. Likely shutting down.");
+          }
+
+          _frame = frame;
+          EnqueueUpdateOnRenderThread();
+        } break;
       }
 
-      _frame = frame;
-      EnqueueUpdate();
       return _acs.Awaitable;
     }
 
     delegate void RenderPluginAndDataCallback(int eventId, nint data);
 
-    // This must be called on the render thread
+    // For OpenGL updates, this must be called on the render thread
     // We use CommandBuffer.IssuePluginEventAndData to accomplish this
     void UpdateArSession() {
       Profiler.BeginSample("Acquire mutex");
@@ -152,11 +160,11 @@ namespace Mekin.ArCore {
       var availability = await ArCoreApk.CheckAvailabilityAsync();
 
       // See if ARCore needs to be installed or updated
-      // Generally, SupportedNotInstalled and SupportedApkTooOld should be handled the same way. You may want to know
-      // for telemetry / metrics.
+      // Generally, SupportedNotInstalled and SupportedApkTooOld should be handled the same way. You may want to
+      // distinguish these cases for telemetry / metrics.
       if (availability is ArAvailability.SupportedNotInstalled or ArAvailability.SupportedApkTooOld) {
         var status = (await ArCoreApk.RequestInstallAsync(
-          installBehavior: installBehavior, // Includes the 'cancel' button in the system prompt
+          installBehavior: installBehavior, // Whether the 'cancel' button is included in the system prompt
           messageType: messageType
         )).OrLogErrorFormat("ARCore installation failed: {0}");
 

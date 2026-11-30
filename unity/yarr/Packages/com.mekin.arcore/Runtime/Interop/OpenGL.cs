@@ -6,6 +6,49 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Mekin.ArCore.Interop {
+  public class OpenGLCameraTextureManager : ICameraTextureManager {
+    public static async Awaitable<OpenGLCameraTextureManager> CreateAsync(int textureCount) =>
+      new(await OpenGL.GenTexturesAsync(textureCount));
+
+    protected OpenGLCameraTextureManager(uint[] textures) {
+      _textures = textures;
+    }
+
+    protected readonly uint[] _textures;
+
+    public void OnResume(ArSession session) {
+      session.SetCameraTextureNames(_textures);
+    }
+
+    public bool TryGetTextureParameters(ArSession session, ArFrame frame, out int width, out int height, out nint nativeTex) {
+      var cameraName = frame.GetCameraTextureName(session);
+      if (cameraName != 0) {
+        using var camera = frame.AcquireCamera(session);
+        using var intrinsics = new ArCameraIntrinsics(session);
+        camera.GetTextureIntrinsics(session, intrinsics);
+        intrinsics.GetImageDimensions(session, out width, out height);
+        nativeTex = (nint)cameraName;
+
+        return true;
+      }
+
+      width = height = default;
+      nativeTex = default;
+      return false;
+    }
+
+    ~OpenGLCameraTextureManager() => Dispose(disposing: false);
+
+    public void Dispose() {
+      Dispose(disposing: true);
+      GC.SuppressFinalize(this);
+    }
+
+    protected void Dispose(bool disposing) {
+      // todo(tim): glDeleteTextures
+    }
+  }
+
   public static class OpenGL {
     public const int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
     public const int GL_TEXTURE_MIN_FILTER = 0x2801;
@@ -17,17 +60,6 @@ namespace Mekin.ArCore.Interop {
 
     public delegate void RenderCallback(int eventId);
     public delegate void RenderCallbackWithData(int eventId, IntPtr ptr);
-
-    [MonoPInvokeCallback(typeof(RenderCallbackWithData))]
-    static void CallbackWrapper(int eventId, IntPtr ptr) {
-      var handle = GCHandle.FromIntPtr(ptr);
-      var callback = handle.Target as Action<int>;
-      try {
-        callback(eventId);
-      } finally {
-        handle.Free();
-      }
-    }
 
     [MonoPInvokeCallback(typeof(RenderCallbackWithData))]
     static void GenTexturesCallback(int count, IntPtr ptr) {
@@ -50,17 +82,6 @@ namespace Mekin.ArCore.Interop {
     }
 
     static RenderCallbackWithData s_GenTexturesCallback = GenTexturesCallback;
-    static RenderCallbackWithData s_CallbackWrapper = CallbackWrapper;
-
-    public static void EnqueueOnRenderThread(Action<int> callback, int eventId) {
-      var handle = GCHandle.Alloc(callback);
-      using var cmd = new CommandBuffer();
-      cmd.IssuePluginEventAndData(
-        Marshal.GetFunctionPointerForDelegate(s_CallbackWrapper),
-        eventId,
-        GCHandle.ToIntPtr(handle));
-      Graphics.ExecuteCommandBuffer(cmd);
-    }
 
     public static Task<uint[]> GenTexturesAsync(int count) {
       var tcs = new TaskCompletionSource<uint[]>();

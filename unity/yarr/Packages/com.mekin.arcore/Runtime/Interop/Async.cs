@@ -190,7 +190,17 @@ namespace Mekin.ArCore.Interop {
     RequestDismissed,
   }
 
-  public class PermissionManager {
+  /// <summary>
+  /// This permission manager turns Unity's <see cref="PermissionCallbacks"/> object into an async/await API.
+  /// </summary>
+  /// <remarks>
+  /// This utility is provided for convenience. Note that you should generally handle all callbacks by a centralized
+  /// system rather than relying on multiple third-party plugins to manage them for you. This is because Android only
+  /// allows a single in-flight permission request; if an app makes multiple permission requests in rapid succession,
+  /// some may be ignored entirely, and will never invoke the relevant callback.
+  /// </remarks>
+  public class AsyncPermissionManager {
+    // This is Unity's mechanism for providing the result of the permission request
     PermissionCallbacks _callbacks = new();
     TaskCompletionSource<PermissionStatus> _tcs;
 
@@ -204,7 +214,7 @@ namespace Mekin.ArCore.Interop {
     void PermissionGranted(string permission) => SetResult(PermissionStatus.Granted);
     void PermissionRequestDismissed(string permission) => SetResult(PermissionStatus.RequestDismissed);
 
-    public PermissionManager() {
+    public AsyncPermissionManager() {
       _callbacks.PermissionGranted += PermissionGranted;
       _callbacks.PermissionDenied += PermissionDenied;
       _callbacks.PermissionRequestDismissed += PermissionRequestDismissed;

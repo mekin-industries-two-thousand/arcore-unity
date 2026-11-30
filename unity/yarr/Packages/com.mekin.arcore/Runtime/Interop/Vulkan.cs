@@ -19,32 +19,13 @@ namespace Mekin.ArCore.Interop {
     public static bool operator !=(vkImage lhs, vkImage rhs) => lhs._self != rhs._self;
   }
 
-  public class VulkanCameraTexture : IDisposable {
+  public class VulkanCameraTextureManager : ICameraTextureManager {
     bool _disposed;
 
     /// <summary>
     /// The native texture generation. When this changes, it means the native vulkan texture was recreated.
     /// </summary>
     public virtual int Generation { get; protected set; } = -1;
-
-    /// <summary>
-    /// A native texture pointer than can be passed to `Texture2D.CreateExternalTexture`.
-    /// </summary>
-    /// <remarks>
-    /// Will be `IntPtr.Zero` until it is valid. When non-zero, <see cref="NativeTex"/> is a pointer to a
-    /// [vkImage](https://docs.vulkan.org/refpages/latest/refpages/source/VkImage.html) handle.
-    /// </remarks>
-    public virtual IntPtr NativeTex { get; protected set; }
-
-    /// <summary>
-    /// The texture width.
-    /// </summary>
-    public virtual int Width { get; protected set; }
-
-    /// <summary>
-    /// The texture height.
-    /// </summary>
-    public virtual int Height { get; protected set; }
 
     // Unity's CreateExternalTexture expects a pointer to the vkImage handle, so we need
     // a persistent place to store it.
@@ -76,35 +57,40 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
-    /// <summary>Call on the main thread right after a successful ArSession_update.</summary>
-    public void ImportHardwareBuffer(AHardwareBuffer hardwareBuffer) {
-      if (IsAvailable) {
+    void ICameraTextureManager.OnResume(ArSession session) { }
+
+    public bool TryGetTextureParameters(ArSession session, ArFrame frame, out int width, out int height, out nint nativeTex) {
+      if (IsAvailable && frame.GetHardwareBuffer(session, out AHardwareBuffer buffer).Success()) {
         // ARCore only guarantees the buffer until the next ArSession_update, and
         // the render thread runs later. The plugin releases the reference.
-        hardwareBuffer.Acquire();
+        buffer.Acquire();
 
         _cmd ??= new() {name = "ARCore Ycbcr to Rgb"};
         _cmd.Clear();
-        _cmd.IssuePluginEventAndData(Mekin_GetRenderEventFunc(), EventConvert, hardwareBuffer.ToIntPtr());
+        _cmd.IssuePluginEventAndData(Mekin_GetRenderEventFunc(), EventConvert, buffer.ToIntPtr());
         Graphics.ExecuteCommandBuffer(_cmd);
 
-        if (Mekin_GetOutput(out var image, out var width, out var height, out var generation)) {
+        if (Mekin_GetOutput(out var image, out width, out height, out var generation)) {
           Generation = generation;
-          Marshal.StructureToPtr(image, _vkImageMemory, fDeleteOld: false);
 
-          NativeTex = _vkImageMemory;
-          Width = width;
-          Height = height;
+          // nativeTex is a pointer to the vkImage handle (not the vkImage handle itself)
+          Marshal.StructureToPtr(image, _vkImageMemory, fDeleteOld: false);
+          nativeTex = _vkImageMemory;
+          return true;
         }
       }
+
+      width = height = default;
+      nativeTex = default;
+      return false;
     }
+
+    ~VulkanCameraTextureManager() => Dispose(disposing: false);
 
     public void Dispose() {
       Dispose(disposing: true);
       GC.SuppressFinalize(this);
     }
-
-    ~VulkanCameraTexture() => Dispose(disposing: false);
 
     protected virtual void Dispose(bool disposing) {
       if (!_disposed) {
