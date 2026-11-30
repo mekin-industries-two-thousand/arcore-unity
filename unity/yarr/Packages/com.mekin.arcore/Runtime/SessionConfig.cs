@@ -28,8 +28,9 @@ namespace Mekin.ArCore {
     public ArInstantPlacementMode InstantPlacementMode;
 
     public async Awaitable<ArConfig> ToArConfigAsync(ArSession session) {
-      // Get the current config so that any future properties are not overwritten
       var config = new ArConfig(session);
+
+      // Get the current config so that any future properties are not overwritten
       session.GetConfig(config);
 
       if (AugmentedImageDatabase) {

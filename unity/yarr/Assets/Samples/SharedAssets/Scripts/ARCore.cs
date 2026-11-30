@@ -28,7 +28,7 @@ namespace MekinARCoreSamples {
 
     [Header("Depth")]
     [SerializeField] Material _pointCloudMaterial;
-    [SerializeField] bool _enablePointCloud;
+    [SerializeField] bool _visualizePointCloud;
     GraphicsBuffer _pointCloudGraphicsBuffer;
     static readonly int s_Points = Shader.PropertyToID("_Points");
 
@@ -302,7 +302,7 @@ namespace MekinARCoreSamples {
             }
           }
 
-          if (_pointCloudMaterial && _enablePointCloud) {
+          if (_pointCloudMaterial && _visualizePointCloud) {
             using (new ProfilerScope("Point cloud")) {
               if (frame.AcquirePointCloud(session, out var pointCloud).Success()) {
                 using (pointCloud) {
@@ -697,13 +697,21 @@ namespace MekinARCoreSamples {
           if (ArSession.Create(out var session)
               .OrLogErrorFormat("ArSession creation failed: {0}")
               .Success()) {
-            using var config = await _config.ToArConfigAsync(session);
+
+            if (_config == null) {
+              Debug.LogWarning($"No config specified; using a default configuration");
+            }
+
+            using var config = _config ? await _config.ToArConfigAsync(session) : new ArConfig(session);
             config.SetUpdateMode(session, ArUpdateMode.Blocking);
 
             using (var cameraConfigList = new ArCameraConfigList(session)) {
               using var manager = ACameraManager.Create();
               using var filter = new ArCameraConfigFilter(session);
-              filter.SetFacingDirection(session, _config.CameraFacingDirection);
+              if (_config) {
+                filter.SetFacingDirection(session, _config.CameraFacingDirection);
+              }
+
               session.GetSupportedCameraConfigsWithFilter(filter, cameraConfigList);
               Debug.Log($"Camera configs: {cameraConfigList.GetSize(session)}");
               foreach (var cameraConfig in cameraConfigList.ToEnumerable(session)) {
@@ -791,7 +799,7 @@ namespace MekinARCoreSamples {
       safe.y = Screen.height - safe.yMax;
 
       var panel = safe;
-      panel.width = Math.Min(256, safe.width / 2);
+      panel.width = Math.Min(256f * scale, safe.width / 2);
       panel.height = ( _buttonStyle.lineHeight + _buttonStyle.padding.vertical) * (_menuIsOpen ? 3 : 1) + 0.5f;
 
       if (_menuIsOpen) {
@@ -804,8 +812,8 @@ namespace MekinARCoreSamples {
           }
 
           if (_pointCloudMaterial) {
-            if (GUILayout.Button(_enablePointCloud ? "Point Cloud: Enabled" : "Point Cloud: Disabled", _buttonStyle)) {
-              _enablePointCloud = !_enablePointCloud;
+            if (GUILayout.Button(_visualizePointCloud ? "Point Cloud: Enabled" : "Point Cloud: Disabled", _buttonStyle)) {
+              _visualizePointCloud = !_visualizePointCloud;
             }
           }
 
@@ -814,7 +822,7 @@ namespace MekinARCoreSamples {
           }
         }
       } else {
-        if (GUI.Button(new Rect(safe.x, safe.y, 256f, 36f * scale), "Open menu", _buttonStyle)) {
+        if (GUI.Button(new Rect(safe.x, safe.y, 256f * scale, 36f * scale), "Open menu", _buttonStyle)) {
           _menuIsOpen = true;
         }
       }
