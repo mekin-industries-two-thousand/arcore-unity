@@ -1,5 +1,8 @@
-﻿using System.Threading.Tasks;
+﻿using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Mekin.ArCore.Interop;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace Mekin.ArCore {
@@ -22,19 +25,30 @@ namespace Mekin.ArCore {
     /// <exception cref="ArOperationFailedException">Thrown if the <see cref="DatabaseRawBytes"/> cannot be deserialized
     /// to an <see cref="ArAugmentedImageDatabase"/>.</exception>
     public async Awaitable<ArAugmentedImageDatabase> DeserializeAsync(ArSession session) {
-      if (DatabaseRawBytes == null || DatabaseRawBytes.Length == 0) {
+      if (DatabaseRawBytes?.Length > 0) {
+        var handle = GCHandle.Alloc(DatabaseRawBytes, GCHandleType.Pinned);
+        using var result = new NativeArray<(ArStatus, ArAugmentedImageDatabase)>(1, Allocator.TempJob);
+
+        JobHandle job;
+        unsafe {
+          job = new DeserializeImageDatabaseJob {
+            Session = session,
+            DatabaseRawBytes = (byte*) handle.AddrOfPinnedObject(),
+            DatabaseRawBytesSize = DatabaseRawBytes.Length,
+            Output = result,
+          }.Schedule();
+        }
+
+        await Job.WhenComplete(job);
+        handle.Free();
+
+        var (status, imageDatabase) = result[0];
+        status.OrThrow("Unable to deserialize augmented image database");
+
+        return imageDatabase;
+      } else {
         return ArAugmentedImageDatabase.Null;
       }
-
-      var bytes = DatabaseRawBytes;       // so we don't capture 'this' in the async lambda
-      ArAugmentedImageDatabase imageDatabase;
-      
-      // Docs say "this function takes about 10-20ms for a 5MB byte array. Run this in a
-      // background thread if this affects your application."
-      (await Task.Run(() => ArAugmentedImageDatabase.Deserialize(session, bytes, out imageDatabase)))
-        .OrThrow("Failed to deserialize augmented image database.");
-
-      return imageDatabase;
     }
   }
 }

@@ -33,16 +33,7 @@ namespace Mekin.ArCore {
       session.GetConfig(config);
 
       if (AugmentedImageDatabase) {
-        await Task.Run(() => {
-          if (ArAugmentedImageDatabase.Deserialize(session, AugmentedImageDatabase.DatabaseRawBytes,
-                out var imageDatabase)
-              .OrLogErrorFormat("Failed to deserialize image database: {0}")
-              .Success()) {
-            using (imageDatabase) {
-              config.SetAugmentedImageDatabase(session, imageDatabase);
-            }
-          }
-        });
+        config.SetAugmentedImageDatabase(session, await AugmentedImageDatabase.DeserializeAsync(session));
       } else {
         config.SetAugmentedImageDatabase(session, ArAugmentedImageDatabase.Null);
       }

@@ -16,7 +16,7 @@ namespace Mekin.ArCore {
   // todo(tim): ARCore manager should probably manage the entire lifecycle, including
   // - checking for availability and requesting install
   // - vulkan and opengl texture management
-  public class ARCoreManager : IDisposable {
+  public class ARCoreManager : IDisposable, IAsyncDisposable {
 
     public readonly ArSession Session;
     public readonly object Mutex = new();
@@ -35,6 +35,12 @@ namespace Mekin.ArCore {
       _commandBuffer.name = "ARCore Update";
     }
 
+    /// <summary>
+    /// Pauses and then destroys the session and associated objects.
+    /// </summary>
+    /// <remarks>
+    /// Session destruction can take several seconds. Consider using <see cref="DisposeAsync"/> instead.
+    /// </remarks>
     public void Dispose() {
       lock (Mutex) {
         _gcHandle.Free();
@@ -45,8 +51,28 @@ namespace Mekin.ArCore {
         // From the ARCore docs:
         // This function will take several seconds to complete. To prevent blocking the main thread, call
         // ArSession_pause on the main thread, and then call ArSession_destroy on a background thread.
-        Task.Run(() => Session.Dispose());
+        Session.Dispose();
       }
+    }
+
+    /// <summary>
+    /// Pauses and then destroys the session and associated objects.
+    /// </summary>
+    /// <remarks>
+    /// May take several seconds to complete. ARCore supports multiple sessions (only one can be active) so it is
+    /// safe to create and start a new session before this method completes.
+    /// </remarks>
+    public async ValueTask DisposeAsync() {
+      lock (Mutex) {
+        _gcHandle.Free();
+        _commandBuffer.Dispose();
+        Session.Pause();
+      }
+
+      // From the ARCore docs:
+      // This function will take several seconds to complete. To prevent blocking the main thread, call
+      // ArSession_pause on the main thread, and then call ArSession_destroy on a background thread.
+      await Session.DisposeAsync();
     }
 
     void EnqueueUpdate() {

@@ -14,81 +14,32 @@ using ImageConversion = Mekin.ArCore.ImageConversion;
 
 namespace MekinARCoreSamples {
   public class ARCore : MonoBehaviour {
-    [SerializeField] ARConfig _config;
+    [SerializeField] SessionConfig _config;
 
-    ARConfig Config {
-      get => _config;
-      set {
-        _config = value;
-        if (_arCoreManager != null) {
-          var session = _arCoreManager.Session;
-          if (session != ArSession.Null) {
-            using var config = new ArConfig(_arCoreManager.Session);
-            // Get the current config so that any future properties are not overwritten
-            session.GetConfig(config);
-
-            config.SetAugmentedFaceMode(session, _config.AugmentedFaceMode);
-            if (_config.AugmentedImageDatabase) {
-              if (ArAugmentedImageDatabase.Deserialize(session, _config.AugmentedImageDatabase.DatabaseRawBytes,
-                    out var imageDatabase)
-                  .OrLogErrorFormat("Failed to deserialize image database: {0}")
-                  .Success()) {
-                using (imageDatabase) {
-                  config.SetAugmentedImageDatabase(session, imageDatabase);
-                }
-              }
-            } else {
-              config.SetAugmentedImageDatabase(session, ArAugmentedImageDatabase.Null);
-            }
-          }
-        }
-      }
-    }
-    
     [Header("Camera")]
     [SerializeField] Camera _camera;
-    [SerializeField] ArCameraConfigFacingDirection _cameraFacingDirection;
     [SerializeField] ScriptableRendererData _rendererData;
-
-    [Header("Light estimation")]
-    [SerializeField] ArLightEstimationMode _lightEstimationMode;
-
-    [Header("Hardware")]
-    [SerializeField] ArFocusMode _focusMode;
-    [SerializeField] ArFlashMode _flashMode;
-    [SerializeField] ArImageStabilizationMode _imageStabilizationMode;
 
     [Header("Ray cast")]
     [SerializeField] Transform _hitTestObject;
 
-    [Header("Instant Placement")]
-    [SerializeField] ArInstantPlacementMode _instantPlacementMode;
-
     [Header("Anchors")]
-    [SerializeField] ArCloudAnchorMode _cloudAnchorMode;
     [SerializeField] Transform _anchorPrefab;
-    [SerializeField] ArGeospatialMode _geospatialMode;
-    [SerializeField] ArStreetscapeGeometryMode _streetscapeGeometryMode;
 
     [Header("Depth")]
-    [SerializeField] ArDepthMode _depthMode;
-    [SerializeField] ArSemanticMode _semanticMode;
     [SerializeField] Material _pointCloudMaterial;
     [SerializeField] bool _enablePointCloud;
     GraphicsBuffer _pointCloudGraphicsBuffer;
     static readonly int s_Points = Shader.PropertyToID("_Points");
 
     [Header("Plane Tracking")]
-    [SerializeField] ArPlaneFindingMode _planeFindingMode;
     [SerializeField] Transform _planePrefab;
 
     [Header("Image Tracking")]
-    [SerializeField] AugmentedImageDatabase _augmentedImageDatabase;
     [SerializeField] Transform _augmentedImagePrefab;
     bool _suppressImageUpdates;
 
     [Header("Face Tracking")]
-    [SerializeField] ArAugmentedFaceMode _augmentedFaceMode;
     [SerializeField] Transform _augmentedFacePrefab;
     [SerializeField] Transform _augmentedFaceRegionPrefab;
 
@@ -169,7 +120,7 @@ namespace MekinARCoreSamples {
 
     void OnDestroy() {
       _pointCloudGraphicsBuffer?.Release();
-      _arCoreManager?.Dispose();
+      _arCoreManager?.DisposeAsync();
       _vulkanCameraTexture?.Dispose();
       if (!_frame.IsNull) {
         _frame.Dispose();
@@ -746,39 +697,13 @@ namespace MekinARCoreSamples {
           if (ArSession.Create(out var session)
               .OrLogErrorFormat("ArSession creation failed: {0}")
               .Success()) {
-            using var config = new ArConfig(session);
+            using var config = await _config.ToArConfigAsync(session);
             config.SetUpdateMode(session, ArUpdateMode.Blocking);
-            config.SetLightEstimationMode(session, _lightEstimationMode);
-            config.SetFocusMode(session, _focusMode);
-            config.SetFlashMode(session, _flashMode);
-            config.SetPlaneFindingMode(session, _planeFindingMode);
-            config.SetInstantPlacementMode(session, _instantPlacementMode);
-            config.SetCloudAnchorMode(session, _cloudAnchorMode);
-            config.SetDepthMode(session, _depthMode);
-            config.SetGeospatialMode(session, _geospatialMode);
-            config.SetImageStabilizationMode(session, _imageStabilizationMode);
-            config.SetSemanticMode(session, _semanticMode);
-            config.SetStreetscapeGeometryMode(session, _streetscapeGeometryMode);
-            config.SetAugmentedFaceMode(session, _augmentedFaceMode);
-
-            if (_augmentedImageDatabase) {
-              var imageDatabaseStatus = ArAugmentedImageDatabase.Deserialize(session, _augmentedImageDatabase.DatabaseRawBytes,
-                out var imageDatabase);
-
-              using (imageDatabase) {
-                if (imageDatabaseStatus == ArStatus.Success) {
-                  Debug.Log($"Setting augmented image database with {imageDatabase.GetNumImages(session)} images");
-                  config.SetAugmentedImageDatabase(session, imageDatabase);
-                } else {
-                  Debug.LogError($"Failed to deserialize augmented image database: {imageDatabaseStatus}");
-                }
-              }
-            }
 
             using (var cameraConfigList = new ArCameraConfigList(session)) {
               using var manager = ACameraManager.Create();
               using var filter = new ArCameraConfigFilter(session);
-              filter.SetFacingDirection(session, _cameraFacingDirection);
+              filter.SetFacingDirection(session, _config.CameraFacingDirection);
               session.GetSupportedCameraConfigsWithFilter(filter, cameraConfigList);
               Debug.Log($"Camera configs: {cameraConfigList.GetSize(session)}");
               foreach (var cameraConfig in cameraConfigList.ToEnumerable(session)) {
@@ -871,7 +796,7 @@ namespace MekinARCoreSamples {
 
       if (_menuIsOpen) {
         using (new GUILayout.AreaScope(panel, GUIContent.none, GUI.skin.box)) {
-          if (_augmentedImageDatabase) {
+          if (_augmentedImages.Count > 0) {
             if (GUILayout.Button(_suppressImageUpdates ? "Image updates: Frozen" : "Image updates: Realtime",
                   _buttonStyle)) {
               _suppressImageUpdates = !_suppressImageUpdates;

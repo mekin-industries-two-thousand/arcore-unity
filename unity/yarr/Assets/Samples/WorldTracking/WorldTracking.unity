@@ -181,28 +181,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5f617f80f83c648a30d58cc0292102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArCore.TestCode
+  _config: {fileID: 11400000, guid: 29b4486d19ff6f347ad89aeecd6ffd6f, type: 2}
   _camera: {fileID: 330585545}
-  _cameraFacingDirection: 0
   _rendererData: {fileID: 11400000, guid: 65bc7dbf4170f435aa868c779acfb082, type: 2}
-  _lightEstimationMode: 0
-  _focusMode: 1
-  _flashMode: 0
-  _imageStabilizationMode: 0
   _hitTestObject: {fileID: 248070369}
-  _instantPlacementMode: 0
-  _cloudAnchorMode: 0
   _anchorPrefab: {fileID: 0}
-  _geospatialMode: 0
-  _streetscapeGeometryMode: 0
-  _depthMode: 0
-  _semanticMode: 0
   _pointCloudMaterial: {fileID: 2100000, guid: d27bea171ce0d274f90dd8771af7d92a, type: 2}
   _enablePointCloud: 1
-  _planeFindingMode: 3
   _planePrefab: {fileID: 5250967073631628609, guid: 6f8dd8066ed4dca4a81ee93e09844ba0, type: 3}
-  _augmentedImageDatabase: {fileID: -6635499618312605692, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
   _augmentedImagePrefab: {fileID: 2548904106235301737, guid: cb609e1802fcb9f44960bb6443771736, type: 3}
-  _augmentedFaceMode: 0
   _augmentedFacePrefab: {fileID: 0}
   _augmentedFaceRegionPrefab: {fileID: 0}
   _uiImage: {fileID: 0}

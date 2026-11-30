@@ -2,9 +2,11 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using static Mekin.ArCore.Interop.Api;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace Mekin.ArCore.Interop {
@@ -56,7 +58,7 @@ namespace Mekin.ArCore.Interop {
     }
   }
 
-  partial struct ArSession {
+  partial struct ArSession : IAsyncDisposable {
     public void SetDisplayGeometry(ScreenOrientation screenOrientation, int width, int height) =>
       SetDisplayGeometry(screenOrientation.ToASurfaceRotation(), width, height);
 
@@ -127,6 +129,10 @@ namespace Mekin.ArCore.Interop {
         return SetPlaybackDatasetUri(str.ToPointer());
       }
     }
+
+    public async ValueTask DisposeAsync() => await Job.WhenComplete(new DisposeSessionJob {
+      Session = this,
+    }.Schedule());
   }
 
   partial struct ArPose {
