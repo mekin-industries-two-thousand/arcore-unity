@@ -42,6 +42,11 @@
       "displayName": "Camera Image",
       "path": "Samples~/CameraImage",
       "description": "Gets the camera image CPU pixels and renders it to a UI texture."
+    },
+    {
+      "displayName": "Minimal",
+      "path": "Samples~/Minimal",
+      "description": "Shows the absolute minimum use of the API with as few helpers as possible."
     }
   ]
 }
