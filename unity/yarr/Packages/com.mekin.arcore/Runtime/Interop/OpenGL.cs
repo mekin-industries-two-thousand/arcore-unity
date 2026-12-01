@@ -15,7 +15,6 @@ namespace Mekin.ArCore.Interop {
     public const int GL_TEXTURE_WRAP_T = 0x2803;
     public const int GL_CLAMP_TO_EDGE = 0x812F;
 
-    public delegate void RenderCallback(int eventId);
     public delegate void RenderCallbackWithData(int eventId, IntPtr ptr);
 
     [MonoPInvokeCallback(typeof(RenderCallbackWithData))]
