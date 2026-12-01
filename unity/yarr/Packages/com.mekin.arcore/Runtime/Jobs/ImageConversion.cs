@@ -196,6 +196,8 @@ namespace Mekin.ArCore {
           nameof(destinationPixels));
       }
 
+      JobHandle job;
+
       if (color) {
         var planeCount = image.GetNumberOfPlanes(session);
         if (planeCount != 3)
@@ -215,7 +217,7 @@ namespace Mekin.ArCore {
         if (uPixelStride != vPixelStride)
           throw new InvalidDataException($"UV pixel stride mismatch {uPixelStride} != {vPixelStride}");
 
-        return new YuvToRgbaColorJob {
+        job = new YuvToRgbaColorJob {
           Options = options,
           Width = width,
           Height = height,
@@ -237,7 +239,7 @@ namespace Mekin.ArCore {
               $"Y plane must have at least {yRowStride * height} pixels but has {length}.");
           }
 
-          return new YuvToRgbaGrayscaleJob {
+          job = new YuvToRgbaGrayscaleJob {
             YRowStride = yRowStride,
             Width = width,
             Height = height,
@@ -247,6 +249,9 @@ namespace Mekin.ArCore {
           }.ScheduleParallel(height, 1, dependency);
         }
       }
+
+      JobHandle.ScheduleBatchedJobs(); // start immediately
+      return job;
     }
   }
 }
