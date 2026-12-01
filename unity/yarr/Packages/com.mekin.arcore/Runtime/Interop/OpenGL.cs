@@ -1,11 +1,71 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Mekin.ArCore.Interop {
+  public class RenderThreadUpdater : ISessionUpdater {
+    readonly SemaphoreSlim _semaphore = new(0, 1);
+    readonly CommandBuffer _cmdBuffer;
+    readonly RenderPluginAndDataCallback _callback = OnRenderEvent;
+
+    // Inputs to render thread work
+    ArSession _session;
+    ArFrame _frame;
+
+    // Ouptut
+    ArStatus _status;
+
+    delegate void RenderPluginAndDataCallback(int eventId, nint data);
+
+    [MonoPInvokeCallback(typeof(RenderPluginAndDataCallback))]
+    static void OnRenderEvent(int eventId, nint data) {
+      // Interpret the input data ptr as a GCHandle to ourselves
+      if (GCHandle.FromIntPtr(data).Target is RenderThreadUpdater self) {
+        self.Update();
+      }
+    }
+
+    void Update() {
+      _status = _session.Update(_frame);
+      _semaphore.Release();
+    }
+
+    public RenderThreadUpdater() {
+      _cmdBuffer = new() {
+        name = "ARCore Update"
+      };
+
+      _cmdBuffer.IssuePluginEventAndData(
+        callback: Marshal.GetFunctionPointerForDelegate(_callback),
+        eventID: 0, // not used
+        data: GCHandle.ToIntPtr(GCHandle.Alloc(this, GCHandleType.Weak)));
+    }
+
+    public ArStatus UpdateAndWaitForCompletion(ArSession session, ArFrame frame) {
+      // setup
+      _session = session;
+      _frame = frame;
+
+      // Enqueue update
+      Graphics.ExecuteCommandBuffer(_cmdBuffer);
+
+      // Wait for completion
+      _semaphore.Wait();
+
+      // Return result
+      return _status;
+    }
+
+    public void Dispose() {
+      _semaphore.Dispose();
+      _cmdBuffer.Dispose();
+    }
+  }
+
   public class OpenGLCameraTextureManager : ICameraTextureManager {
     public static async Awaitable<OpenGLCameraTextureManager> CreateAsync(int textureCount) =>
       new(await OpenGL.GenTexturesAsync(textureCount));

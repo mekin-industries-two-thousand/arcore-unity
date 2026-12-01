@@ -88,4 +88,13 @@ namespace Mekin.ArCore.Interop {
     ArFutureState GetState(ArSession session);
     bool Cancel(ArSession session);
   }
+
+  public interface ICameraTextureManager : IDisposable {
+    void OnResume(ArSession session);
+    bool TryGetTextureParameters(ArSession session, ArFrame frame, out int width, out int height, out nint nativeTex);
+  }
+
+  public interface ISessionUpdater : IDisposable {
+    ArStatus UpdateAndWaitForCompletion(ArSession session, ArFrame frame);
+  }
 }

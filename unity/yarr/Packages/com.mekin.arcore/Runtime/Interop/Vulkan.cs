@@ -19,6 +19,11 @@ namespace Mekin.ArCore.Interop {
     public static bool operator !=(vkImage lhs, vkImage rhs) => lhs._self != rhs._self;
   }
 
+  public class MainThreadUpdater : ISessionUpdater {
+    void IDisposable.Dispose() { }
+    public ArStatus UpdateAndWaitForCompletion(ArSession session, ArFrame frame) => session.Update(frame);
+  }
+
   public class VulkanCameraTextureManager : ICameraTextureManager {
     bool _disposed;
 
