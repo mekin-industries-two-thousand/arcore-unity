@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -21,37 +22,68 @@ namespace Mekin.ArCore.Interop {
     static void GenTexturesCallback(int count, IntPtr ptr) {
       LogErrors("clear last error");
 
+      if (eglGetCurrentContext() == IntPtr.Zero) {
+        // GL context is null; try again later.
+        return;
+      }
+
       var handle = GCHandle.FromIntPtr(ptr);
+      var tcs = (TaskCompletionSource<uint[]>) handle.Target;
+
+      if (tcs.Task.IsCompleted) {
+        Debug.LogWarning($"glGenTextures task already completed. Ignoring.");
+        return;
+      }
+
       try {
         var textures = new uint[count];
 
         unsafe {
           fixed (uint* arrayMemory = textures) {
-            glGenTextures(count, arrayMemory); LogErrors("glGenTextures");
+            glGenTextures(count, arrayMemory);
+            LogErrors("glGenTextures");
           }
         }
 
-        ((AwaitableCompletionSource<uint[]>)handle.Target).SetResult(textures);
-      } finally {
-        handle.Free();
+        Debug.Log($"Created {count} OpenGL textures: [{string.Join(", ", textures)}]");
+
+        tcs.SetResult(textures);
+      } catch (Exception e) {
+        tcs.SetException(e);
       }
     }
 
     static RenderCallbackWithData s_GenTexturesCallback = GenTexturesCallback;
 
-    public static Awaitable<uint[]> GenTexturesAsync(int count) {
-      var acs = new AwaitableCompletionSource<uint[]>();
-      var handle = GCHandle.Alloc(acs);
-
-      using (var cmd = new CommandBuffer()) {
-        cmd.IssuePluginEventAndData(
-          Marshal.GetFunctionPointerForDelegate(s_GenTexturesCallback),
-          count,
-          GCHandle.ToIntPtr(handle));
-        Graphics.ExecuteCommandBuffer(cmd);
+    public static async Task<uint[]> GenTexturesAsync(int count) {
+      if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.OpenGLES3) {
+        throw new InvalidOperationException(
+          $"This method requires the OpenGLES3 graphics backend. {SystemInfo.graphicsDeviceType} is not supported.");
       }
 
-      return acs.Awaitable;
+      var tcs = new TaskCompletionSource<uint[]>();
+      var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
+      var task = tcs.Task;
+
+      using var cmd = new CommandBuffer();
+      cmd.name = "Generate textures";
+
+      cmd.IssuePluginEventAndData(
+        Marshal.GetFunctionPointerForDelegate(s_GenTexturesCallback),
+        count,
+        GCHandle.ToIntPtr(handle));
+
+      while (!task.IsCompleted) {
+        // We call glGenTextures on the render thread, but this will fail if the gl context is null.
+        // The context may be null for a frame or two when resuming the app from the Android Permissions dialog, and
+        // it's common to call this method immediately after obtaining camera permission.
+        Graphics.ExecuteCommandBuffer(cmd);
+        await Awaitable.NextFrameAsync();
+      }
+
+      handle.Free();
+
+      return await task;
     }
 
     public static void LogErrors(object context) {
@@ -75,5 +107,8 @@ namespace Mekin.ArCore.Interop {
 
     [DllImport("GLESv3", EntryPoint = "glGetError")]
     public static extern void glTexParameteri(uint target, uint pname, int param);
+
+    [DllImport("EGL")]
+    public static extern IntPtr eglGetCurrentContext();
   }
 }
