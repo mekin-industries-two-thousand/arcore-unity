@@ -1,5 +1,4 @@
-﻿using System.Threading.Tasks;
-using Mekin.ArCore.Interop;
+﻿using Mekin.ArCore.Interop;
 using UnityEngine;
 
 namespace Mekin.ArCore {
