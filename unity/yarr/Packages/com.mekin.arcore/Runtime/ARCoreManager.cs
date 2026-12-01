@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using AOT;
 using Mekin.ArCore.Interop;
@@ -13,25 +14,72 @@ namespace Mekin.ArCore {
     RenderThread,
   }
 
-  // todo(tim): ARCore manager should probably manage the entire lifecycle, including
-  // - vulkan and opengl texture management
   public class ARCoreManager : IDisposable, IAsyncDisposable {
+    class SharedData {
+      public ArSession Session;
+      public ArFrame Frame;
+      public ArStatus Status;
+      public SemaphoreSlim Semaphore;
+    }
 
     public readonly ArSession Session;
-    public readonly object Mutex = new();
-    public bool IsUpdatePending => !_frame.IsNull;
-
     public UpdateMode UpdateMode = UpdateMode.RenderThread;
+    public readonly ICameraTextureManager TextureManager;
 
-    ArFrame _frame;
     GCHandle _gcHandle;
-    AwaitableCompletionSource<ArStatus> _acs = new();
     readonly CommandBuffer _commandBuffer = new();
+    readonly SemaphoreSlim _semaphore = new(0, 1);
+    readonly SharedData _sharedData = new();
 
-    public ARCoreManager(ArSession session) {
+    public ARCoreManager(ArSession session, ICameraTextureManager textureManager) {
       Session = session;
-      _gcHandle = GCHandle.Alloc(this);
+      TextureManager = textureManager;
+      _gcHandle = GCHandle.Alloc(_sharedData);
+
       _commandBuffer.name = "ARCore Update";
+      _commandBuffer.IssuePluginEventAndData(
+        Marshal.GetFunctionPointerForDelegate(s_onRenderEvent),
+        Time.frameCount,
+        GCHandle.ToIntPtr(_gcHandle));
+    }
+
+    public static async Awaitable<ICameraTextureManager> CreateTextureManagerAsync() => SystemInfo.graphicsDeviceType switch {
+      GraphicsDeviceType.OpenGLES3 => await OpenGLCameraTextureManager.CreateAsync(SystemInfo.graphicsMultiThreaded ? 2 : 1),
+      GraphicsDeviceType.Vulkan => new VulkanCameraTextureManager(),
+      _ => new NullCameraTextureManager(),
+    };
+
+    public static async Awaitable<ARCoreManager> CreateAsync(ArSession session, ArConfig config) {
+      // This manager uses the "blocking" mode to synchronize Unity and AR frames.
+      config.SetUpdateMode(session, ArUpdateMode.Blocking);
+
+      switch (SystemInfo.graphicsDeviceType) {
+        case GraphicsDeviceType.OpenGLES3:
+          // Note: Unlike the Vulkan texture update mode, the OpenGL update mode requires the app to supply
+          // OpenGL textures (this is done by the OpenGLCameraTextureManager).
+          // Even if you do not plan to render the camera texture, you must still create the textures for ARCore to use.
+          config.SetTextureUpdateMode(session, ArTextureUpdateMode.BindToTextureExternalOes);
+          break;
+        case GraphicsDeviceType.Vulkan:
+          config.SetTextureUpdateMode(session, ArTextureUpdateMode.ExposeHardwareBuffer);
+          break;
+        default:
+          Debug.LogError($"{SystemInfo.graphicsDeviceType} is not supported by ARCore.");
+          break;
+      }
+
+      // Configure the session after we pick a camera config, otherwise the configuration may fail
+      var status = session.Configure(config);
+      if (!status.Success())
+        throw new ArOperationFailedException(status, "Failed to configure ArSession");
+
+      status = session.Resume();
+      if (!status.Success())
+        throw new ArOperationFailedException(status, "Failed to start ArSession");
+
+      var textureManager = await CreateTextureManagerAsync();
+      textureManager.OnResume(session);
+      return new(session, textureManager);
     }
 
     /// <summary>
@@ -41,17 +89,16 @@ namespace Mekin.ArCore {
     /// Session destruction can take several seconds. Consider using <see cref="DisposeAsync"/> instead.
     /// </remarks>
     public void Dispose() {
-      lock (Mutex) {
-        _gcHandle.Free();
-        _commandBuffer.Dispose();
+      _gcHandle.Free();
+      _commandBuffer.Dispose();
+      Session.Pause();
+      TextureManager?.Dispose();
+      _semaphore.Dispose();
 
-        Session.Pause();
-
-        // From the ARCore docs:
-        // This function will take several seconds to complete. To prevent blocking the main thread, call
-        // ArSession_pause on the main thread, and then call ArSession_destroy on a background thread.
-        Session.Dispose();
-      }
+      // From the ARCore docs:
+      // This function will take several seconds to complete. To prevent blocking the main thread, call
+      // ArSession_pause on the main thread, and then call ArSession_destroy on a background thread.
+      Session.Dispose();
     }
 
     /// <summary>
@@ -62,11 +109,11 @@ namespace Mekin.ArCore {
     /// safe to create and start a new session before this method completes.
     /// </remarks>
     public async ValueTask DisposeAsync() {
-      lock (Mutex) {
-        _gcHandle.Free();
-        _commandBuffer.Dispose();
-        Session.Pause();
-      }
+      _gcHandle.Free();
+      _commandBuffer.Dispose();
+      Session.Pause();
+      TextureManager?.Dispose();
+      _semaphore.Dispose();
 
       // From the ARCore docs:
       // This function will take several seconds to complete. To prevent blocking the main thread, call
@@ -74,68 +121,64 @@ namespace Mekin.ArCore {
       await Session.DisposeAsync();
     }
 
-    void EnqueueUpdateOnRenderThread() {
-      _commandBuffer.Clear();
-      _commandBuffer.IssuePluginEventAndData(
-        Marshal.GetFunctionPointerForDelegate(s_onRenderEvent),
-        Time.frameCount,
-        GCHandle.ToIntPtr(_gcHandle));
-      Graphics.ExecuteCommandBuffer(_commandBuffer);
-    }
-
-    public Awaitable<ArStatus> UpdateAsync(ArFrame frame) {
+    public ArStatus Update(ArFrame frame, ARCoreCameraPassthroughRendererFeature rendererFeature) {
       if (frame.IsNull) {
         throw new ArgumentException($"The ArFrame must not be null.", nameof(frame));
       }
 
-      if (IsUpdatePending) {
-        throw new InvalidOperationException("There is already an update pending.");
+      if (!_gcHandle.IsAllocated) {
+        throw new ObjectDisposedException("GCHandle has been deallocated. Likely shutting down.");
       }
 
-      _acs.Reset();
+      _sharedData.Session = Session;
+      _sharedData.Frame = frame;
+      _sharedData.Semaphore = _semaphore;
 
       switch (UpdateMode) {
         case UpdateMode.MainThreadBlocking: {
-          _frame = frame;
-          UpdateArSession();
+          UpdateSession(_sharedData);
         } break;
         case UpdateMode.RenderThread: {
-          if (!_gcHandle.IsAllocated) {
-            throw new InvalidOperationException("GCHandle has been deallocated. Likely shutting down.");
-          }
-
-          _frame = frame;
-          EnqueueUpdateOnRenderThread();
+          // Call UpdateSession from the render thread
+          Graphics.ExecuteCommandBuffer(_commandBuffer);
+          _semaphore.Wait();
         } break;
       }
 
-      return _acs.Awaitable;
+      if (_sharedData.Status.Success()) {
+        Session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
+
+        if (rendererFeature && TextureManager != null && TextureManager.TryGetTextureParameters(
+              Session, frame, out var width, out var height, out var nativeTex)) {
+          Profiler.BeginSample("Render Params");
+          rendererFeature.UpdateTextureParameters(width, height, nativeTex, Util.ComputeDisplayTransform(Session, frame));
+          Profiler.EndSample();
+        }
+      }
+
+      return _sharedData.Status;
     }
 
     delegate void RenderPluginAndDataCallback(int eventId, nint data);
 
     // For OpenGL updates, this must be called on the render thread
     // We use CommandBuffer.IssuePluginEventAndData to accomplish this
-    void UpdateArSession() {
-      Profiler.BeginSample("Acquire mutex");
-      lock (Mutex) {
+    static void UpdateSession(SharedData sharedData) {
+      try {
+        Profiler.BeginSample("ArSession_update");
+        sharedData.Status = sharedData.Session
+          .Update(sharedData.Frame)
+          .OrLogErrorFormat("ARCore update => {0}");
+      } finally {
         Profiler.EndSample();
-        try {
-          Profiler.BeginSample("ArSession_update");
-          var status = Session.Update(_frame);
-          Profiler.EndSample();
-
-          _acs.SetResult(status);
-        } finally {
-          _frame = ArFrame.Null;
-        }
+        sharedData.Semaphore.Release();
       }
     }
 
     [MonoPInvokeCallback(typeof(RenderPluginAndDataCallback))]
     static void OnRenderEvent(int eventId, nint data) {
-      // Interpret the input data ptr as a GCHandle to ourself and invoke our UpdateARCore mehtod
-      ((ARCoreManager)GCHandle.FromIntPtr(data).Target).UpdateArSession();
+      // Interpret the input data ptr as a GCHandle to the thread data and invoke our UpdateARCore method
+      UpdateSession((SharedData)GCHandle.FromIntPtr(data).Target);
     }
 
     static RenderPluginAndDataCallback s_onRenderEvent = OnRenderEvent;

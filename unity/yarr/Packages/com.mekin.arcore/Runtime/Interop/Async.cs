@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
-using UnityEngine.Android;
 
 namespace Mekin.ArCore.Interop {
   public class ArException<T> : Exception where T : unmanaged, Enum {
@@ -180,53 +179,6 @@ namespace Mekin.ArCore.Interop {
       unsafe {
         return Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(future.AcquireResultCloudAnchorId(this));
       }
-    }
-  }
-
-  public enum PermissionStatus {
-    None,
-    Granted,
-    Denied,
-    RequestDismissed,
-  }
-
-  /// <summary>
-  /// This permission manager turns Unity's <see cref="PermissionCallbacks"/> object into an async/await API.
-  /// </summary>
-  /// <remarks>
-  /// This utility is provided for convenience. Note that you should generally handle all callbacks by a centralized
-  /// system rather than relying on multiple third-party plugins to manage them for you. This is because Android only
-  /// allows a single in-flight permission request; if an app makes multiple permission requests in rapid succession,
-  /// some may be ignored entirely, and will never invoke the relevant callback.
-  /// </remarks>
-  public class AsyncPermissionManager {
-    // This is Unity's mechanism for providing the result of the permission request
-    PermissionCallbacks _callbacks = new();
-    TaskCompletionSource<PermissionStatus> _tcs;
-
-    void SetResult(PermissionStatus status) {
-      var tcs = _tcs;
-      _tcs = null;
-      tcs.SetResult(status);
-    }
-
-    void PermissionDenied(string permission) => SetResult(PermissionStatus.Denied);
-    void PermissionGranted(string permission) => SetResult(PermissionStatus.Granted);
-    void PermissionRequestDismissed(string permission) => SetResult(PermissionStatus.RequestDismissed);
-
-    public AsyncPermissionManager() {
-      _callbacks.PermissionGranted += PermissionGranted;
-      _callbacks.PermissionDenied += PermissionDenied;
-      _callbacks.PermissionRequestDismissed += PermissionRequestDismissed;
-    }
-
-    public Task<PermissionStatus> RequestPermissionAsync(string permission) {
-      if (_tcs != null)
-        throw new InvalidOperationException($"A request is already pending.");
-
-      _tcs = new TaskCompletionSource<PermissionStatus>();
-      Permission.RequestUserPermission(permission, _callbacks);
-      return _tcs.Task;
     }
   }
 }
