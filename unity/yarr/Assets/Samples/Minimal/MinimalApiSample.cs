@@ -115,6 +115,8 @@ namespace MekinARCoreSamples {
         return;
       }
 
+      Util.SetFrameRate(_session);
+
       // Display geometry affects how ARCore transforms UV coordinates (used by Util.ComputeDisplayTransform)
       _session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
 

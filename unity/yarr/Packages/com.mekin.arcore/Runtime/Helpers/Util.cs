@@ -164,5 +164,13 @@ namespace Mekin.ArCore {
         Profiler.EndSample();
       }
     }
+
+    public static void SetFrameRate(ArSession session) {
+      using var cameraConfig = new ArCameraConfig(session);
+      session.GetCameraConfig(cameraConfig);
+      cameraConfig.GetFpsRange(session, out _, out var maxFps);
+      Application.targetFrameRate = maxFps;
+      QualitySettings.vSyncCount = 0; // must set to zero or targetFrameRate is ignored
+    }
   }
 }

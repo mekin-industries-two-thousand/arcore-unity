@@ -113,6 +113,8 @@ namespace Mekin.ArCore {
           rendererFeature.UpdateTextureParameters(width, height, nativeTex, Util.ComputeDisplayTransform(Session, frame));
           Profiler.EndSample();
         }
+
+        Util.SetFrameRate(Session);
       }
 
       return status;
