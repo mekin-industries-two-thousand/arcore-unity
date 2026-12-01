@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using Mekin.ArCore.Interop;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEngine;
@@ -17,7 +18,7 @@ namespace Mekin.ArCore.Editor {
       db.DatabaseRawBytes = File.ReadAllBytes(ctx.assetPath);
       db.ImageList = AssetDatabase.LoadAssetAtPath<AugmentedImageList>(GetImageListPath(ctx.assetPath));
 
-      ctx.AddObjectToAsset(nameof(AugmentedImageDatabase), db);
+      ctx.AddObjectToAsset("Mekin_ARCore_ImageDatabase", db);
       ctx.SetMainObject(db);
     }
   }

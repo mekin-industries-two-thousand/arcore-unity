@@ -22,7 +22,7 @@ MonoBehaviour:
   SemanticMode: 0
   DepthMode: 0
   CloudAnchorMode: 0
-  AugmentedImageDatabase: {fileID: -2690947262738217493, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
+  AugmentedImageDatabase: {fileID: 4206511848675275465, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
   AugmentedFaceMode: 0
   PlaneFindingMode: 3
   InstantPlacementMode: 0
