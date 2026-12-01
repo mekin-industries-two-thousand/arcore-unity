@@ -67,7 +67,7 @@ namespace Mekin.ArCore.Interop {
     public bool TryGetTextureParameters(ArSession session, ArFrame frame, out int width, out int height, out nint nativeTex) {
       if (IsAvailable && frame.GetHardwareBuffer(session, out AHardwareBuffer buffer).Success()) {
         // ARCore only guarantees the buffer until the next ArSession_update, and
-        // the render thread runs later. The plugin releases the reference.
+        // the render thread runs later. The native plugin releases the reference.
         buffer.Acquire();
 
         _cmd ??= new() {
