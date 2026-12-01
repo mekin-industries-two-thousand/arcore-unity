@@ -240,9 +240,7 @@ namespace MekinARCoreSamples {
           Debug.Assert(_cameraImageConversionData == null, "An image conversion is already in progress");
 
           using (new ProfilerScope("Camera Image")) {
-            Profiler.BeginSample("AcquireCameraImage");
             var status = frame.AcquireCameraImage(session, out var image);
-            Profiler.EndSample();
 
             if (status.Success()) {
               var width = image.GetWidth(session);
