@@ -65,7 +65,7 @@ namespace MekinARCoreSamples {
 
       // Create the ArSession. An ArSession acts like a "context" object; most functions take an ArSession as a parameter.
       if (!ArSession.Create(out _session)
-            .OrLogErrorFormat("Unable to create ArSession")
+            .OrLogErrorFormat("Unable to create ArSession: {0}")
             .Success()) {
         return;
       }
@@ -85,11 +85,11 @@ namespace MekinARCoreSamples {
         SetConfigurationOptions(config);
 
         if (!_session.Configure(config)
-              .OrLogErrorFormat("Unable to configure ArSession")
+              .OrLogErrorFormat("Unable to configure ArSession: {0}")
               .Success()) return;
 
         if (!_session.Resume()
-              .OrLogErrorFormat("Unable to resume ArSession")
+              .OrLogErrorFormat("Unable to resume ArSession: {0}")
               .Success()) return;
 
         _frame = new ArFrame(_session);
@@ -110,7 +110,7 @@ namespace MekinARCoreSamples {
 
     void Update() {
       if (_sessionUpdater == null || !_sessionUpdater.UpdateAndWaitForCompletion(_session, _frame)
-            .OrLogErrorFormat("ArSession update failed")
+            .OrLogErrorFormat("ArSession update failed: {0}")
             .Success()) {
         return;
       }
