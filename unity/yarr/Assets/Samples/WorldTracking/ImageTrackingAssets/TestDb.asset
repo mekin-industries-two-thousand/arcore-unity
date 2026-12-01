@@ -31,4 +31,4 @@ MonoBehaviour:
     PhysicalWidth: 0
     HasScore: 1
     Score: 40
-  _augmentedImageDatabase: {fileID: -6635499618312605692, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
+  _augmentedImageDatabase: {fileID: -2690947262738217493, guid: c79eeba3b7928f648b21d79f78e828b0, type: 3}
