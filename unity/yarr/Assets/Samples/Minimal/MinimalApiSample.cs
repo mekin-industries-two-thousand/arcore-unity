@@ -160,13 +160,14 @@ public class MinimalApiSample : MonoBehaviour {
 
     using var pose = new ArPose(_session);
 
-    // Update the camera
+    // Update the Unity camera transform and projection matrix
     using (var camera = _frame.AcquireCamera(_session)) {
-      camera.GetPose(_session, pose);
+      camera.GetDisplayOrientedPose(_session, pose);
       var cameraPose = pose.GetPose(_session);
 
       if (_camera) {
         _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
+        _camera.projectionMatrix = camera.GetProjectionMatrix(_session, _camera.nearClipPlane, _camera.farClipPlane);
       }
     }
 
