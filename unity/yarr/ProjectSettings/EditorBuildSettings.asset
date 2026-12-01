@@ -23,5 +23,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Samples/InstantPlacement/InstantPlacement.unity
     guid: 0193bf9aca7519240af5ed8bdefc2e2b
+  - enabled: 1
+    path: Assets/Samples/Minimal/Minimal.unity
+    guid: a44044347e5ae37449f75a28caf39f13
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

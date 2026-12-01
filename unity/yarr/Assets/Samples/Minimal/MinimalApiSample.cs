@@ -99,6 +99,8 @@ public class MinimalApiSample : MonoBehaviour {
             .OrLogErrorFormat("Unable to resume ArSession")
             .Success()) return;
 
+      _frame = new ArFrame(_session);
+
       _cameraTextureManager = await ARCoreManager.CreateTextureManagerAsync();
 
       // For OpenGL, ARCore requires that we provide the camera textures before the first call to ArSession.Update.
@@ -179,7 +181,7 @@ public class MinimalApiSample : MonoBehaviour {
           var type = plane.GetType(_session);
           var extents = new Vector2(plane.GetExtentX(_session), plane.GetExtentZ(_session));
 
-          Debug.Log($"Plane {plane.ToIntPtr()}: tracking_state={trackingState}, type={type}, extents={extents}, center_pose={centerPose}");
+          Debug.Log($"Plane 0x{(ulong)plane.ToIntPtr():x}: tracking_state={trackingState}, type={type}, extents={extents}, center_pose={centerPose}");
         }
       }
     }
