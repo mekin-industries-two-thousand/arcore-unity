@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Android;
@@ -316,36 +315,32 @@ namespace MekinARCoreSamples {
           using (new ProfilerScope("Point cloud")) {
             if (frame.AcquirePointCloud(session, out var pointCloud).Success()) {
               using (pointCloud) {
-                var count = pointCloud.GetNumberOfPoints(session);
-                if (count > 0) {
-                  if (_pointCloudGraphicsBuffer == null || _pointCloudGraphicsBuffer.count < count) {
+                var pointCloudData = pointCloud.GetDataSpan(session);
+                if (pointCloudData.Length > 0) {
+                  if (_pointCloudGraphicsBuffer == null || _pointCloudGraphicsBuffer.count < pointCloudData.Length) {
                     _pointCloudGraphicsBuffer?.Release();
 
                     // ARCore provides an array of Vector4s representing (x, y, z, confidence)
                     _pointCloudGraphicsBuffer = new(
                       GraphicsBuffer.Target.Structured,
                       GraphicsBuffer.UsageFlags.LockBufferForWrite,
-                      Mathf.NextPowerOfTwo(count),
+                      Mathf.NextPowerOfTwo(pointCloudData.Length),
                       stride: 16 /* sizeof(Vector4) */) {
                       name = "Point Cloud",
                     };
                   }
 
                   // Copy point cloud data directly into graphics buffer
-                  unsafe {
-                    UnsafeUtility.MemCpy(
-                      destination: _pointCloudGraphicsBuffer.LockBufferForWrite<Vector4>(0, count).GetUnsafePtr(),
-                      source: pointCloud.GetData(session),
-                      size: sizeof(Vector4) * count);
-                  }
-
-                  _pointCloudGraphicsBuffer.UnlockBufferAfterWrite<Vector4>(count);
+                  pointCloud
+                    .GetDataSpan(session)
+                    .CopyTo(_pointCloudGraphicsBuffer.LockBufferForWrite<Vector4>(0, pointCloudData.Length));
+                  _pointCloudGraphicsBuffer.UnlockBufferAfterWrite<Vector4>(pointCloudData.Length);
 
                   // Render
                   _pointCloudMaterial.SetBuffer(s_Points, _pointCloudGraphicsBuffer);
                   Graphics.RenderPrimitives(new RenderParams(_pointCloudMaterial) {
                     worldBounds = new Bounds(Vector3.zero, Vector3.one * 1000f)
-                  }, MeshTopology.Triangles, 6, count);
+                  }, MeshTopology.Triangles, 6, pointCloudData.Length);
                 }
               }
             }
