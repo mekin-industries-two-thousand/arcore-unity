@@ -326,7 +326,9 @@ namespace MekinARCoreSamples {
                       GraphicsBuffer.Target.Structured,
                       GraphicsBuffer.UsageFlags.LockBufferForWrite,
                       Mathf.NextPowerOfTwo(count),
-                      stride: 16 /* sizeof(Vector4) */);
+                      stride: 16 /* sizeof(Vector4) */) {
+                      name = "Point Cloud",
+                    };
                   }
 
                   // Copy point cloud data directly into graphics buffer
