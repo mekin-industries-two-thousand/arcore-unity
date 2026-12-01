@@ -86,8 +86,9 @@ public static class ARCore {
   }
 
   public static void AddMethodsFromPInvoke(Struct s, Method pinvoke, Overrides.FunctionOverride? @override) {
-    var method = new Method {
+    var method = new WrappedMethod {
       Modifiers = Modifier.Public,
+      OriginalMethod = pinvoke,
       Name = string.Join("", pinvoke.Name.Split('_').Skip(1)).Capitalize(),
       Type = pinvoke.Type,
     };

@@ -70,7 +70,9 @@ namespace Mekin.ArCore.Interop {
         // the render thread runs later. The plugin releases the reference.
         buffer.Acquire();
 
-        _cmd ??= new() {name = "ARCore Ycbcr to Rgb"};
+        _cmd ??= new() {
+          name = "ARCore Ycbcr to Rgb"
+        };
         _cmd.Clear();
         _cmd.IssuePluginEventAndData(Mekin_GetRenderEventFunc(), EventConvert, buffer.ToIntPtr());
         Graphics.ExecuteCommandBuffer(_cmd);
@@ -79,7 +81,9 @@ namespace Mekin.ArCore.Interop {
           Generation = generation;
 
           // nativeTex is a pointer to the vkImage handle (not the vkImage handle itself)
-          Marshal.StructureToPtr(image, _vkImageMemory, fDeleteOld: false);
+          unsafe {
+            *(vkImage*)_vkImageMemory = image;
+          }
           nativeTex = _vkImageMemory;
           return true;
         }

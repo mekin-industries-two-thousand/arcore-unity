@@ -186,7 +186,7 @@ namespace Mekin.ArCore.Interop {
 
   partial struct ArFrame {
     public unsafe ArStatus GetHardwareBuffer(ArSession session, out AHardwareBuffer outHardwareBuffer) {
-      var status = ArFrame_getHardwareBuffer(session, this, out var ptr);
+      var status = GetHardwareBuffer(session, out void* ptr);
       outHardwareBuffer = AHardwareBuffer.FromIntPtr((nint)ptr);
       return status;
     }

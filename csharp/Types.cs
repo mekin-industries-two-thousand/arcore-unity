@@ -172,6 +172,10 @@ public class Method : Member {
   }
 }
 
+public class WrappedMethod : Method {
+  public Method OriginalMethod;
+}
+
 public class Constructor : Method {
   public override string Decl => $"{Modifiers.ToKeywords().Append(Type.ToString()).JoinNotNullOrEmpty(' ')}({string.Join(", ", Parameters)})";
 }

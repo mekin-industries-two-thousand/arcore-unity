@@ -230,6 +230,7 @@ static class Program {
     // Add conversion operators for "polymorphic" types liike ArTrackable and ArFutures
     TypeRegistry.Instance.AddSubTypeMethodsAndConversions("ArTrackable", ARCore.Interfaces.Trackable);
     TypeRegistry.Instance.AddSubTypeMethodsAndConversions("ArFuture", ARCore.Interfaces.Future);
+    TypeRegistry.Instance.AddProfiler();
 
     Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects:");
 
@@ -416,7 +417,7 @@ static class Program {
     WriteFile(new CSharp.File {
       Comments = [_license],
       Namespace = "Mekin.ArCore.Interop",
-      AdditionalNamespaces = [pinvokes.Namespace],
+      AdditionalNamespaces = [pinvokes.Namespace, "UnityEngine.Profiling"],
       StaticUsings = [api.FullyQualifiedName],
       Renderables = [
         .. TypeRegistry.Instance.ARCoreEnums,

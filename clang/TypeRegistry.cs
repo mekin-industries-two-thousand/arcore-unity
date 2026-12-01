@@ -584,6 +584,37 @@ public class TypeRegistry {
     return csharpType;
   }
 
+  public void AddProfiler() {
+    foreach (var compoundType in ARCoreObjects.OfType<CompoundType>()) {
+      foreach (var method in compoundType.Renderables.OfType<WrappedMethod>()) {
+        var beginSample = $"Profiler.BeginSample(\"{method.OriginalMethod.Name}\");";
+        var endSample = "Profiler.EndSample();";
+
+        if (method.IsExpressionBodied) {
+          method.Body = method.Type == Primitive.Void || method.IsCtor
+            ? $"""
+               {beginSample}
+               {method.Body};
+               {endSample}
+               """
+            : $"""
+               {beginSample}
+               var returnValue = {method.Body};
+               {endSample}
+               return returnValue;
+               """;
+        } else {
+          var lines = method.Body!.Split('\n');
+          if (!lines[0].StartsWith("Profiler.Begin")) {
+            method.Body = string.Join('\n', [beginSample, .. lines.Take(lines.Length - 1), endSample, lines.Last()]);
+          }
+        }
+
+        method.IsExpressionBodied = false;
+      }
+    }
+  }
+
   public void AddSubTypeMethodsAndConversions(string baseTypename, Interface @interface) {
     var paramName = baseTypename.RemovePrefix("Ar").ToCamelCase();
     var baseType = (Struct) Get(baseTypename)!;
