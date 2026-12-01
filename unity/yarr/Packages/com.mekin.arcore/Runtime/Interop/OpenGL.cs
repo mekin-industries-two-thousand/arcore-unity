@@ -57,7 +57,7 @@ namespace Mekin.ArCore.Interop {
     public static async Task<uint[]> GenTexturesAsync(int count) {
       if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.OpenGLES3) {
         throw new InvalidOperationException(
-          $"This method requires the OpenGLES3 graphics backend. {SystemInfo.graphicsDeviceType} is not supported.");
+          $"This method requires the OpenGLES3 graphics API. {SystemInfo.graphicsDeviceType} is not supported.");
       }
 
       var tcs = new TaskCompletionSource<uint[]>();
