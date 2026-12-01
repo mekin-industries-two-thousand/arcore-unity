@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using static Mekin.ArCore.Interop.Api;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
@@ -556,7 +555,7 @@ namespace Mekin.ArCore.Interop {
     public Vector3 GetEnvironmentalHdrMainLightDirection(ArSession session) {
       unsafe {
         var outDirection3 = stackalloc float[3];
-        ArLightEstimate_getEnvironmentalHdrMainLightDirection(session, this, outDirection3);
+        GetEnvironmentalHdrMainLightDirection(session, outDirection3);
         return new(outDirection3[0], outDirection3[1], -outDirection3[2]);
       }
     }
@@ -564,7 +563,7 @@ namespace Mekin.ArCore.Interop {
     public Color GetEnvironmentalHdrMainLightIntensity(ArSession session) {
       unsafe {
         var outIntensity3 = stackalloc float[3];
-        ArLightEstimate_getEnvironmentalHdrMainLightIntensity(session, this, outIntensity3);
+        GetEnvironmentalHdrMainLightIntensity(session, outIntensity3);
         return new(outIntensity3[0], outIntensity3[1], outIntensity3[2]);
       }
     }
@@ -575,7 +574,7 @@ namespace Mekin.ArCore.Interop {
 
       unsafe {
         fixed (float* ptr = outCoefficients27) {
-          ArLightEstimate_getEnvironmentalHdrAmbientSphericalHarmonics(session, this, ptr);
+          GetEnvironmentalHdrAmbientSphericalHarmonics(session, ptr);
         }
       }
     }
