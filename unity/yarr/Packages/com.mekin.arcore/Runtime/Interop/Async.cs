@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 
@@ -83,33 +84,31 @@ namespace Mekin.ArCore.Interop {
     [MonoPInvokeCallback(typeof(ArResolveCloudAnchorCallback))]
     static unsafe void ResolveCloudAnchorCallback(void* context, ArAnchor anchor, ArCloudAnchorState cloudAnchorState) {
       var handle = GCHandle.FromIntPtr(new(context));
-      try {
-        var acs = (AwaitableCompletionSource<ArAnchor>)handle.Target;
-        if (cloudAnchorState != ArCloudAnchorState.Success) {
-          acs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
-        } else {
-          acs.SetResult(anchor);
-        }
-      } finally {
-        handle.Free();
+      var tcs = (TaskCompletionSource<ArAnchor>)handle.Target;
+      handle.Free();
+
+      if (cloudAnchorState != ArCloudAnchorState.Success) {
+        tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
+      } else {
+        tcs.SetResult(anchor);
       }
     }
 
     static readonly unsafe ArResolveCloudAnchorCallback _resolveCloudAnchorCallback = ResolveCloudAnchorCallback;
 
-    public Awaitable<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId) {
+    public Task<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId) {
       unsafe {
-        var acs = new AwaitableCompletionSource<ArAnchor>();
-        var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
+        var tcs = new TaskCompletionSource<ArAnchor>();
+        var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
         var status = ResolveCloudAnchorAsync(cloudAnchorId, GCHandle.ToIntPtr(handle).ToPointer(),
           _resolveCloudAnchorCallback, out _);
 
         if (status != ArStatus.Success) {
           handle.Free();
-          acs.SetException(new ArOperationFailedException(status, "Failed to resolve cloud anchor."));
+          tcs.SetException(new ArOperationFailedException(status, "Failed to resolve cloud anchor."));
         }
 
-        return acs.Awaitable;
+        return tcs.Task;
       }
     }
 
@@ -122,34 +121,32 @@ namespace Mekin.ArCore.Interop {
       return future.AcquireResultAnchor(this);
     }
 
-    public Awaitable<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays) {
+    public Task<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays) {
       unsafe {
-        var acs = new AwaitableCompletionSource<string>();
-        var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
+        var tcs = new TaskCompletionSource<string>();
+        var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
         var status = HostCloudAnchorAsync(anchor, ttlDays, GCHandle.ToIntPtr(handle).ToPointer(),
           _hostCloudAnchorCallback, out _);
 
         if (status != ArStatus.Success) {
           handle.Free();
-          acs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor."));
+          tcs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor."));
         }
 
-        return acs.Awaitable;
+        return tcs.Task;
       }
     }
 
     [MonoPInvokeCallback(typeof(ArHostCloudAnchorCallback))]
     static unsafe void HostCloudAnchorCallback(void* context, sbyte* cloudAnchorId, ArCloudAnchorState cloudAnchorState) {
       var handle = GCHandle.FromIntPtr(new(context));
-      try {
-        var acs = (AwaitableCompletionSource<string>)handle.Target;
-        if (cloudAnchorState != ArCloudAnchorState.Success) {
-          acs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
-        } else {
-          acs.SetResult(Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(cloudAnchorId));
-        }
-      } finally {
-        handle.Free();
+      var tcs = (TaskCompletionSource<string>)handle.Target;
+      handle.Free();
+
+      if (cloudAnchorState != ArCloudAnchorState.Success) {
+        tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
+      } else {
+        tcs.SetResult(Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(cloudAnchorId));
       }
     }
 

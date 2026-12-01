@@ -24,7 +24,6 @@ add_custom_command(
 
 # This is the main app library.
 add_library(GfxPluginMekin SHARED
-  # src/main/cpp/plugin_main.c
   src/main/cpp/arcore_vulkan_bridge.cpp
   ${SHADER_INC}
 )

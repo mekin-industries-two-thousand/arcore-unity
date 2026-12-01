@@ -17,7 +17,9 @@ namespace MekinARCoreSamples {
     ISessionUpdater _sessionUpdater;
     ARCoreCameraPassthroughRendererFeature _rendererFeature;
 
-    async Awaitable Start() {
+    void Start() => StartAsync().LogExceptionsAndForget();
+
+    async Awaitable StartAsync() {
       if (_rendererData) {
         _rendererData.TryGetRendererFeature(out _rendererFeature);
       }
@@ -55,8 +57,6 @@ namespace MekinARCoreSamples {
       if (!Permission.HasUserAuthorizedPermission(cameraPermission)) {
         var permissionManager = new AsyncPermissionManager();
         var permissionStatus = await permissionManager.RequestPermissionAsync(cameraPermission);
-        Debug.Log($"Camera permission {permissionStatus}");
-
         if (permissionStatus != PermissionStatus.Granted) {
           Debug.LogWarning($"Camera permisison not granted; cannot start ARCore.");
           return;
@@ -105,7 +105,7 @@ namespace MekinARCoreSamples {
       // Enable plane finding so we can do something interesting during the update
       config.SetPlaneFindingMode(_session, ArPlaneFindingMode.HorizontalAndVertical);
 
-      // Set other configuration options here ...
+      // ... set other configuration options here ...
     }
 
     void Update() {

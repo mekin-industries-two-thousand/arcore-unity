@@ -114,7 +114,9 @@ namespace MekinARCoreSamples {
       public void Dispose() => Profiler.EndSample();
     }
 
-    async Awaitable Start() {
+    void Start() => StartAsync().LogExceptionsAndForget();
+
+    async Awaitable StartAsync() {
       if (_hitTestObject) {
         _hitTestObject.gameObject.SetActive(false);
       }

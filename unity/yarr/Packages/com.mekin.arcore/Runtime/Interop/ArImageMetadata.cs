@@ -1,7 +1,7 @@
 ﻿using System;
 using static Unity.Collections.LowLevel.Unsafe.UnsafeUtility;
 
-namespace Mekin.ArCore {
+namespace Mekin.ArCore.Interop {
   public readonly struct ArImageMetadata_rational {
     /// Numerator in the rational data type of this metadata entry.
     public readonly int Numerator;

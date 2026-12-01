@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Android;
 
@@ -22,12 +23,12 @@ namespace MekinARCoreSamples {
   /// </remarks>
   public class AsyncPermissionManager {
     PermissionCallbacks _callbacks = new(); // Unity's mechanism for providing the result of the permission request
-    AwaitableCompletionSource<PermissionStatus> _acs;
+    TaskCompletionSource<PermissionStatus> _tcs;
 
     void SetResult(PermissionStatus status) {
-      var acs = _acs;
-      _acs = null;
-      acs.SetResult(status);
+      var tcs = _tcs;
+      _tcs = null;
+      tcs.SetResult(status);
     }
 
     void PermissionDenied(string permission) => SetResult(PermissionStatus.Denied);
@@ -40,13 +41,13 @@ namespace MekinARCoreSamples {
       _callbacks.PermissionRequestDismissed += PermissionRequestDismissed;
     }
 
-    public Awaitable<PermissionStatus> RequestPermissionAsync(string permission) {
-      if (_acs != null)
+    public Task<PermissionStatus> RequestPermissionAsync(string permission) {
+      if (_tcs != null)
         throw new InvalidOperationException($"A request is already pending.");
 
-      _acs = new();
+      _tcs = new();
       Permission.RequestUserPermission(permission, _callbacks);
-      return _acs.Awaitable;
+      return _tcs.Task;
     }
   }
 }
