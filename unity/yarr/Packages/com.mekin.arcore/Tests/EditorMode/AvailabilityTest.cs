@@ -36,6 +36,7 @@ namespace Mekin.ArCore.Tests.EditMode {
       };
     }
 
+    static async Task<T> ToTask<T>(Awaitable<T> awaitable) => await awaitable;
 
     [SetUp]
     public void SetUpTests() {
@@ -44,7 +45,7 @@ namespace Mekin.ArCore.Tests.EditMode {
       _requestInstallCalls = 0;
 
       // Begin the test
-      _task = ARCoreManager.InstallARCoreIfNecessary();
+      _task = ToTask(ARCoreManager.InstallARCoreIfNecessary());
       Assert.That(_callback, Is.Not.Null);
     }
 

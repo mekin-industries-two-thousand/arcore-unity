@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 
@@ -47,11 +46,11 @@ namespace Mekin.ArCore.Interop {
   }
 
   partial struct ArFuture {
-    public async Task<ArFutureState> WhenNotPendingAsync(ArSession session, CancellationToken cancellationToken = default) {
+    public async Awaitable<ArFutureState> WhenNotPendingAsync(ArSession session, CancellationToken cancellationToken = default) {
       var futureState = GetState(session);
       while (futureState == ArFutureState.Pending) {
         if (cancellationToken.IsCancellationRequested && Cancel(session)) {
-          throw new OperationCanceledException();
+          throw new OperationCanceledException(cancellationToken);
         }
 
         await Awaitable.NextFrameAsync();
@@ -63,16 +62,18 @@ namespace Mekin.ArCore.Interop {
   }
 
   partial struct ArSession {
-    public Task<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId, CancellationToken cancellationToken) {
+    public Awaitable<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId, CancellationToken cancellationToken) {
+      var acs = new AwaitableCompletionSource<ArAnchor>();
       if (cancellationToken.IsCancellationRequested) {
-        return Task.FromCanceled<ArAnchor>(cancellationToken);
+        acs.SetException(new OperationCanceledException(cancellationToken));
+        return acs.Awaitable;
       }
 
       unsafe {
         var status = ResolveCloudAnchorAsync(cloudAnchorId, null, null, out var future);
         if (status != ArStatus.Success) {
-          return Task.FromException<ArAnchor>(new ArOperationFailedException(status,
-            "Failed to resolve cloud anchor."));
+          acs.SetException(new ArOperationFailedException(status, "Failed to resolve cloud anchor."));
+          return acs.Awaitable;
         }
 
         return ResolveCloudAnchorAsync(future, cancellationToken);
@@ -83,11 +84,11 @@ namespace Mekin.ArCore.Interop {
     static unsafe void ResolveCloudAnchorCallback(void* context, ArAnchor anchor, ArCloudAnchorState cloudAnchorState) {
       var handle = GCHandle.FromIntPtr(new(context));
       try {
-        var tcs = (TaskCompletionSource<ArAnchor>)handle.Target;
+        var acs = (AwaitableCompletionSource<ArAnchor>)handle.Target;
         if (cloudAnchorState != ArCloudAnchorState.Success) {
-          tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
+          acs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
         } else {
-          tcs.SetResult(anchor);
+          acs.SetResult(anchor);
         }
       } finally {
         handle.Free();
@@ -96,23 +97,23 @@ namespace Mekin.ArCore.Interop {
 
     static readonly unsafe ArResolveCloudAnchorCallback _resolveCloudAnchorCallback = ResolveCloudAnchorCallback;
 
-    public Task<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId) {
+    public Awaitable<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId) {
       unsafe {
-        var tcs = new TaskCompletionSource<ArAnchor>();
-        var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
+        var acs = new AwaitableCompletionSource<ArAnchor>();
+        var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
         var status = ResolveCloudAnchorAsync(cloudAnchorId, GCHandle.ToIntPtr(handle).ToPointer(),
           _resolveCloudAnchorCallback, out _);
 
         if (status != ArStatus.Success) {
           handle.Free();
-          return Task.FromException<ArAnchor>(new ArOperationFailedException(status, "Failed to resolve cloud anchor."));
+          acs.SetException(new ArOperationFailedException(status, "Failed to resolve cloud anchor."));
         }
 
-        return tcs.Task;
+        return acs.Awaitable;
       }
     }
 
-    async Task<ArAnchor> ResolveCloudAnchorAsync(ArResolveCloudAnchorFuture future, CancellationToken cancellationToken) {
+    async Awaitable<ArAnchor> ResolveCloudAnchorAsync(ArResolveCloudAnchorFuture future, CancellationToken cancellationToken) {
       await ((ArFuture) future).WhenNotPendingAsync(this, cancellationToken);
 
       future.GetResultCloudAnchorState(this)
@@ -121,20 +122,19 @@ namespace Mekin.ArCore.Interop {
       return future.AcquireResultAnchor(this);
     }
 
-    public Task<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays) {
+    public Awaitable<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays) {
       unsafe {
-        var tcs = new TaskCompletionSource<string>();
-        var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
+        var acs = new AwaitableCompletionSource<string>();
+        var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
         var status = HostCloudAnchorAsync(anchor, ttlDays, GCHandle.ToIntPtr(handle).ToPointer(),
           _hostCloudAnchorCallback, out _);
 
         if (status != ArStatus.Success) {
           handle.Free();
-          return Task.FromException<string>(new ArOperationFailedException(status,
-            "Failed to host cloud anchor."));
+          acs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor."));
         }
 
-        return tcs.Task;
+        return acs.Awaitable;
       }
     }
 
@@ -142,11 +142,11 @@ namespace Mekin.ArCore.Interop {
     static unsafe void HostCloudAnchorCallback(void* context, sbyte* cloudAnchorId, ArCloudAnchorState cloudAnchorState) {
       var handle = GCHandle.FromIntPtr(new(context));
       try {
-        var tcs = (TaskCompletionSource<string>)handle.Target;
+        var acs = (AwaitableCompletionSource<string>)handle.Target;
         if (cloudAnchorState != ArCloudAnchorState.Success) {
-          tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
+          acs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
         } else {
-          tcs.SetResult(Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(cloudAnchorId));
+          acs.SetResult(Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(cloudAnchorId));
         }
       } finally {
         handle.Free();
@@ -155,22 +155,25 @@ namespace Mekin.ArCore.Interop {
 
     static unsafe ArHostCloudAnchorCallback _hostCloudAnchorCallback = HostCloudAnchorCallback;
 
-    public Task<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays, CancellationToken cancellationToken) {
+    public Awaitable<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays, CancellationToken cancellationToken) {
+      var acs = new AwaitableCompletionSource<string>();
       if (cancellationToken.IsCancellationRequested) {
-        return Task.FromCanceled<string>(cancellationToken);
+        acs.SetException(new OperationCanceledException(cancellationToken));
+        return acs.Awaitable;
       }
 
       unsafe {
         var status = HostCloudAnchorAsync(anchor, ttlDays, null, null, out var future);
         if (status != ArStatus.Success) {
-          return Task.FromException<string>(new ArOperationFailedException(status, "Failed to host cloud anchor."));
+          acs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor."));
+          return acs.Awaitable;
         }
 
         return HostCloudAnchorAsync(future, cancellationToken);
       }
     }
 
-    async Task<string> HostCloudAnchorAsync(ArHostCloudAnchorFuture future, CancellationToken cancellationToken) {
+    async Awaitable<string> HostCloudAnchorAsync(ArHostCloudAnchorFuture future, CancellationToken cancellationToken) {
       await ((ArFuture) future).WhenNotPendingAsync(this, cancellationToken);
 
       future.GetResultCloudAnchorState(this)

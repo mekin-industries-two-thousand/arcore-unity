@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 using UnityEngine.Android;
@@ -22,11 +21,11 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
-    public static async Task<ArStatus> RequestInstallAsync() {
+    public static async Awaitable<ArStatus> RequestInstallAsync() {
       var status = RequestInstall(userRequestedInstall: true, out var installStatus);
 
       while (status.Success() && installStatus == ArInstallStatus.InstallRequested) {
-        await Task.Yield();
+        await Awaitable.NextFrameAsync();
         status = RequestInstall(userRequestedInstall: false, out installStatus);
       }
 
@@ -41,21 +40,21 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
-    public static async Task<ArStatus> RequestInstallAsync(ArInstallBehavior installBehavior,
+    public static async Awaitable<ArStatus> RequestInstallAsync(ArInstallBehavior installBehavior,
       ArInstallUserMessageType messageType) {
       var status = RequestInstallCustom(userRequestedInstall: true, installBehavior, messageType, out var installStatus);
 
       while (status.Success() && installStatus == ArInstallStatus.InstallRequested) {
-        await Task.Yield();
+        await Awaitable.NextFrameAsync();
         status = RequestInstallCustom(userRequestedInstall: false, installBehavior, messageType, out installStatus);
       }
 
       return status;
     }
 
-    public static Task<ArAvailability> CheckAvailabilityAsync() {
-      var tcs = new TaskCompletionSource<ArAvailability>();
-      var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
+    public static Awaitable<ArAvailability> CheckAvailabilityAsync() {
+      var acs = new AwaitableCompletionSource<ArAvailability>();
+      var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
 
       var globalApplicationContext = IntPtr.Zero;
 
@@ -81,14 +80,14 @@ namespace Mekin.ArCore.Interop {
         AndroidJNI.DeleteGlobalRef(globalApplicationContext);
       }
 
-      return tcs.Task;
+      return acs.Awaitable;
     }
 
     [MonoPInvokeCallback(typeof(ArAvailabilityCallback))]
     static unsafe void AvailabilityCallback(void* callbackContext, ArAvailability availability) {
       var handle = GCHandle.FromIntPtr(new(callbackContext));
       try {
-        ((TaskCompletionSource<ArAvailability>)handle.Target).SetResult(availability);
+        ((AwaitableCompletionSource<ArAvailability>)handle.Target).SetResult(availability);
       } finally {
         handle.Free();
       }

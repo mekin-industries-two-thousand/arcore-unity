@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -135,7 +134,7 @@ namespace Mekin.ArCore.Interop {
           }
         }
 
-        ((TaskCompletionSource<uint[]>)handle.Target).SetResult(textures);
+        ((AwaitableCompletionSource<uint[]>)handle.Target).SetResult(textures);
       } finally {
         handle.Free();
       }
@@ -143,9 +142,9 @@ namespace Mekin.ArCore.Interop {
 
     static RenderCallbackWithData s_GenTexturesCallback = GenTexturesCallback;
 
-    public static Task<uint[]> GenTexturesAsync(int count) {
-      var tcs = new TaskCompletionSource<uint[]>();
-      var handle = GCHandle.Alloc(tcs);
+    public static Awaitable<uint[]> GenTexturesAsync(int count) {
+      var acs = new AwaitableCompletionSource<uint[]>();
+      var handle = GCHandle.Alloc(acs);
 
       using (var cmd = new CommandBuffer()) {
         cmd.IssuePluginEventAndData(
@@ -155,7 +154,7 @@ namespace Mekin.ArCore.Interop {
         Graphics.ExecuteCommandBuffer(cmd);
       }
 
-      return tcs.Task;
+      return acs.Awaitable;
     }
 
     public static void LogErrors(object context) {

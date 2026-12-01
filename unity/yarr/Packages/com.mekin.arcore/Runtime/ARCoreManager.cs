@@ -132,7 +132,7 @@ namespace Mekin.ArCore {
     /// Note: If ARCore is listed as "required" in the AndroidManifest, then the availability check always returns
     /// <see cref="ArAvailability.SupportedInstalled"/>, regardless of device support or ARCore install status.
     /// </returns>
-    public static async Task<ArAvailability> InstallARCoreIfNecessary(
+    public static async Awaitable<ArAvailability> InstallARCoreIfNecessary(
       ArInstallBehavior installBehavior = ArInstallBehavior.Optional,
       ArInstallUserMessageType messageType = ArInstallUserMessageType.Application) {
       var availability = await ArCoreApk.CheckAvailabilityAsync();
