@@ -26,6 +26,12 @@ jobs:
         unityVersion: ['6000.6.8f1']   # add more editor versions here to test against several
 
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+
       - uses: actions/checkout@v4
         with:
           lfs: true
