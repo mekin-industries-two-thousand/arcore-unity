@@ -74,9 +74,24 @@ namespace Mekin.ArCore.Editor {
       }
     }
 
+    [SerializeField] bool _disableEntirePlugin;
+
+    public bool DisableEntirePlugin {
+      get => _disableEntirePlugin;
+      set {
+        _disableEntirePlugin = value;
+        Save();
+      }
+    }
+
     public void Save() => Save(saveAsText: true);
 
     static class Label {
+      public static readonly GUIContent DisableEntirePlugin = new("Disable Entire Plugin",
+        tooltip:
+        "When enabled, this will disable the entire Mekin ARCore plugin, removing native plugin dependencies from your Android build. " +
+        "This is useful when you intend to target other Android platforms and don't want ARCore to interfere.");
+
       public static readonly GUIContent ModifyGradle = new("Modify Gradle",
         tooltip: "When enabled, runs a build step that modifies the gradle file to include the ARCore libraries. " +
         "I recommend you enable this unless you want to manually customize your gradle file and don't want this process messing with it.");
@@ -124,20 +139,38 @@ namespace Mekin.ArCore.Editor {
         GUILayout.Label("Build settings", EditorStyles.boldLabel);
         using (new EditorGUI.IndentLevelScope(1))
         using (new EditorGUILayout.VerticalScope("box")) {
-          var requirementProp = _settingsObject.FindProperty(nameof(_requirement));
-          EditorGUILayout.PropertyField(requirementProp, Label.Requirement);
-          if ((ARCoreRequirement)requirementProp.enumValueIndex == ARCoreRequirement.Required) {
-            EditorGUILayout.HelpBox("When ARCore is required, ARCore always assumes it is running on a " +
-                                    "supported device. If you side-load an APK (e.g., Build and Run from Unity), ARCore " +
-                                    "does not check whether ARCore is actually installed and may falsely report that it is." +
-                                    "\n\n" +
-                                    "Although this is the as-designed behavior, it is surprising to many developers new to ARCore.",
-              MessageType.Warning);
+          var disabledProp = _settingsObject.FindProperty(nameof(_disableEntirePlugin));
+          using (new EditorGUI.DisabledGroupScope(disabled: disabledProp.boolValue)) {
+            var requirementProp = _settingsObject.FindProperty(nameof(_requirement));
+            EditorGUILayout.PropertyField(requirementProp, Label.Requirement);
+            if ((ARCoreRequirement) requirementProp.enumValueIndex == ARCoreRequirement.Required) {
+              EditorGUILayout.HelpBox("When ARCore is required, ARCore always assumes it is running on a " +
+                                      "supported device. If you side-load an APK (e.g., Build and Run from Unity), ARCore " +
+                                      "does not check whether ARCore is actually installed and may falsely report that it is." +
+                                      "\n\n" +
+                                      "Although this is the as-designed behavior, it is surprising to many developers new to ARCore.",
+                MessageType.Warning);
+            }
+
+            EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyGradle)), Label.ModifyGradle);
+            EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyAndroidManifest)),
+              Label.ModifyAndroidManifest);
+            EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_cloudApiKey)), Label.CloudApiKey);
           }
 
-          EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyGradle)), Label.ModifyGradle);
-          EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyAndroidManifest)), Label.ModifyAndroidManifest);
-          EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_cloudApiKey)), Label.CloudApiKey);
+          EditorGUILayout.PropertyField(disabledProp, Label.DisableEntirePlugin);
+          if (disabledProp.boolValue) {
+            EditorGUILayout.HelpBox("Enabling this option basically means \"stop messing with my build\":\n" +
+                                    "1. Native plugins from this package will be excluded from the build.\n" +
+                                    "2. No modifications will be made to the AndroidManifest.\n" +
+                                    "3. No modifications will be made to the Gradle file.\n" +
+                                    "\n" +
+                                    "This is done to avoid conflicts with other platforms, plugins, and packages. " +
+                                    "If you previously built with this plugin enabled, there may be stale entries in your AndroidManifest and/or Gradle file. " +
+                                    "Disabling the plugin does not remove them. " +
+                                    "I recommend you perform a clean build after enabling this option.",
+              MessageType.Warning);
+          }
         }
 
         if (GUILayout.Button("Update custom AndroidManifest")) {

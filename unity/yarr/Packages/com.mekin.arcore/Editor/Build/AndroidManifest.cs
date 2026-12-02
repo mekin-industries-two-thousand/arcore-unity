@@ -11,7 +11,7 @@ namespace Mekin.ArCore.Editor {
     public int callbackOrder => 0;
 
     public void OnPostGenerateGradleAndroidProject(string path) {
-      if (Settings.instance.ModifyAndroidManifest) {
+      if (Settings.instance.ModifyAndroidManifest && !Settings.instance.DisableEntirePlugin) {
         ModifyAndroidManifest(Path.Combine(path, "src", "main", "AndroidManifest.xml"));
       }
     }
