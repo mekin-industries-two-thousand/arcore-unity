@@ -1,5 +1,6 @@
 ﻿using System;
 using Mekin.ArCore.Interop;
+using UnityEngine;
 
 namespace Mekin.ArCore {
   public interface ICameraTextureManager : IDisposable {
@@ -9,6 +10,10 @@ namespace Mekin.ArCore {
 
   public interface ISessionUpdater : IDisposable {
     ArStatus UpdateAndWaitForCompletion(ArSession session, ArFrame frame);
+  }
+
+  public interface IPassthroughRenderer : IDisposable {
+    void UpdateTextureParameters(int width, int height, IntPtr nativeTex, in Matrix4x4 displayTransform);
   }
 
   public class NullUpdater : ISessionUpdater {

@@ -1,6 +1,7 @@
 using System;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
+using Mekin.ArCore.Urp;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.Rendering;
@@ -120,11 +121,11 @@ namespace MekinARCoreSamples {
       // Display geometry affects how ARCore transforms UV coordinates (used by Util.ComputeDisplayTransform)
       _session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
 
-      // Update passthrough camera renderer
-      if (_rendererFeature && _cameraTextureManager != null && _cameraTextureManager.TryGetTextureParameters(
-            _session, _frame, out var width, out var height, out var nativeTex)) {
-        _rendererFeature.UpdateTextureParameters(width, height, nativeTex,
-          Util.ComputeDisplayTransform(_session, _frame));
+      // Render passthrough
+      if (_rendererFeature &&
+          _cameraTextureManager != null &&
+          _cameraTextureManager.TryGetTextureParameters(_session, _frame, out var width, out var height, out var nativeTex)) {
+        _rendererFeature.UpdateTextureParameters(width, height, nativeTex, Util.ComputeDisplayTransform(_session, _frame));
       }
 
       using var pose = new ArPose(_session);

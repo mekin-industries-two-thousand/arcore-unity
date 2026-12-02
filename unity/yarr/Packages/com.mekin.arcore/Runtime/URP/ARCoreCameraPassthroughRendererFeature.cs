@@ -4,8 +4,8 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Rendering.RenderGraphModule;
 
-namespace Mekin.ArCore {
-  public class ARCoreCameraPassthroughRendererFeature : ScriptableRendererFeature {
+namespace Mekin.ArCore.Urp {
+  public class ARCoreCameraPassthroughRendererFeature : ScriptableRendererFeature, IPassthroughRenderer {
     static readonly int s_Texture = Shader.PropertyToID("_ArCameraTexture");
     static readonly int s_DisplayTransform = Shader.PropertyToID("_DisplayTransform");
     static readonly int s_CrossFade = Shader.PropertyToID("_CrossFade");
@@ -28,7 +28,6 @@ namespace Mekin.ArCore {
           Destroy(_cameraTexture);
         }
 
-        Debug.Log($"Creating external texture");
         _cameraTexture = Texture2D.CreateExternalTexture(
           width,
           height,
@@ -41,6 +40,7 @@ namespace Mekin.ArCore {
         _cameraTexture.filterMode = FilterMode.Bilinear;
         _cameraTexture.hideFlags = HideFlags.HideAndDontSave;
       } else {
+        // OpenGL uses a ring buffer of textures, so the active one changes every frame
         _cameraTexture.UpdateExternalTexture(nativeTex);
       }
 
