@@ -11,6 +11,8 @@ env:
   PACKAGE_PATH: unity/yarr/Packages/com.mekin.arcore
   # Required in package mode ('auto' is not allowed because there's no ProjectVersion.txt).
   UNITY_VERSION: 6000.6.8f1
+  GAME_CI_COVERAGE_ENABLED: 'false' # Workaround for https://github.com/game-ci/unity-test-runner/issues/347
+
 
 jobs:
   test:
@@ -43,8 +45,8 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_CI_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_CI_PASSWORD }}
         with:
-          coverageEnabled: false    # doesn't compile in Unity 6.6
           packageMode: true
+          #coverageEnabled: false    # code coverage doesn't compile in Unity 6.6, and coverageEnabled is broken in the game-ci test running (https://github.com/game-ci/unity-test-runner/issues/347)
           projectPath: ${{ env.PACKAGE_PATH }}
           unityVersion: ${{ matrix.unityVersion }}
           testMode: ${{ matrix.testMode }}
