@@ -101,7 +101,6 @@ namespace Mekin.ArCore.Interop {
         var names = stackalloc uint[textures.Length];
         for (var i = 0; i < textures.Length; i++) {
           names[i] = (uint)textures[i].GetNativeTexturePtr();
-          Debug.Log($"SetCameraTexture: {names[i]}");
         }
 
         SetCameraTextureNames(textures.Length, names);
@@ -741,17 +740,23 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
-    public NativeArray<Vector2> GetPolygon(ArSession session, Allocator allocator) {
+    /// <summary>
+    /// Gets the raw, right-handed, polygon.
+    /// </summary>
+    /// <remarks>
+    /// The polygon points are in the x-z plane (so the `y` coordinatge of the returned Vector2 is the Z coordinate).
+    /// To transform this into Unity's left-handeded coordinate system, you must negate the Z element:
+    /// (x, y) => (x, -y)
+    /// </remarks>
+    /// <param name="session"></param>
+    /// <param name="allocator"></param>
+    /// <returns></returns>
+    public NativeArray<Vector2> GetRawPolygon(ArSession session, Allocator allocator) {
       var numberOfFloats = GetPolygonSize(session);
       var polygon = new NativeArray<Vector2>(numberOfFloats / 2, allocator, NativeArrayOptions.UninitializedMemory);
 
       unsafe {
         GetPolygon(session, (float*)polygon.GetUnsafePtr());
-      }
-
-      // Flip "z" (2d boundary is defined in the xz plane)
-      for (int i = 0; i < polygon.Length; i++) {
-        polygon[i] = new(polygon[i].x, -polygon[i].y);
       }
 
       return polygon;

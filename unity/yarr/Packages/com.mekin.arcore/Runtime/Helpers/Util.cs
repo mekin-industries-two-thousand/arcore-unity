@@ -113,7 +113,7 @@ namespace Mekin.ArCore {
         }
 
         // Use a native array to avoid GC allocations
-        using var polygon = plane.GetPolygon(session, Allocator.Temp);
+        using var polygon = plane.GetRawPolygon(session, Allocator.Temp);
 
         // The plane polygon is defined in the x-z plane around (0, 0) with normal pointing up (+y).
         // The mesh's GameObject is transformed by the plane's center point.
@@ -122,7 +122,7 @@ namespace Mekin.ArCore {
         using var vertexArray = new NativeArray<Vector3>(polygon.Length + 1, Allocator.Temp);
         var vertices = vertexArray;
         for (var i = 0; i < polygon.Length; i++) {
-          vertices[i] = new(polygon[i].x, 0, polygon[i].y);
+          vertices[i] = new(polygon[i].x, 0, -polygon[i].y);
         }
         // intentionally leave the last one at zero
 
