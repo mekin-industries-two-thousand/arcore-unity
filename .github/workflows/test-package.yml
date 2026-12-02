@@ -43,6 +43,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_CI_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_CI_PASSWORD }}
         with:
+          coverageEnabled: false    # doesn't compile in Unity 6.6
           packageMode: true
           projectPath: ${{ env.PACKAGE_PATH }}
           unityVersion: ${{ matrix.unityVersion }}
