@@ -584,8 +584,8 @@ public class TypeRegistry {
     return csharpType;
   }
 
-  public void AddProfiler() {
-    foreach (var compoundType in ARCoreObjects.OfType<CompoundType>()) {
+  public void AddProfileMarkers(IEnumerable<CSharp.Type> types) {
+    foreach (var compoundType in types.OfType<CompoundType>()) {
       foreach (var method in compoundType.Renderables.OfType<WrappedMethod>()) {
         var beginSample = $"Profiler.BeginSample(\"{method.OriginalMethod.Name}\");";
         var endSample = "Profiler.EndSample();";

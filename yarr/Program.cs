@@ -230,7 +230,8 @@ static class Program {
     // Add conversion operators for "polymorphic" types liike ArTrackable and ArFutures
     TypeRegistry.Instance.AddSubTypeMethodsAndConversions("ArTrackable", ARCore.Interfaces.Trackable);
     TypeRegistry.Instance.AddSubTypeMethodsAndConversions("ArFuture", ARCore.Interfaces.Future);
-    TypeRegistry.Instance.AddProfiler();
+    TypeRegistry.Instance.AddProfileMarkers(TypeRegistry.Instance.ARCoreObjects);
+    TypeRegistry.Instance.AddProfileMarkers(TypeRegistry.Instance.ARCoreStatics);
 
     Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects:");
 

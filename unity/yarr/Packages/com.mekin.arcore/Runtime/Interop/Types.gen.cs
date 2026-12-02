@@ -3081,17 +3081,43 @@ namespace Mekin.ArCore.Interop {
   }
 
   public static partial class ArCoreApk {
-    public static unsafe void CheckAvailability(void* env, void* context, out ArAvailability outAvailability) => ArCoreApk_checkAvailability(env, context, out outAvailability);
-    public static unsafe void CheckAvailabilityAsync(void* env, void* applicationContext, void* callbackContext, ArAvailabilityCallback callback) => ArCoreApk_checkAvailabilityAsync(env, applicationContext, callbackContext, callback);
-    public static unsafe ArStatus RequestInstall(void* env, void* applicationActivity, int userRequestedInstall, out ArInstallStatus outInstallStatus) => ArCoreApk_requestInstall(env, applicationActivity, userRequestedInstall, out outInstallStatus);
-    public static unsafe ArStatus RequestInstallCustom(void* env, void* applicationActivity, int userRequestedInstall, ArInstallBehavior installBehavior, ArInstallUserMessageType messageType, out ArInstallStatus outInstallStatus) => ArCoreApk_requestInstallCustom(env, applicationActivity, userRequestedInstall, installBehavior, messageType, out outInstallStatus);
+    public static unsafe void CheckAvailability(void* env, void* context, out ArAvailability outAvailability) {
+      Profiler.BeginSample("ArCoreApk_checkAvailability");
+      ArCoreApk_checkAvailability(env, context, out outAvailability);
+      Profiler.EndSample();
+    }
+    public static unsafe void CheckAvailabilityAsync(void* env, void* applicationContext, void* callbackContext, ArAvailabilityCallback callback) {
+      Profiler.BeginSample("ArCoreApk_checkAvailabilityAsync");
+      ArCoreApk_checkAvailabilityAsync(env, applicationContext, callbackContext, callback);
+      Profiler.EndSample();
+    }
+    public static unsafe ArStatus RequestInstall(void* env, void* applicationActivity, int userRequestedInstall, out ArInstallStatus outInstallStatus) {
+      Profiler.BeginSample("ArCoreApk_requestInstall");
+      var returnValue = ArCoreApk_requestInstall(env, applicationActivity, userRequestedInstall, out outInstallStatus);
+      Profiler.EndSample();
+      return returnValue;
+    }
+    public static unsafe ArStatus RequestInstallCustom(void* env, void* applicationActivity, int userRequestedInstall, ArInstallBehavior installBehavior, ArInstallUserMessageType messageType, out ArInstallStatus outInstallStatus) {
+      Profiler.BeginSample("ArCoreApk_requestInstallCustom");
+      var returnValue = ArCoreApk_requestInstallCustom(env, applicationActivity, userRequestedInstall, installBehavior, messageType, out outInstallStatus);
+      Profiler.EndSample();
+      return returnValue;
+    }
   }
 
   public static partial class ArString {
-    public static unsafe void Release(sbyte* str) => ArString_release(str);
+    public static unsafe void Release(sbyte* str) {
+      Profiler.BeginSample("ArString_release");
+      ArString_release(str);
+      Profiler.EndSample();
+    }
   }
 
   public static partial class ArByteArray {
-    public static unsafe void Release(byte* byteArray) => ArByteArray_release(byteArray);
+    public static unsafe void Release(byte* byteArray) {
+      Profiler.BeginSample("ArByteArray_release");
+      ArByteArray_release(byteArray);
+      Profiler.EndSample();
+    }
   }
 }

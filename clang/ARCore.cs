@@ -69,7 +69,8 @@ public static class ARCore {
       }
     }
 
-    var method = new Method {
+    var method = new WrappedMethod {
+      OriginalMethod = pinvoke,
       Modifiers = Modifier.Public | Modifier.Static,
       Name = string.Join("", pinvoke.Name.Split('_').Skip(1)).Capitalize(),
       Type = pinvoke.Type,
