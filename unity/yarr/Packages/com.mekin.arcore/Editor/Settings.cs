@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -84,6 +85,16 @@ namespace Mekin.ArCore.Editor {
       }
     }
 
+    [SerializeField] WelcomeDialogState _welcomeDialogState;
+
+    public WelcomeDialogState WelcomeDialogState {
+      get => _welcomeDialogState;
+      set {
+        _welcomeDialogState = value;
+        Save();
+      }
+    }
+
     public void Save() => Save(saveAsText: true);
 
     static class Label {
@@ -118,6 +129,15 @@ namespace Mekin.ArCore.Editor {
                  "(https://github.com/google-ar/arcore-android-sdk/tree/main/tools/arcoreimg). " +
                  "This option is provided for convenience, but you can also download or otherwise obtain them manually " +
                  "and reference them instead.");
+
+      public static readonly Texture2D Icon =
+        AssetDatabase.LoadAssetAtPath<Texture2D>("Packages/com.mekin.arcore/Editor/Icons/ARCorePlugin_Logo_64.png");
+
+      public static readonly GUIContent Version = new($"  Google ARCore SDK Version: {PInvoke.SdkVersion}", Icon);
+    }
+
+    static class Style {
+      public static readonly GUIStyle Panel = new(EditorStyles.helpBox);
     }
 
     public class MekinArCoreSettingsProvider : SettingsProvider {
@@ -134,11 +154,12 @@ namespace Mekin.ArCore.Editor {
         if (_settingsObject == null) return;
         _settingsObject.Update();
 
-        EditorGUILayout.LabelField($"ARCore SDK Version: {PInvoke.SdkVersion}");
-
+        EditorGUILayout.LabelField(Label.Version, new GUIStyle(EditorStyles.label) {
+          alignment = TextAnchor.MiddleLeft,
+        }, GUILayout.Height(Label.Icon.height));
         GUILayout.Label("Build settings", EditorStyles.boldLabel);
         using (new EditorGUI.IndentLevelScope(1))
-        using (new EditorGUILayout.VerticalScope("box")) {
+        using (new EditorGUILayout.VerticalScope(Style.Panel)) {
           var disabledProp = _settingsObject.FindProperty(nameof(_disableEntirePlugin));
           using (new EditorGUI.DisabledGroupScope(disabled: disabledProp.boolValue)) {
             var requirementProp = _settingsObject.FindProperty(nameof(_requirement));

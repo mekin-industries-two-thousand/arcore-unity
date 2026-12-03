@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Mekin.ArCore {
   [CreateAssetMenu(menuName = "Mekin/ARCore/Config")]
+  [Icon("Packages/com.mekin.arcore/Editor/Icons/ARCoreSessionConfig@4x.png")]
   public class SessionConfig : ScriptableObject {
     [Header("Hardware")]
     public ArCameraConfigFacingDirection CameraFacingDirection; // todo(tim): Camera facing direction is part of the camera config, not the session config

@@ -5,6 +5,7 @@ using Unity.Jobs;
 using UnityEngine;
 
 namespace Mekin.ArCore {
+  [Icon("Packages/com.mekin.arcore/Editor/Icons/ARCoreImageDatabase@4x.png")]
   public class AugmentedImageDatabase : ScriptableObject {
     /// <summary>
     /// The serialized bytes of an <see cref="ArAugmentedImageDatabase"/>.

@@ -1,0 +1,27 @@
+﻿{
+  "name": "Mekin.ArCore.Urp.Editor",
+  "rootNamespace": "Mekin.ArCore.Urp.Editor",
+  "references": [
+    "Mekin.ArCore.Runtime",
+    "Mekin.ArCore.Urp.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "versionDefines": [
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "",
+      "define": "MEKIN_ARCORE_URP_EDITOR"
+    }
+  ],
+  "defineConstraints": [
+    "MEKIN_ARCORE_URP_EDITOR"
+  ],
+  "noEngineReferences": false
+}

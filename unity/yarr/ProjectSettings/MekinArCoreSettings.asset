@@ -18,3 +18,4 @@ MonoBehaviour:
   _cloudApiKey: 
   _arcoreimgPath: C:\Users\tim\code\yarr\unity\yarr\arcoreimg
   _disableEntirePlugin: 0
+  _welcomeDialogState: 1
