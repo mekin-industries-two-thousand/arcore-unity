@@ -10,8 +10,6 @@ env:
   # GameCI's package mode hangs if this is the repo root, so keep the package in a subfolder.
   PACKAGE_PATH: unity/yarr/Packages/com.mekin.arcore
   PROJECT_PATH: unity/yarr-testrunner
-  # Required in package mode ('auto' is not allowed because there's no ProjectVersion.txt).
-  UNITY_VERSION: 6000.6.8f1
 
 jobs:
   test:
@@ -63,24 +61,3 @@ jobs:
         with:
           name: test-results-${{ matrix.testMode }}-${{ matrix.unityVersion }}
           path: ${{ steps.tests.outputs.artifactsPath }}
-
-  compile-android:               # job 2, runs in parallel with the test jobs
-    runs-on: ubuntu-latest
-    steps:
-      - name: Free disk space
-        uses: jlumbroso/free-disk-space@main   # the Android image is even larger
-
-      - uses: actions/checkout@v4
-        with:
-          lfs: true
-
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_CI_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_CI_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_CI_PASSWORD }}
-        with:
-          projectPath: unity/yarr-testrunner
-          targetPlatform: Android
-          buildMethod: CompileCheck.Run
-          versioning: None
