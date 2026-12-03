@@ -19,7 +19,6 @@ namespace MekinARCoreSamples {
 
     [Header("Camera")]
     [SerializeField] Camera _camera;
-    [SerializeField] ScriptableRendererData _rendererData;
 
     [Header("Ray cast")]
     [SerializeField] Transform _hitTestObject;
@@ -122,12 +121,10 @@ namespace MekinARCoreSamples {
         _hitTestObject.gameObject.SetActive(false);
       }
 
-      if (_rendererData) {
-        if (_rendererData.TryGetRendererFeature(out _cameraPassthroughRendererFeature)) {
-          Debug.Log($"Got reference to {nameof(ARCoreCameraPassthroughRendererFeature)}");
-        } else {
-          Debug.LogError($"Unable to get render feature of type {nameof(ARCoreCameraPassthroughRendererFeature)}");
-        }
+      if (SampleUtil.TryGetRendererFeature(out _cameraPassthroughRendererFeature)) {
+        Debug.Log($"Got reference to {nameof(ARCoreCameraPassthroughRendererFeature)}");
+      } else {
+        Debug.LogError($"Unable to get render feature of type {nameof(ARCoreCameraPassthroughRendererFeature)}");
       }
 
       var availability = await ARCoreManager.InstallARCoreIfNecessary();

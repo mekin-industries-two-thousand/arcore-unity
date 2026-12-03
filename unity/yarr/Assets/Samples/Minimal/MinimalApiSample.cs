@@ -9,7 +9,6 @@ using UnityEngine.Rendering.Universal;
 
 namespace MekinARCoreSamples {
   public class MinimalApiSample : MonoBehaviour {
-    [SerializeField] ScriptableRendererData _rendererData;
     [SerializeField] Camera _camera;
 
     ArSession _session;
@@ -21,8 +20,8 @@ namespace MekinARCoreSamples {
     void Start() => StartAsync().LogExceptionsAndForget();
 
     async Awaitable StartAsync() {
-      if (_rendererData) {
-        _rendererData.TryGetRendererFeature(out _rendererFeature);
+      if (!SampleUtil.TryGetRendererFeature(out _rendererFeature)) {
+        Debug.LogWarning($"Unable to get passthrough renderer feature; passthrough will not be rendered.");
       }
 
       // ARCore requires either OpenGLES3 or Vulkan
