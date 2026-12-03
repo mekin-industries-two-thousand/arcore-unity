@@ -16,7 +16,7 @@ namespace Mekin.ArCore.Editor {
     public override void OnImportAsset(AssetImportContext ctx) {
       var db = ScriptableObject.CreateInstance<AugmentedImageDatabase>();
       db.DatabaseRawBytes = File.ReadAllBytes(ctx.assetPath);
-      db.ImageList = AssetDatabase.LoadAssetAtPath<AugmentedImageList>(GetImageListPath(ctx.assetPath));
+      db.ImageList = AssetDatabase.LoadAssetAtPath<AugmentedImageDatabaseList>(GetImageListPath(ctx.assetPath));
 
       ctx.AddObjectToAsset("Mekin_ARCore_ImageDatabase", db);
       ctx.SetMainObject(db);

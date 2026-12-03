@@ -3,14 +3,14 @@ using UnityEditorInternal;
 using UnityEngine;
 
 namespace Mekin.ArCore.Editor {
-  [CustomEditor(typeof(AugmentedImageList))]
-  public class AugmentedImageListEditor : UnityEditor.Editor {
+  [CustomEditor(typeof(AugmentedImageDatabaseList))]
+  public class AugmentedImageDatabaseListEditor : UnityEditor.Editor {
     Cli.Result? _lastResult;
 
     ReorderableList _entryList;
 
     void OnEnable() {
-      var entries = serializedObject.FindProperty(nameof(AugmentedImageList.Entries));
+      var entries = serializedObject.FindProperty(nameof(AugmentedImageDatabaseList.Entries));
 
       _entryList = new (
         serializedObject,
@@ -42,8 +42,8 @@ namespace Mekin.ArCore.Editor {
     }
   }
 
-  [CustomPropertyDrawer(typeof(AugmentedImageList.Entry))]
-  public class AugmentedImageListEntryPropertyDrawer : PropertyDrawer {
+  [CustomPropertyDrawer(typeof(AugmentedImageDatabaseList.Entry))]
+  public class AugmentedImageDatabaseListEntryPropertyDrawer : PropertyDrawer {
     static class Content {
       public static readonly GUIContent Name = new("Name");
       public static readonly GUIContent Source = new("Path of original image");
@@ -54,7 +54,7 @@ namespace Mekin.ArCore.Editor {
       var line = EditorGUIUtility.singleLineHeight;
       var spacing = EditorGUIUtility.standardVerticalSpacing;
 
-      var hasPhysicalWidth = property.FindPropertyRelative(nameof(AugmentedImageList.Entry.HasPhysicalWidth));
+      var hasPhysicalWidth = property.FindPropertyRelative(nameof(AugmentedImageDatabaseList.Entry.HasPhysicalWidth));
       return line * (hasPhysicalWidth.boolValue ? 3 : 2) + spacing * 2;
     }
 
@@ -69,10 +69,10 @@ namespace Mekin.ArCore.Editor {
         var row2 = new Rect(position.x, row1.yMax + spacing, position.width, line);
         var row3 = new Rect(position.x, row2.yMax + spacing, position.width, line);
 
-        var name = property.FindPropertyRelative(nameof(AugmentedImageList.Entry.Name));
-        var sourcePath = property.FindPropertyRelative(nameof(AugmentedImageList.Entry.SourcePath));
-        var hasPhysicalWidth = property.FindPropertyRelative(nameof(AugmentedImageList.Entry.HasPhysicalWidth));
-        var physicalWidth = property.FindPropertyRelative(nameof(AugmentedImageList.Entry.PhysicalWidthValue));
+        var name = property.FindPropertyRelative(nameof(AugmentedImageDatabaseList.Entry.Name));
+        var sourcePath = property.FindPropertyRelative(nameof(AugmentedImageDatabaseList.Entry.SourcePath));
+        var hasPhysicalWidth = property.FindPropertyRelative(nameof(AugmentedImageDatabaseList.Entry.HasPhysicalWidth));
+        var physicalWidth = property.FindPropertyRelative(nameof(AugmentedImageDatabaseList.Entry.PhysicalWidthValue));
 
         EditorGUI.PropertyField(row1, name, Content.Name);
         EditorGUI.PropertyField(row2, sourcePath, Content.Source);

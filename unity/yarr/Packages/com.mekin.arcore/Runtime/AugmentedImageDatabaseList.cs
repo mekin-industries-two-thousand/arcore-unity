@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Mekin.ArCore {
   [Icon("Packages/com.mekin.arcore/Editor/Icons/ARCoreImageDatabaseList@4x.png")]
-  public class AugmentedImageList : ScriptableObject {
+  public class AugmentedImageDatabaseList : ScriptableObject {
     [Serializable]
     public struct Entry {
       public string Name;

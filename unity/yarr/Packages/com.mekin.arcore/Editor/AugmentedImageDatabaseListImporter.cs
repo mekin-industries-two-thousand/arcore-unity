@@ -5,9 +5,9 @@ using UnityEngine;
 
 namespace Mekin.ArCore.Editor {
   [ScriptedImporter(1, "imgdb-imglist.txt")]
-  public class AugmentedImageListImporter : ScriptedImporter {
+  public class AugmentedImageDatabaseListImporter : ScriptedImporter {
     public override void OnImportAsset(AssetImportContext ctx) {
-      var asset = ScriptableObject.CreateInstance<AugmentedImageList>();
+      var asset = ScriptableObject.CreateInstance<AugmentedImageDatabaseList>();
       asset.Entries = File.ReadAllLines(ctx.assetPath)
         .Select(entry => {
           var elements = entry.Split('|');
@@ -17,7 +17,7 @@ namespace Mekin.ArCore.Editor {
               : null
             : null;
 
-          return new AugmentedImageList.Entry {
+          return new AugmentedImageDatabaseList.Entry {
             Name = elements.Length > 0 ? elements[0] : "",
             SourcePath = elements.Length > 1 ? elements[1] : "",
             HasPhysicalWidth = physicalWidth.HasValue,
@@ -25,7 +25,7 @@ namespace Mekin.ArCore.Editor {
           };
         }).ToArray();
 
-      ctx.AddObjectToAsset("Image List", asset);
+      ctx.AddObjectToAsset("Mekin_ARCore_ImageDatabaseList", asset);
       ctx.SetMainObject(asset);
     }
   }
