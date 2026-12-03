@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "com.mekin.arcore": "file:../../../../artifacts/com.mekin.arcore-1.57.0",
+    "com.unity.modules.androidjni": "1.0.0"
+  }
+}

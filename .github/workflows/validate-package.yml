@@ -1,4 +1,4 @@
-name: Test Packaging Pipeline
+name: Build Samples from Package
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [ "main" ]
 
 jobs:
-  validate-package:
+  pack:
     runs-on: ubuntu-latest
 
     env:
@@ -36,27 +36,93 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Pack and Sign package
-        run: upm pack artifacts/staging/com.mekin.arcore --organization-id "${{ secrets.UNITY_ORGANIZATION_ID }}" --destination artifacts/
+        run: upm pack artifacts/staging/com.mekin.arcore --organization-id "${{ secrets.UNITY_CI_ORGANIZATION_ID }}" --destination artifacts/
 
       - name: Inspect generated package
         run: |
           ls -lah artifacts/
 
-      - name: Inflate to release folder
-        run: |
-          mkdir -p artifacts/release
-          PACKAGE=$(find artifacts -maxdepth 1 -name "*.tgz" | head -n 1)
-          echo "Inflating $PACKAGE"
-          tar -xzf "$PACKAGE" -C artifacts/release
-
-      - name: Inspect package
-        run: |
-          find artifacts/release | sort
-
       # Upload the output as an ephemeral, internal GitHub Actions artifact
-      - name: Upload Artifacts
+      - name: Upload Package Tarball
         uses: actions/upload-artifact@v4
         with:
-          name: artifacts               # The name you will see in the UI
-          path: artifacts               # The folder where your script outputs files
+          name: package                 # The name you will see in the UI
+          path: artifacts/*.tgz         # The folder where your script outputs files
           retention-days: 1             # Automatically deletes after 24 hours (great for testing)
+
+  build-samples:
+    needs: pack
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_PATH: unity/yarr-samples
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true          # GameCI's Android image brings its own SDK/NDK
+          dotnet: true
+          haskell: true
+          large-packages: true   # Android image + IL2CPP build need the extra room
+          docker-images: true
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: dist
+
+      - name: Point the project at the tarball
+        working-directory: ${{ env.PROJECT_PATH }}/Packages
+        run: |
+          shopt -s nullglob
+          tarballs=("$GITHUB_WORKSPACE"/dist/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one tarball in the 'package' artifact, found ${#tarballs[@]}"
+            exit 1
+          fi
+
+          name="$(basename "${tarballs[0]}")"
+          cp "${tarballs[0]}" "$name"
+          jq --arg dep "file:$name" '.dependencies["com.mekin.arcore"] = $dep' manifest.json > manifest.tmp
+          mv manifest.tmp manifest.json
+
+          echo "Using $name"
+          cat manifest.json
+
+      # Unity launch 1: resolve the tarball, import samples, add sample scenes to Build Settings.
+      - name: Import samples
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_CI_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_CI_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_CI_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          targetPlatform: Android        # same image as the build step, and opens for Android up front
+          buildMethod: SampleImporter.ImportAll
+          versioning: None
+          allowDirtyBuild: true          # the manifest edit and imported samples make the tree dirty
+
+      # Unity launch 2: fresh compile including the sample scripts, then GameCI's default build.
+      - name: Build APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_CI_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_CI_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_CI_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          targetPlatform: Android
+          androidExportType: androidPackage
+          versioning: None
+          allowDirtyBuild: true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yarr-samples
+          path: build/Android
