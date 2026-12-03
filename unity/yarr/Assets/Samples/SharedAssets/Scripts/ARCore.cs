@@ -8,7 +8,6 @@ using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using ImageConversion = Mekin.ArCore.ImageConversion;
 
@@ -21,7 +20,8 @@ namespace MekinARCoreSamples {
     [SerializeField] Camera _camera;
 
     [Header("Ray cast")]
-    [SerializeField] Transform _hitTestObject;
+    [SerializeField] Transform _hitTestPrefab;
+    Transform _hitTestObject;
 
     [Header("Anchors")]
     [SerializeField] Transform _anchorPrefab;
@@ -117,7 +117,8 @@ namespace MekinARCoreSamples {
     void Start() => StartAsync().LogExceptionsAndForget();
 
     async Awaitable StartAsync() {
-      if (_hitTestObject) {
+      if (_hitTestPrefab) {
+        _hitTestObject = Instantiate(_hitTestPrefab, parent: transform);
         _hitTestObject.gameObject.SetActive(false);
       }
 
