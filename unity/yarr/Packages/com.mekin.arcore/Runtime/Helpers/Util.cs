@@ -172,9 +172,5 @@ namespace Mekin.ArCore {
       Application.targetFrameRate = maxFps;
       QualitySettings.vSyncCount = 0; // must set to zero or targetFrameRate is ignored
     }
-
-    public static void WarningTest() {
-      PInvoke.ArSession_checkSupported(default, default);
-    }
   }
 }
