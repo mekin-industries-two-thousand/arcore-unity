@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using Mekin.ArCore.Urp;
 using UnityEditor;
 using UnityEditor.Build;
@@ -12,28 +11,21 @@ namespace Mekin.ArCore.Editor {
     public static HashSet<UniversalRenderPipelineAsset> GetAndroidUrpAssets() {
       var result = new HashSet<UniversalRenderPipelineAsset>();
       for (var i = 0; i < QualitySettings.count; i++) {
-        if (!QualitySettings.IsPlatformIncluded(NamedBuildTarget.Android.TargetName, i))
-          continue;
-
-        var asset = QualitySettings.GetRenderPipelineAssetAt(i) ?? GraphicsSettings.defaultRenderPipeline;
-        if (asset is UniversalRenderPipelineAsset urp)
+        if (QualitySettings.IsPlatformIncluded(NamedBuildTarget.Android.TargetName, i) &&
+            (QualitySettings.GetRenderPipelineAssetAt(i) ?? GraphicsSettings.defaultRenderPipeline) is UniversalRenderPipelineAsset urp) {
           result.Add(urp);
+        }
       }
 
       return result;
     }
 
-    public static bool HasFeature<T>(ScriptableRendererData rendererData) where T : ScriptableRendererFeature =>
-      rendererData.rendererFeatures.OfType<T>().Any();
-
-    public static void AddPassthroughFeature(UniversalRenderPipelineAsset asset) {
-      foreach (var pipeline in GetAndroidUrpAssets()) {
-        foreach (var rendererData in asset.rendererDataList) {
-          if (AddPassthrough(rendererData)) {
-            Debug.Log($"Added passthrough to {rendererData.name}");
-          } else {
-            Debug.Log($"Skipped {rendererData.name} because passthrough already present");
-          }
+    public static void AddPassthrough(UniversalRenderPipelineAsset asset) {
+      foreach (var rendererData in asset.rendererDataList) {
+        if (AddPassthrough(rendererData)) {
+          Debug.Log($"Added passthrough to {rendererData.name}");
+        } else {
+          Debug.Log($"Skipped {rendererData.name} because passthrough already present");
         }
       }
     }
@@ -41,7 +33,7 @@ namespace Mekin.ArCore.Editor {
     [MenuItem("Mekin/Add passthrough")]
     public static void AddPassthroughToAll() {
       foreach (var asset in GetAndroidUrpAssets()) {
-        AddPassthroughFeature(asset);
+        AddPassthrough(asset);
       }
     }
 
@@ -50,23 +42,37 @@ namespace Mekin.ArCore.Editor {
         return false;
       }
 
-      var feature = ScriptableObject.CreateInstance<ARCoreCameraPassthroughRendererFeature>();
-      feature.name = nameof(ARCoreCameraPassthroughRendererFeature); // shown as the feature's title in the inspector
-      rendererData.rendererFeatures.Add(feature);
+      return AddRendererFeature<ARCoreCameraPassthroughRendererFeature>(rendererData);
+    }
 
-      // AssetDatabase.AddObjectToAsset(feature, rendererData);
-      //
-      // if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long localId)) {
-      //   Debug.LogError("[Passthrough] Failed to get local file ID for the new feature.");
-      //   Object.DestroyImmediate(feature, true);
-      //   return false;
-      // }
+    public static T AddRendererFeature<T>(ScriptableRendererData rendererData) where T : ScriptableRendererFeature {
+      var feature = ScriptableObject.CreateInstance<T>();
+      feature.name = typeof(T).Name;
 
-      rendererData.SetDirty(); // URP's own method: invalidates the cached renderer
+      // Attach it as a sub-asset so it persists on disk
+      AssetDatabase.AddObjectToAsset(feature, rendererData);
+      AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out var localId);
+
+      // Register it in both the list and URP's internal feature map
+      var serializedObj = new SerializedObject(rendererData);
+      var featuresProperty = serializedObj.FindProperty("m_RendererFeatures");
+      var mapProperty = serializedObj.FindProperty("m_RendererFeatureMap");
+
+      var index = featuresProperty.arraySize;
+      featuresProperty.InsertArrayElementAtIndex(index);
+      featuresProperty.GetArrayElementAtIndex(index).objectReferenceValue = feature;
+
+      mapProperty.InsertArrayElementAtIndex(index);
+      mapProperty.GetArrayElementAtIndex(index).longValue = localId;
+
+      serializedObj.ApplyModifiedProperties();
+
+      // 4. Refresh the renderer and save assets
+      rendererData.SetDirty();
       EditorUtility.SetDirty(rendererData);
-      AssetDatabase.SaveAssetIfDirty(rendererData);
+      AssetDatabase.SaveAssets();
 
-      return true;
+      return feature;
     }
   }
 }

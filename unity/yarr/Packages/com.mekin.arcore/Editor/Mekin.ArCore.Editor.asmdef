@@ -2,7 +2,8 @@
     "name": "Mekin.ArCore.Editor",
     "rootNamespace": "Mekin.ArCore.Editor",
     "references": [
-        "Mekin.ArCore.Runtime"
+        "Mekin.ArCore.Runtime",
+        "Mekin.ArCore.Urp.Editor"
     ],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
