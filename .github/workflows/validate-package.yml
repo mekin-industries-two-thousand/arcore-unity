@@ -104,7 +104,7 @@ jobs:
         with:
           projectPath: ${{ env.PROJECT_PATH }}
           targetPlatform: Android        # same image as the build step, and opens for Android up front
-          buildMethod: SampleImporter.ImportAll
+          buildMethod: SampleImporter.SetupBuild
           versioning: None
           allowDirtyBuild: true          # the manifest edit and imported samples make the tree dirty
 
@@ -121,6 +121,7 @@ jobs:
           androidExportType: androidPackage
           versioning: None
           allowDirtyBuild: true
+          customParameters: -Development
 
       - uses: actions/upload-artifact@v4
         with:
