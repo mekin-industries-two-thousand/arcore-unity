@@ -54,6 +54,10 @@ jobs:
           checkName: ${{ matrix.testMode }} results (${{ matrix.unityVersion }})
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check package for warnings
+        if: always() && matrix.testMode == 'editmode'   # both jobs compile the same code; check once
+        run: .github/scripts/check-warnings.sh "${{ steps.tests.outputs.artifactsPath }}/${{ matrix.testMode }}.log" com.mekin.arcore
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
