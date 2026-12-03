@@ -12,8 +12,6 @@ env:
   PROJECT_PATH: unity/yarr-testrunner
   # Required in package mode ('auto' is not allowed because there's no ProjectVersion.txt).
   UNITY_VERSION: 6000.6.8f1
-  GAME_CI_COVERAGE_ENABLED: 'false' # Workaround for https://github.com/game-ci/unity-test-runner/issues/347
-
 
 jobs:
   test:
@@ -45,6 +43,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_CI_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_CI_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_CI_PASSWORD }}
+          GAME_CI_COVERAGE_ENABLED: 'false' # Workaround for https://github.com/game-ci/unity-test-runner/issues/347
         with:
           packageMode: false
           #coverageEnabled: false    # code coverage doesn't compile in Unity 6.6, and coverageEnabled is broken in the game-ci test running (https://github.com/game-ci/unity-test-runner/issues/347)
