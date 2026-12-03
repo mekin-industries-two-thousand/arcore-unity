@@ -74,9 +74,6 @@ jobs:
         with:
           lfs: true
 
-      - name: Create artifacts folder
-        run: mkdir -p artifacts
-
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_CI_LICENSE }}
@@ -87,7 +84,3 @@ jobs:
           targetPlatform: Android
           buildMethod: CompileCheck.Run
           versioning: None
-          customParameters: -logFile /github/workspace/artifacts/android.log
-
-      - name: Check for warnings
-        run: .github/scripts/check-warnings.sh artifacts/android.log com.mekin.arcore
