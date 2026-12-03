@@ -36,7 +36,7 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Pack and Sign package
-        run: upm pack artifacts/staging/com.mekin.arcore --organization-id "${{ secrets.UNITY_CI_ORGANIZATION_ID }}" --destination artifacts/
+        run: upm pack artifacts/staging/com.mekin.arcore --organization-id "${{ secrets.UNITY_ORGANIZATION_ID }}" --destination artifacts/
 
       - name: Inspect generated package
         run: |
