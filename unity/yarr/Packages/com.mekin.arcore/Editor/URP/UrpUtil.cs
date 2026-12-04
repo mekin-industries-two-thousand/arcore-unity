@@ -1,12 +1,11 @@
 ﻿using System.Collections.Generic;
-using Mekin.ArCore.Urp;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace Mekin.ArCore.Editor {
+namespace Mekin.ArCore.Urp.Editor {
   public static class UrpUtil {
     public static HashSet<UniversalRenderPipelineAsset> GetAndroidUrpPipelines() {
       var result = new HashSet<UniversalRenderPipelineAsset>();

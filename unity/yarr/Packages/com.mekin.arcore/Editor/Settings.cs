@@ -253,7 +253,7 @@ namespace Mekin.ArCore.Editor {
         GUILayout.Label("URP Settings (Android Compatible Only)", EditorStyles.boldLabel);
         using (new EditorGUILayout.VerticalScope(Style.Panel)) {
 #if MEKIN_URP
-          UrpUtil.RenderUI();
+          Urp.Editor.UrpUtil.RenderUI();
 #else
           EditorGUILayout.HelpBox(
             "The Universal Render Pipeline is not available. Install URP and configure it here in order to use passthrough. " +
