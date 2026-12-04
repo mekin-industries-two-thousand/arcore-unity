@@ -124,6 +124,16 @@ namespace MekinARCoreSamples {
       // ... set other configuration options here ...
     }
 
+    void OnApplicationPause(bool pauseStatus) {
+      if (pauseStatus) {
+        _session.Pause().OrLogErrorFormat("Failed to pause session: {0}");
+      } else {
+        _session.Resume().OrLogErrorFormat("Failed to resume session: {0}");
+        // If resume fails, you may need to retry at a later time.
+        // For simplicity that isn't handled in this minimal sample.
+      }
+    }
+
     void Update() {
       if (_sessionUpdater == null || !_sessionUpdater.UpdateAndWaitForCompletion(_session, _frame)
             .OrLogErrorFormat("ArSession update failed: {0}")

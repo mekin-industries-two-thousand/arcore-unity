@@ -205,6 +205,8 @@ namespace MekinARCoreSamples {
       }
     }
 
+    void OnApplicationPause(bool pauseStatus) => _manager?.OnPause(pauseStatus);
+
     void Update() {
       if (Touchscreen.current != null) {
         if (Touchscreen.current.primaryTouch.press.wasReleasedThisFrame) {
@@ -237,13 +239,16 @@ namespace MekinARCoreSamples {
       if (_camera) {
         using (new ProfilerScope("Camera Params")) {
           using var arCamera = frame.AcquireCamera(session);
+          if (arCamera.GetTrackingState(session) == ArTrackingState.Tracking) {
+            arCamera.GetDisplayOrientedPose(session, arPose);
+            var cameraPose = arPose.GetPose(session);
+            _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
 
-          arCamera.GetDisplayOrientedPose(session, arPose);
-          var cameraPose = arPose.GetPose(session);
-          _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
-
-          _camera.projectionMatrix =
-            arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
+            _camera.projectionMatrix =
+              arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
+          } else {
+            // You can query camera.GetTrackingFailureReason(session) to find out more information if tracking fails
+          }
         }
       }
 

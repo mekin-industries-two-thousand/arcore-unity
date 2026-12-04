@@ -10,6 +10,7 @@ namespace Mekin.ArCore {
     public readonly ICameraTextureManager TextureManager;
 
     readonly ISessionUpdater _sessionUpdater;
+    bool _sessionPaused;
 
     public ARCoreManager(ArSession session, ICameraTextureManager textureManager) {
       Session = session;
@@ -62,6 +63,33 @@ namespace Mekin.ArCore {
       return new(session, textureManager);
     }
 
+    ArStatus Resume() {
+      var result = Session.Resume()
+        // If this fails, then we will try again on the next Update
+        .OrLogErrorFormat("Failed to resume session: {0}");
+
+      if (result.Success()) {
+        Debug.Log("Session resumed");
+        _sessionPaused = false;
+        TextureManager?.OnResume(Session);
+      }
+
+      return result;
+    }
+
+    public void OnPause(bool pauseStatus) {
+      if (pauseStatus) {
+        if (Session.Pause()
+            .OrLogErrorFormat("Failed to pause session: {0}")
+            .Success()) {
+          Debug.Log("Session paused");
+          _sessionPaused = true;
+        }
+      } else {
+        Resume();
+      }
+    }
+
     /// <summary>
     /// Pauses and then destroys the session and associated objects.
     /// </summary>
@@ -100,6 +128,13 @@ namespace Mekin.ArCore {
     public ArStatus Update(ArFrame frame) {
       if (frame.IsNull) {
         throw new ArgumentException($"The ArFrame must not be null.", nameof(frame));
+      }
+
+      if (_sessionPaused) {
+        var resumeStatus = Resume();
+        if (resumeStatus.Error()) {
+          return resumeStatus;
+        }
       }
 
       Util.SetFrameRate(Session);
