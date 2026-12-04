@@ -5,7 +5,6 @@ using Mekin.ArCore.Urp;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace MekinARCoreSamples {
   public class MinimalApiSample : MonoBehaviour {
@@ -93,8 +92,25 @@ namespace MekinARCoreSamples {
               .Success()) return;
 
         _frame = new ArFrame(_session);
-        _cameraTextureManager = await ARCoreManager.CreateTextureManagerAsync();
-        _sessionUpdater = ARCoreManager.CreateSessionUpdater();
+
+        // Even if you don't intend to render passthrough, ARCore requires that we create OpenGL textures for it to use.
+        // If using Vulkan and you do not intend to render passthrough, you can safely skip this.
+        _cameraTextureManager = SystemInfo.graphicsDeviceType switch {
+          GraphicsDeviceType.OpenGLES3 => await OpenGLCameraTextureManager.CreateAsync(SystemInfo.graphicsMultiThreaded ? 2 : 1),
+          GraphicsDeviceType.Vulkan => new VulkanCameraTextureManager(),
+          _ => new NullCameraTextureManager(),
+        };
+
+        // OpenGL must be updated on the render thread. Vulkan can be on any thread.
+        //
+        // Note that ARCore is only thread-safe in the sense that it generally won't crash, but if you try to
+        // access session data while an update is running on another thread, it will likely block until completion.
+        // There is generally no performance benefit to updating ARCore on a background thread.
+        _sessionUpdater = SystemInfo.graphicsDeviceType switch {
+          GraphicsDeviceType.OpenGLES3 => new RenderThreadUpdater(),
+          GraphicsDeviceType.Vulkan => new MainThreadUpdater(),
+          _ => new NullUpdater(),
+        };
 
         // For OpenGL, ARCore requires that we provide the camera textures before the first call to ArSession.Update.
         _cameraTextureManager.OnResume(_session);
@@ -115,7 +131,14 @@ namespace MekinARCoreSamples {
         return;
       }
 
-      Util.SetFrameRate(_session);
+      // Set target framerate
+      using (var cameraConfig = new ArCameraConfig(_session)) {
+        _session.GetCameraConfig(cameraConfig);
+        cameraConfig.GetFpsRange(_session, out _, out var maxFps);
+        Application.targetFrameRate = maxFps;
+        QualitySettings.vSyncCount = 0; // must set to zero or targetFrameRate is ignored
+      }
+
 
       // Display geometry affects how ARCore transforms UV coordinates (used by Util.ComputeDisplayTransform)
       _session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
