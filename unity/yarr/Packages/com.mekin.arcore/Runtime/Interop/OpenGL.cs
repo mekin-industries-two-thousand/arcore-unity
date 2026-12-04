@@ -30,7 +30,7 @@ namespace Mekin.ArCore.Interop {
       var tcs = (TaskCompletionSource<uint[]>) handle.Target;
 
       if (tcs.Task.IsCompleted) {
-        Debug.LogWarning($"glGenTextures task already completed. Ignoring.");
+        // Can happen in normal operation if this call was scheduled before the previous completed
         return;
       }
 
