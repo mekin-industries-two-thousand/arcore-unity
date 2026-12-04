@@ -10,6 +10,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
 using UnityEngine.UI;
 using ImageConversion = Mekin.ArCore.ImageConversion;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace MekinARCoreSamples {
   public class ARCore : MonoBehaviour {
@@ -23,6 +24,7 @@ namespace MekinARCoreSamples {
 
     [Header("Ray cast")]
     [SerializeField] Transform _hitTestPrefab;
+    [SerializeField] Transform _projectilePrefab;
     Transform _hitTestObject;
 
     [Header("Anchors")]
@@ -207,10 +209,29 @@ namespace MekinARCoreSamples {
 
     void OnApplicationPause(bool pauseStatus) => _manager?.OnPause(pauseStatus);
 
+    void FireProjectile(Ray ray) {
+      if (_projectilePrefab) {
+        var projectile = Instantiate(_projectilePrefab, ray.origin, Quaternion.identity);
+        if (projectile.TryGetComponent<Rigidbody>(out var body)) {
+          body.AddForce(ray.direction * 200f);
+        }
+      }
+    }
+
     void Update() {
       if (Touchscreen.current != null) {
         if (Touchscreen.current.primaryTouch.press.wasReleasedThisFrame) {
           _tapCount++;
+        }
+      }
+
+      if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) {
+        FireProjectile(_camera.ScreenPointToRay(Mouse.current.position.ReadValue()));
+      }
+
+      if (Touchscreen.current != null) {
+        if (Touchscreen.current.primaryTouch.phase.ReadValue() == TouchPhase.Began) {
+          FireProjectile(_camera.ScreenPointToRay(Touchscreen.current.primaryTouch.position.ReadValue()));
         }
       }
 
@@ -557,6 +578,10 @@ namespace MekinARCoreSamples {
                 if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
                   // Force a new mesh on instantiation
                   mesh = filter.mesh;
+
+                  if (planeObj.TryGetComponent<MeshCollider>(out var meshCollider)) {
+                    meshCollider.sharedMesh = mesh;
+                  }
                 }
 
                 _planes.Add(plane, planeObj);
@@ -628,6 +653,19 @@ namespace MekinARCoreSamples {
               hit.GetHitPose(session, arPose);
               var hitPose = arPose.GetPose(session);
 
+              using var trackable = hit.AcquireTrackable(session);
+              if (!trackable.IsNull && trackable.GetType(session) == ArTrackableType.Plane) {
+                var plane = (ArPlane) trackable;
+                if (!plane.IsPoseInPolygon(session, arPose)) {
+                  // ARCore docs say:
+                  // Significant geometric leeway is given when returning hit results.
+                  // For example, a plane hit may be generated if the ray came close, but did not actually hit within
+                  // the plane extents or plane bounds (ArPlane_isPoseInExtents and ArPlane_isPoseInPolygon can be used
+                  // to determine these cases).
+                  continue;
+                }
+              }
+
               // First is closest, so only set position if first
               if (!hitSomething) {
                 if (_hitTestObject) {
@@ -638,6 +676,10 @@ namespace MekinARCoreSamples {
               hitSomething = true;
             }
           }
+        }
+
+        if (_hitTestObject && hitSomething) {
+          _hitTestObject.gameObject.SetActive(true);
         }
 
         if (touch.press.wasReleasedThisFrame) {
@@ -698,10 +740,6 @@ namespace MekinARCoreSamples {
             }
           }
         }
-      }
-
-      if (_hitTestObject && hitSomething) {
-        _hitTestObject.gameObject.SetActive(true);
       }
     }
 

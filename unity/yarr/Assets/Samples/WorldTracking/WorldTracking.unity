@@ -150,7 +150,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArCore.TestCode
   _config: {fileID: 11400000, guid: 29b4486d19ff6f347ad89aeecd6ffd6f, type: 2}
   _camera: {fileID: 330585545}
+  _cameraFacingDirection: 0
+  _passthroughEnabled: 1
   _hitTestPrefab: {fileID: 7272644277635532968, guid: 6e707090a42a12342bab3bea33d3b509, type: 3}
+  _projectilePrefab: {fileID: 540636203194609594, guid: af95c201e60b3d745a9f1ebd6114f41f, type: 3}
   _anchorPrefab: {fileID: 0}
   _pointCloudMaterial: {fileID: 2100000, guid: d27bea171ce0d274f90dd8771af7d92a, type: 2}
   _visualizePointCloud: 1
