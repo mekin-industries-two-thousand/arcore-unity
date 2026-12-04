@@ -109,8 +109,6 @@ namespace MekinARCoreSamples {
 
     int _tapCount;
 
-    GUIStyle _buttonStyle;
-
     struct ProfilerScope : IDisposable {
       public ProfilerScope(string name) => Profiler.BeginSample(name);
       public void Dispose() => Profiler.EndSample();
@@ -702,63 +700,63 @@ namespace MekinARCoreSamples {
       }
     }
 
-    static float GetUiScale() => Screen.dpi > 0f ? Mathf.Max(1f, Screen.dpi / 160f) : 1f;
+    static class Style {
+      public static float Scale => Screen.dpi > 0f ? Mathf.Max(1f, Screen.dpi / 160f) : 1f;
+
+      public static readonly GUIStyle Button = new(GUI.skin.button) {
+        fontSize = Mathf.RoundToInt(18f * Scale),
+        alignment = TextAnchor.MiddleLeft,
+        padding = new RectOffset(
+          Mathf.RoundToInt(12f * Scale), Mathf.RoundToInt(12f * Scale),
+          Mathf.RoundToInt(6f * Scale), Mathf.RoundToInt(6f * Scale)),
+      };
+    }
 
     void OnGUI() {
-      var scale = GetUiScale();
-      if (_buttonStyle == null) {
-        _buttonStyle = new GUIStyle(GUI.skin.button) {
-          fontSize = Mathf.RoundToInt(18f * scale),
-          alignment = TextAnchor.MiddleLeft,
-          padding = new RectOffset(
-            Mathf.RoundToInt(12f * scale), Mathf.RoundToInt(12f * scale),
-            Mathf.RoundToInt(6f * scale), Mathf.RoundToInt(6f * scale)),
-        };
-      }
-
       var safe = Screen.safeArea;
       safe.y = Screen.height - safe.yMax;
 
       var panel = safe;
-      panel.width = Math.Min(256f * scale, safe.width / 2);
-      panel.height = ( _buttonStyle.lineHeight + _buttonStyle.padding.vertical) * (_menuIsOpen ? 3 : 1) + 0.5f;
+      panel.width = Math.Min(256f * Style.Scale, safe.width / 2);
+      panel.height = (Style.Button.lineHeight + Style.Button.padding.vertical) * (_menuIsOpen ? 3 : 1) + 0.5f;
 
       if (_menuIsOpen) {
         using (new GUILayout.AreaScope(panel, GUIContent.none, GUI.skin.box)) {
           if (_augmentedImages.Count > 0) {
             if (GUILayout.Button(_suppressImageUpdates ? "Image updates: Frozen" : "Image updates: Realtime",
-                  _buttonStyle)) {
+                  Style.Button)) {
               _suppressImageUpdates = !_suppressImageUpdates;
             }
           }
 
           if (_pointCloudMaterial) {
-            if (GUILayout.Button(_visualizePointCloud ? "Point Cloud: Enabled" : "Point Cloud: Disabled", _buttonStyle)) {
+            if (GUILayout.Button(_visualizePointCloud ? "Point Cloud: Enabled" : "Point Cloud: Disabled",
+                  Style.Button)) {
               _visualizePointCloud = !_visualizePointCloud;
             }
           }
 
           if (_uiImage) {
             if (GUILayout.Button(_cameraImageFormat == CameraImageFormat.Color ? "Camera Image: Color" : "Camera Image: Grayscale",
-                  _buttonStyle)) {
+                  Style.Button)) {
               _cameraImageFormat = _cameraImageFormat == CameraImageFormat.Color
                 ? CameraImageFormat.Grayscale
                 : CameraImageFormat.Color;
             }
           }
 
-          if (GUILayout.Button(_passthroughEnabled ? "Passthrough: Enabled" : "Passthrough: Disabled", _buttonStyle)) {
+          if (GUILayout.Button(_passthroughEnabled ? "Passthrough: Enabled" : "Passthrough: Disabled",
+                Style.Button)) {
             _passthroughEnabled = !_passthroughEnabled;
           }
 
-          if (GUILayout.Button("Close menu", _buttonStyle)) {
+          if (GUILayout.Button("Close menu", Style.Button)) {
             _menuIsOpen = false;
           }
         }
-      } else {
-        if (GUI.Button(new Rect(safe.x, safe.y, 256f * scale, 36f * scale), "Open menu", _buttonStyle)) {
-          _menuIsOpen = true;
-        }
+      } else if (GUI.Button(new Rect(safe.x, safe.y, 256f * Style.Scale, 36f * Style.Scale), "Open menu",
+                   Style.Button)) {
+        _menuIsOpen = true;
       }
     }
   }
