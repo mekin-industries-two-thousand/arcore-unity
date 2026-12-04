@@ -2,7 +2,6 @@
 using System.Threading.Tasks;
 using Mekin.ArCore.Interop;
 using UnityEngine;
-using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
 namespace Mekin.ArCore {
@@ -98,23 +97,23 @@ namespace Mekin.ArCore {
       await Session.DisposeAsync();
     }
 
-    public ArStatus Update(ArFrame frame, IPassthroughRenderer passthroughRenderer = null) {
+    public ArStatus Update(ArFrame frame) {
       if (frame.IsNull) {
         throw new ArgumentException($"The ArFrame must not be null.", nameof(frame));
       }
 
-      var status = _sessionUpdater.UpdateAndWaitForCompletion(Session, frame);
-      if (status.Success()) {
-        Session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
-        Util.SetFrameRate(Session);
+      Util.SetFrameRate(Session);
+      Session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
 
-        if (passthroughRenderer != null && TextureManager != null && TextureManager.TryGetTextureParameters(
-              Session, frame, out var width, out var height, out var nativeTex)) {
-          passthroughRenderer.UpdateTextureParameters(width, height, nativeTex, Util.ComputeDisplayTransform(Session, frame));
-        }
+      return _sessionUpdater.UpdateAndWaitForCompletion(Session, frame);
+    }
+
+    public void UpdateCameraTexture(ArFrame frame, IPassthroughRenderer passthroughRenderer) {
+      if (passthroughRenderer != null && TextureManager != null && TextureManager.TryGetTextureParameters(
+            Session, frame, out var width, out var height, out var nativeTex)) {
+        passthroughRenderer.UpdateTextureParameters(width, height, nativeTex,
+          Util.ComputeDisplayTransform(Session, frame));
       }
-
-      return status;
     }
 
     /// <summary>

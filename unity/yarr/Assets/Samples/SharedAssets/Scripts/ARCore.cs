@@ -18,6 +18,8 @@ namespace MekinARCoreSamples {
 
     [Header("Camera")]
     [SerializeField] Camera _camera;
+    [SerializeField] ArCameraConfigFacingDirection _cameraFacingDirection = ArCameraConfigFacingDirection.Back;
+    [SerializeField] bool _passthroughEnabled = true;
 
     [Header("Ray cast")]
     [SerializeField] Transform _hitTestPrefab;
@@ -157,9 +159,7 @@ namespace MekinARCoreSamples {
           using (var cameraConfigList = new ArCameraConfigList(session)) {
             using var manager = ACameraManager.Create();
             using var filter = new ArCameraConfigFilter(session);
-            if (_config) {
-              filter.SetFacingDirection(session, _config.CameraFacingDirection);
-            }
+            filter.SetFacingDirection(session, _cameraFacingDirection);
 
             session.GetSupportedCameraConfigsWithFilter(filter, cameraConfigList);
             Debug.Log($"Number of camera configs matching filter: {cameraConfigList.GetSize(session)}");
@@ -214,480 +214,491 @@ namespace MekinARCoreSamples {
         }
       }
 
-      if (_manager != null) {
-        var session = _manager.Session;
-        using var frame = new ArFrame(session);
+      if (_manager == null) return;
 
-        _manager.Update(frame, _cameraPassthroughRendererFeature);
+      var session = _manager.Session;
+      using var frame = new ArFrame(session);
 
-        // Get a temporary pose object to be reused a few times below
-        using var arPose = new ArPose(session);
+      // Update ARCore
+      if (!_manager.Update(frame).Success()) return;
 
-        // Update camera properties
-        if (_camera) {
-          using (new ProfilerScope("Camera Params")) {
-            using var arCamera = frame.AcquireCamera(session);
-
-            arCamera.GetDisplayOrientedPose(session, arPose);
-            var cameraPose = arPose.GetPose(session);
-            _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
-
-            _camera.projectionMatrix =
-              arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
-          }
+      // Update passthrough
+      if (_cameraPassthroughRendererFeature) {
+        if (_passthroughEnabled) {
+          // This is not free so let's not do it if we aren't trying to render passthrough
+          _manager.UpdateCameraTexture(frame, _cameraPassthroughRendererFeature);
         }
 
-        if (_uiImage) {
-          Debug.Assert(_cameraImageConversionData == null, "An image conversion is already in progress");
+        _cameraPassthroughRendererFeature.SetActive(_passthroughEnabled);
+      }
 
-          using (new ProfilerScope("Camera Image")) {
-            var status = frame.AcquireCameraImage(session, out var image);
+      // Get a temporary pose object to be reused a few times below
+      using var arPose = new ArPose(session);
 
-            if (status.Success()) {
-              var width = image.GetWidth(session);
-              var height = image.GetHeight(session);
-              var options = default(ImageConversion.Options);
+      // Update camera properties
+      if (_camera) {
+        using (new ProfilerScope("Camera Params")) {
+          using var arCamera = frame.AcquireCamera(session);
 
-              if (_transformOptions == CameraImageTransformOptions.TouchToCycle) {
-                var value = _tapCount % 16;
-                options = new() {
-                  MirrorX = (value & 4) == 4,
-                  MirrorY = (value & 8) == 8,
-                  Rotation = (ASurfaceRotation) (value % 4),
-                };
-              }
+          arCamera.GetDisplayOrientedPose(session, arPose);
+          var cameraPose = arPose.GetPose(session);
+          _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
 
-              using (var arCamera = frame.AcquireCamera(session)) {
-                arCamera.GetDisplayOrientedPose(session, arPose);
-                var displayOrientedPose = arPose.GetPose(session);
-                arCamera.GetPose(session, arPose);
-                var worldPose = arPose.GetPose(session);
+          _camera.projectionMatrix =
+            arCamera.GetProjectionMatrix(session, _camera.nearClipPlane, _camera.farClipPlane);
+        }
+      }
 
-                var relativeRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
+      if (_uiImage) {
+        Debug.Assert(_cameraImageConversionData == null, "An image conversion is already in progress");
 
-                if (_transformOptions == CameraImageTransformOptions.ReorderPixels) {
-                  var angle = (int) Mathf.Round(relativeRotation.eulerAngles.z / 90f);
-                  options = new() {
-                    MirrorY = true,
-                    Rotation = angle switch {
-                      1 => ASurfaceRotation.Rotation90,
-                      2 => ASurfaceRotation.Rotation180,
-                      3 => ASurfaceRotation.Rotation270,
-                      _ => ASurfaceRotation.Rotation0
-                    }
-                  };
-                } else if (_transformOptions == CameraImageTransformOptions.ApplyTransform) {
-                  _uiImage.rectTransform.localRotation = relativeRotation;
-                  _uiImage.rectTransform.localScale = new Vector3(1, -1, 1);
-                }
-              }
+        using (new ProfilerScope("Camera Image")) {
+          var status = frame.AcquireCameraImage(session, out var image);
 
-              // If rotated sideways, swap width and height
-              if (options.Rotation is ASurfaceRotation.Rotation90 or ASurfaceRotation.Rotation270) {
-                (width, height) = (height, width);
-              }
+          if (status.Success()) {
+            var width = image.GetWidth(session);
+            var height = image.GetHeight(session);
+            var options = default(ImageConversion.Options);
 
-              if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
-                if (_cameraImage) Destroy(_cameraImage);
-                _cameraImage = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
-                var uiRect = _uiImage.rectTransform.rect;
-                uiRect.height = uiRect.width * height / width;
-                _uiImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
-              }
-
-              // This just schedules the job; we process the results in LateUpdate
-              var job = ImageConversion.ScheduleYuv420888ToRgbaJob(session, image,
-                destinationPixels: _cameraImage.GetRawTextureData<Color32>(),
-                options,
-                color: _cameraImageFormat == CameraImageFormat.Color);
-
-              // Save this info and check for completion in LateUpdate
-              _cameraImageConversionData = new CameraImageConversionData {
-                Job = job,
-                Image = image,
+            if (_transformOptions == CameraImageTransformOptions.TouchToCycle) {
+              var value = _tapCount % 16;
+              options = new() {
+                MirrorX = (value & 4) == 4,
+                MirrorY = (value & 8) == 8,
+                Rotation = (ASurfaceRotation) (value % 4),
               };
             }
-          }
-        }
 
-        if (_pointCloudMaterial && _visualizePointCloud) {
-          using (new ProfilerScope("Point cloud")) {
-            if (frame.AcquirePointCloud(session, out var pointCloud).Success()) {
-              using (pointCloud) {
-                var pointCloudData = pointCloud.GetDataSpan(session);
-                if (pointCloudData.Length > 0) {
-                  if (_pointCloudGraphicsBuffer == null || _pointCloudGraphicsBuffer.count < pointCloudData.Length) {
-                    _pointCloudGraphicsBuffer?.Release();
+            using (var arCamera = frame.AcquireCamera(session)) {
+              arCamera.GetDisplayOrientedPose(session, arPose);
+              var displayOrientedPose = arPose.GetPose(session);
+              arCamera.GetPose(session, arPose);
+              var worldPose = arPose.GetPose(session);
 
-                    // ARCore provides an array of Vector4s representing (x, y, z, confidence)
-                    _pointCloudGraphicsBuffer = new(
-                      GraphicsBuffer.Target.Structured,
-                      GraphicsBuffer.UsageFlags.LockBufferForWrite,
-                      Mathf.NextPowerOfTwo(pointCloudData.Length),
-                      stride: 16 /* sizeof(Vector4) */) {
-                      name = "Point Cloud",
-                    };
+              var relativeRotation = Quaternion.Inverse(displayOrientedPose.rotation) * worldPose.rotation;
+
+              if (_transformOptions == CameraImageTransformOptions.ReorderPixels) {
+                var angle = (int) Mathf.Round(relativeRotation.eulerAngles.z / 90f);
+                options = new() {
+                  MirrorY = true,
+                  Rotation = angle switch {
+                    1 => ASurfaceRotation.Rotation90,
+                    2 => ASurfaceRotation.Rotation180,
+                    3 => ASurfaceRotation.Rotation270,
+                    _ => ASurfaceRotation.Rotation0
                   }
+                };
+              } else if (_transformOptions == CameraImageTransformOptions.ApplyTransform) {
+                _uiImage.rectTransform.localRotation = relativeRotation;
+                _uiImage.rectTransform.localScale = new Vector3(1, -1, 1);
+              }
+            }
 
-                  // Copy point cloud data directly into graphics buffer
-                  pointCloud
-                    .GetDataSpan(session)
-                    .CopyTo(_pointCloudGraphicsBuffer.LockBufferForWrite<Vector4>(0, pointCloudData.Length));
-                  _pointCloudGraphicsBuffer.UnlockBufferAfterWrite<Vector4>(pointCloudData.Length);
+            // If rotated sideways, swap width and height
+            if (options.Rotation is ASurfaceRotation.Rotation90 or ASurfaceRotation.Rotation270) {
+              (width, height) = (height, width);
+            }
 
-                  // Render
-                  _pointCloudMaterial.SetBuffer(s_Points, _pointCloudGraphicsBuffer);
-                  Graphics.RenderPrimitives(new RenderParams(_pointCloudMaterial) {
-                    worldBounds = new Bounds(Vector3.zero, Vector3.one * 1000f)
-                  }, MeshTopology.Triangles, 6, pointCloudData.Length);
+            if (_cameraImage == null || _cameraImage.width != width || _cameraImage.height != height) {
+              if (_cameraImage) Destroy(_cameraImage);
+              _cameraImage = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
+              var uiRect = _uiImage.rectTransform.rect;
+              uiRect.height = uiRect.width * height / width;
+              _uiImage.sprite = Sprite.Create(_cameraImage, new Rect(0, 0, width, height), Vector2.one / 2);
+            }
+
+            // This just schedules the job; we process the results in LateUpdate
+            var job = ImageConversion.ScheduleYuv420888ToRgbaJob(session, image,
+              destinationPixels: _cameraImage.GetRawTextureData<Color32>(),
+              options,
+              color: _cameraImageFormat == CameraImageFormat.Color);
+
+            // Save this info and check for completion in LateUpdate
+            _cameraImageConversionData = new CameraImageConversionData {
+              Job = job,
+              Image = image,
+            };
+          }
+        }
+      }
+
+      if (_pointCloudMaterial && _visualizePointCloud) {
+        using (new ProfilerScope("Point cloud")) {
+          if (frame.AcquirePointCloud(session, out var pointCloud).Success()) {
+            using (pointCloud) {
+              var pointCloudData = pointCloud.GetDataSpan(session);
+              if (pointCloudData.Length > 0) {
+                if (_pointCloudGraphicsBuffer == null || _pointCloudGraphicsBuffer.count < pointCloudData.Length) {
+                  _pointCloudGraphicsBuffer?.Release();
+
+                  // ARCore provides an array of Vector4s representing (x, y, z, confidence)
+                  _pointCloudGraphicsBuffer = new(
+                    GraphicsBuffer.Target.Structured,
+                    GraphicsBuffer.UsageFlags.LockBufferForWrite,
+                    Mathf.NextPowerOfTwo(pointCloudData.Length),
+                    stride: 16 /* sizeof(Vector4) */) {
+                    name = "Point Cloud",
+                  };
+                }
+
+                // Copy point cloud data directly into graphics buffer
+                pointCloud
+                  .GetDataSpan(session)
+                  .CopyTo(_pointCloudGraphicsBuffer.LockBufferForWrite<Vector4>(0, pointCloudData.Length));
+                _pointCloudGraphicsBuffer.UnlockBufferAfterWrite<Vector4>(pointCloudData.Length);
+
+                // Render
+                _pointCloudMaterial.SetBuffer(s_Points, _pointCloudGraphicsBuffer);
+                Graphics.RenderPrimitives(new RenderParams(_pointCloudMaterial) {
+                  worldBounds = new Bounds(Vector3.zero, Vector3.one * 1000f)
+                }, MeshTopology.Triangles, 6, pointCloudData.Length);
+              }
+            }
+          }
+        }
+      }
+
+      using (new ProfilerScope("Anchors")) {
+        using (var anchorList = new ArAnchorList(session)) {
+          frame.GetUpdatedAnchors(session, anchorList);
+          foreach (var anchor in anchorList.ToEnumerable(session)) {
+            using (anchor) {
+              // enumerating the anchor list creates a strong reference
+              if (_anchors.TryGetValue(anchor, out var t)) {
+                var trackingState = anchor.GetTrackingState(session);
+                if (trackingState == ArTrackingState.Stopped) {
+                  // Stopped means it will never resume tracking, so we can get rid of it.
+                  Debug.LogWarning($"Anchor {anchor.ToIntPtr()} stopped tracking; destroying GameObject");
+                  Destroy(t.gameObject);
+                  anchor.Release();
+                  _anchors.Remove(anchor);
+                } else {
+                  anchor.GetPose(session, arPose);
+                  var pose = arPose.GetPose(session);
+                  t.SetLocalPositionAndRotation(pose.position, pose.rotation);
                 }
               }
             }
           }
         }
+      }
 
-        using (new ProfilerScope("Anchors")) {
-          using (var anchorList = new ArAnchorList(session)) {
-            frame.GetUpdatedAnchors(session, anchorList);
-            foreach (var anchor in anchorList.ToEnumerable(session)) {
-              using (anchor) {
-                // enumerating the anchor list creates a strong reference
-                if (_anchors.TryGetValue(anchor, out var t)) {
-                  var trackingState = anchor.GetTrackingState(session);
-                  if (trackingState == ArTrackingState.Stopped) {
-                    // Stopped means it will never resume tracking, so we can get rid of it.
-                    Debug.LogWarning($"Anchor {anchor.ToIntPtr()} stopped tracking; destroying GameObject");
-                    Destroy(t.gameObject);
-                    anchor.Release();
-                    _anchors.Remove(anchor);
-                  } else {
-                    anchor.GetPose(session, arPose);
-                    var pose = arPose.GetPose(session);
-                    t.SetLocalPositionAndRotation(pose.position, pose.rotation);
-                  }
-                }
+      using (var list = new ArTrackableList(session)) {
+        // Instant placement
+        using (new ProfilerScope("Update instant placement")) {
+          frame.GetUpdatedTrackables<ArInstantPlacementPoint>(session, list);
+          foreach (var point in list.ToEnumerable<ArInstantPlacementPoint>(session)) {
+            using (point) {
+              if (_instantPlacementPoints.TryGetValue(point, out var data) && data.Transform) {
+                var trackingMethod = point.GetTrackingMethod(session);
+                point.GetPose(session, arPose);
+                var pointPose = arPose.GetPose(session);
+                data.Transform.SetLocalPositionAndRotation(pointPose.position, pointPose.rotation);
+
+                data.Anchor.GetPose(session, arPose);
+                var anchorPose = arPose.GetPose(session);
+                Debug.Log(
+                  $"IP={trackingMethod} {pointPose}, Anchor({data.Anchor.ToIntPtr()})={data.Anchor.GetTrackingState(session)} {anchorPose}");
               }
             }
           }
         }
 
-        using (var list = new ArTrackableList(session)) {
-          // Instant placement
-          using (new ProfilerScope("Update instant placement")) {
-            frame.GetUpdatedTrackables<ArInstantPlacementPoint>(session, list);
-            foreach (var point in list.ToEnumerable<ArInstantPlacementPoint>(session)) {
-              using (point) {
-                if (_instantPlacementPoints.TryGetValue(point, out var data) && data.Transform) {
-                  var trackingMethod = point.GetTrackingMethod(session);
-                  point.GetPose(session, arPose);
-                  var pointPose = arPose.GetPose(session);
-                  data.Transform.SetLocalPositionAndRotation(pointPose.position, pointPose.rotation);
+        // Faces
+        using (new ProfilerScope("Update faces")) {
+          frame.GetUpdatedTrackables<ArAugmentedFace>(session, list);
+          foreach (var augmentedFace in list.ToEnumerable<ArAugmentedFace>(session)) {
+            augmentedFace.GetCenterPose(session, arPose);
+            var pose = arPose.GetPose(session);
 
-                  data.Anchor.GetPose(session, arPose);
-                  var anchorPose = arPose.GetPose(session);
-                  Debug.Log(
-                    $"IP={trackingMethod} {pointPose}, Anchor({data.Anchor.ToIntPtr()})={data.Anchor.GetTrackingState(session)} {anchorPose}");
+            Mesh mesh = null;
+
+            if (_faces.TryGetValue(augmentedFace, out var transforms)) {
+              augmentedFace.Release();
+              if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                mesh = meshFilter.sharedMesh;
+              }
+            } else {
+              Debug.Log($"Detected face at {pose}");
+              transforms = new FaceTransforms {
+                Regions = new(),
+              };
+
+              if (_augmentedFacePrefab) {
+                transforms.Center = Instantiate(_augmentedFacePrefab, transform, false);
+              } else {
+                transforms.Center = new GameObject().transform;
+                transforms.Center.parent = transform;
+              }
+
+              transforms.Center.gameObject.name = $"Augmented Face {augmentedFace.ToIntPtr()}";
+              if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                mesh = meshFilter.mesh; // creates a new mesh for this face
+              }
+
+              for (var i = 0; i <= (int) ArAugmentedFaceRegionType.ForeheadRight; i++) {
+                Transform regionTransform;
+                if (_augmentedFaceRegionPrefab) {
+                  regionTransform = Instantiate(_augmentedFaceRegionPrefab, transform, false);
+                } else {
+                  regionTransform = new GameObject().transform;
+                  regionTransform.parent = transform;
                 }
+
+                transforms.Regions.Add(regionTransform);
+              }
+
+              _faces.Add(augmentedFace, transforms);
+            }
+
+            var trackingState = augmentedFace.GetTrackingState(session);
+
+            transforms.Center.SetLocalPositionAndRotation(pose.position, pose.rotation);
+            transforms.Center.gameObject.SetActive(trackingState == ArTrackingState.Tracking);
+
+            if (transforms.Regions != null) {
+              for (var i = 0; i < transforms.Regions.Count; i++) {
+                augmentedFace.GetRegionPose(session, (ArAugmentedFaceRegionType) i, arPose);
+                var regionPose = arPose.GetPose(session);
+                transforms.Regions[i].SetLocalPositionAndRotation(regionPose.position, regionPose.rotation);
+                transforms.Regions[i].gameObject.SetActive(trackingState == ArTrackingState.Tracking);
+              }
+            }
+
+            if (mesh && trackingState == ArTrackingState.Tracking) {
+              // Mesh will be wrong (looks like a flat disc) if the tracking state is not Tracking
+              Util.UpdateMeshFromAugmentedFace(session, augmentedFace, mesh);
+            }
+          }
+        }
+
+        // Images
+        if (_augmentedImagePrefab) {
+          using (new ProfilerScope("Update images")) {
+            frame.GetUpdatedTrackables<ArAugmentedImage>(session, list);
+            foreach (var augmentedImage in list.ToEnumerable<ArAugmentedImage>(session)) {
+              var imageName = augmentedImage.GetName(session);
+              var trackingMethod = augmentedImage.GetTrackingMethod(session);
+              augmentedImage.GetCenterPose(session, arPose);
+              var pose = arPose.GetPose(session);
+
+              if (_augmentedImages.TryGetValue(augmentedImage, out var imageTransform)) {
+                augmentedImage.Release();
+              } else {
+                Debug.Log($"Detected image '{imageName}': {trackingMethod} at {pose}");
+                imageTransform = Instantiate(_augmentedImagePrefab, parent: transform);
+                _augmentedImages.Add(augmentedImage, imageTransform);
+              }
+
+              if (!_suppressImageUpdates) {
+                imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+
+                // Hide when not tracking
+                imageTransform.gameObject.SetActive(trackingMethod != ArAugmentedImageTrackingMethod.NotTracking);
+              }
+
+              // Update outline
+              var lineRenderer = imageTransform.GetComponentInChildren<LineRenderer>();
+              if (lineRenderer) {
+                lineRenderer.transform.localScale = new(
+                  augmentedImage.GetExtentX(session),
+                  0,
+                  augmentedImage.GetExtentZ(session));
+
+                // Color indicates tracking state
+                lineRenderer.startColor = lineRenderer.endColor = trackingMethod switch {
+                  ArAugmentedImageTrackingMethod.NotTracking => Color.gray,
+                  ArAugmentedImageTrackingMethod.LastKnownPose => Color.orange,
+                  ArAugmentedImageTrackingMethod.FullTracking => Color.green,
+                  _ => Color.black,
+                };
               }
             }
           }
+        }
 
-          // Faces
-          using (new ProfilerScope("Update faces")) {
-            frame.GetUpdatedTrackables<ArAugmentedFace>(session, list);
-            foreach (var augmentedFace in list.ToEnumerable<ArAugmentedFace>(session)) {
-              augmentedFace.GetCenterPose(session, arPose);
+        // See if we detected any planes
+        using (new ProfilerScope("Update Planes")) {
+          if (_planePrefab) {
+            frame.GetUpdatedTrackables<ArPlane>(session, list);
+            foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
+              // Note: The enumerator acquires a strong reference to each plane
+
+              // If a plane was "subsumed", it means it got merged into the "subsumedBy" plane.
+              // ARCore keeps the subsumed plane around, which can be useful if you were using that plane before it
+              // it got merged into another one. ARCore will continue to update the subsumed plane, and it acts like
+              // a copy of the plane that subsumed it.
+              //
+              // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
+              // that have been subsumed.
+              using var subsumedBy = plane.AcquireSubsumedBy(session);
+              if (!subsumedBy.IsNull) {
+                plane.Release();
+
+                // Ignore subsumed (merged) planes
+                continue;
+              }
+
+              plane.GetCenterPose(session, arPose);
               var pose = arPose.GetPose(session);
 
               Mesh mesh = null;
+              if (!_planes.TryGetValue(plane, out var planeObj)) {
+                var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
+                var type = plane.GetType(session);
+                Debug.Log(
+                  $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
 
-              if (_faces.TryGetValue(augmentedFace, out var transforms)) {
-                augmentedFace.Release();
-                if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
-                  mesh = meshFilter.sharedMesh;
+                planeObj = Instantiate(_planePrefab, transform);
+                planeObj.name = $"{type} Plane {(long) plane.ToIntPtr():x}";
+                if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                  // Force a new mesh on instantiation
+                  mesh = filter.mesh;
                 }
+
+                _planes.Add(plane, planeObj);
               } else {
-                Debug.Log($"Detected face at {pose}");
-                transforms = new FaceTransforms {
-                  Regions = new(),
-                };
+                // We already have a reference to it, so it is safe to release this reference
+                plane.Release();
 
-                if (_augmentedFacePrefab) {
-                  transforms.Center = Instantiate(_augmentedFacePrefab, transform, false);
-                } else {
-                  transforms.Center = new GameObject().transform;
-                  transforms.Center.parent = transform;
-                }
-
-                transforms.Center.gameObject.name = $"Augmented Face {augmentedFace.ToIntPtr()}";
-                if (transforms.Center.TryGetComponent<MeshFilter>(out var meshFilter)) {
-                  mesh = meshFilter.mesh; // creates a new mesh for this face
-                }
-
-                for (var i = 0; i <= (int) ArAugmentedFaceRegionType.ForeheadRight; i++) {
-                  Transform regionTransform;
-                  if (_augmentedFaceRegionPrefab) {
-                    regionTransform = Instantiate(_augmentedFaceRegionPrefab, transform, false);
-                  } else {
-                    regionTransform = new GameObject().transform;
-                    regionTransform.parent = transform;
-                  }
-
-                  transforms.Regions.Add(regionTransform);
-                }
-
-                _faces.Add(augmentedFace, transforms);
-              }
-
-              var trackingState = augmentedFace.GetTrackingState(session);
-
-              transforms.Center.SetLocalPositionAndRotation(pose.position, pose.rotation);
-              transforms.Center.gameObject.SetActive(trackingState == ArTrackingState.Tracking);
-
-              if (transforms.Regions != null) {
-                for (var i = 0; i < transforms.Regions.Count; i++) {
-                  augmentedFace.GetRegionPose(session, (ArAugmentedFaceRegionType) i, arPose);
-                  var regionPose = arPose.GetPose(session);
-                  transforms.Regions[i].SetLocalPositionAndRotation(regionPose.position, regionPose.rotation);
-                  transforms.Regions[i].gameObject.SetActive(trackingState == ArTrackingState.Tracking);
+                if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
+                  // If the GameObject already exists, then just get the sharedMesh
+                  mesh = filter.sharedMesh;
+                  mesh.name = $"Generated plane mesh";
                 }
               }
 
-              if (mesh && trackingState == ArTrackingState.Tracking) {
-                // Mesh will be wrong (looks like a flat disc) if the tracking state is not Tracking
-                Util.UpdateMeshFromAugmentedFace(session, augmentedFace, mesh);
+              planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
+
+              if (mesh) {
+                Util.UpdateMeshFromPlanePolygon(session, plane, pose, mesh);
               }
             }
-          }
 
-          // Images
-          if (_augmentedImagePrefab) {
-            using (new ProfilerScope("Update images")) {
-              frame.GetUpdatedTrackables<ArAugmentedImage>(session, list);
-              foreach (var augmentedImage in list.ToEnumerable<ArAugmentedImage>(session)) {
-                var imageName = augmentedImage.GetName(session);
-                var trackingMethod = augmentedImage.GetTrackingMethod(session);
-                augmentedImage.GetCenterPose(session, arPose);
-                var pose = arPose.GetPose(session);
-
-                if (_augmentedImages.TryGetValue(augmentedImage, out var imageTransform)) {
-                  augmentedImage.Release();
-                } else {
-                  Debug.Log($"Detected image '{imageName}': {trackingMethod} at {pose}");
-                  imageTransform = Instantiate(_augmentedImagePrefab, parent: transform);
-                  _augmentedImages.Add(augmentedImage, imageTransform);
-                }
-
-                if (!_suppressImageUpdates) {
-                  imageTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
-
-                  // Hide when not tracking
-                  imageTransform.gameObject.SetActive(trackingMethod != ArAugmentedImageTrackingMethod.NotTracking);
-                }
-
-                // Update outline
-                var lineRenderer = imageTransform.GetComponentInChildren<LineRenderer>();
-                if (lineRenderer) {
-                  lineRenderer.transform.localScale = new(
-                    augmentedImage.GetExtentX(session),
-                    0,
-                    augmentedImage.GetExtentZ(session));
-
-                  // Color indicates tracking state
-                  lineRenderer.startColor = lineRenderer.endColor = trackingMethod switch {
-                    ArAugmentedImageTrackingMethod.NotTracking => Color.gray,
-                    ArAugmentedImageTrackingMethod.LastKnownPose => Color.orange,
-                    ArAugmentedImageTrackingMethod.FullTracking => Color.green,
-                    _ => Color.black,
-                  };
-                }
-              }
-            }
-          }
-
-          // See if we detected any planes
-          using (new ProfilerScope("Update Planes")) {
-            if (_planePrefab) {
-              frame.GetUpdatedTrackables<ArPlane>(session, list);
+            using (new ProfilerScope("Remove destroyed planes")) {
+              // Collect all existing planes
+              _planesToRemove.Clear();
+              session.GetAllTrackables<ArPlane>(list);
               foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-                // Note: The enumerator acquires a strong reference to each plane
+                using (plane) {
+                  _planesToRemove.Add(plane);
+                }
+              }
 
-                // If a plane was "subsumed", it means it got merged into the "subsumedBy" plane.
-                // ARCore keeps the subsumed plane around, which can be useful if you were using that plane before it
-                // it got merged into another one. ARCore will continue to update the subsumed plane, and it acts like
-                // a copy of the plane that subsumed it.
-                //
-                // For this visualization, rendering subsumed planes would create duplicates, so we ignore any planes
-                // that have been subsumed.
+              // Now find planes in our dictionary that no longer exist
+              foreach (var (plane, planeObj) in _planes) {
                 using var subsumedBy = plane.AcquireSubsumedBy(session);
-                if (!subsumedBy.IsNull) {
-                  plane.Release();
-
-                  // Ignore subsumed (merged) planes
-                  continue;
-                }
-
-                plane.GetCenterPose(session, arPose);
-                var pose = arPose.GetPose(session);
-
-                Mesh mesh = null;
-                if (!_planes.TryGetValue(plane, out var planeObj)) {
-                  var extents = new Vector2(plane.GetExtentX(session), plane.GetExtentZ(session));
-                  var type = plane.GetType(session);
-                  Debug.Log(
-                    $"New plane: {plane.ToIntPtr()}: {type}, {pose}, {extents}");
-
-                  planeObj = Instantiate(_planePrefab, transform);
-                  planeObj.name = $"{type} Plane {(long) plane.ToIntPtr():x}";
-                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
-                    // Force a new mesh on instantiation
-                    mesh = filter.mesh;
+                if (!subsumedBy.IsNull || !_planesToRemove.Contains(plane)) {
+                  // Plane doesn't exist; destroy it.
+                  if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
+                    if (meshFilter.sharedMesh) {
+                      Destroy(meshFilter.sharedMesh);
+                    }
                   }
 
-                  _planes.Add(plane, planeObj);
+                  Destroy(planeObj.gameObject);
                 } else {
-                  // We already have a reference to it, so it is safe to release this reference
-                  plane.Release();
-
-                  if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
-                    // If the GameObject already exists, then just get the sharedMesh
-                    mesh = filter.sharedMesh;
-                    mesh.name = $"Generated plane mesh";
-                  }
-                }
-
-                planeObj.SetLocalPositionAndRotation(pose.position, pose.rotation);
-
-                if (mesh) {
-                  Util.UpdateMeshFromPlanePolygon(session, plane, pose, mesh);
+                  // Keep this one
+                  _planesToRemove.Remove(plane);
                 }
               }
 
-              using (new ProfilerScope("Remove destroyed planes")) {
-                // Collect all existing planes
-                _planesToRemove.Clear();
-                session.GetAllTrackables<ArPlane>(list);
-                foreach (var plane in list.ToEnumerable<ArPlane>(session)) {
-                  using (plane) {
-                    _planesToRemove.Add(plane);
-                  }
-                }
+              // Finally, remove them from the dictionary. This has to be separate from the above loop because we can't
+              // modify the dictionary while iterating it.
+              foreach (var plane in _planesToRemove) {
+                _planes.Remove(plane);
+              }
+            }
+          }
+        }
+      }
 
-                // Now find planes in our dictionary that no longer exist
-                foreach (var (plane, planeObj) in _planes) {
-                  using var subsumedBy = plane.AcquireSubsumedBy(session);
-                  if (!subsumedBy.IsNull || !_planesToRemove.Contains(plane)) {
-                    // Plane doesn't exist; destroy it.
-                    if (planeObj.TryGetComponent<MeshFilter>(out var meshFilter)) {
-                      if (meshFilter.sharedMesh) {
-                        Destroy(meshFilter.sharedMesh);
-                      }
+      // Do a raycast
+      var hitSomething = false;
+      if (Touchscreen.current != null) {
+        var touch = Touchscreen.current.primaryTouch;
+        if (touch.isInProgress) {
+          using (new ProfilerScope("Raycast")) {
+            using var rayHitList = new ArHitResultList(session);
+            frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
+            foreach (var hit in rayHitList.ToEnumerable(session)) {
+              hit.GetHitPose(session, arPose);
+              var hitPose = arPose.GetPose(session);
+
+              // First is closest, so only set position if first
+              if (!hitSomething) {
+                if (_hitTestObject) {
+                  _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+                }
+              }
+
+              hitSomething = true;
+            }
+          }
+        }
+
+        if (touch.press.wasReleasedThisFrame) {
+          using (new ProfilerScope("Instant Placement")) {
+            if (_anchorPrefab && touch.press.wasReleasedThisFrame) {
+              var touchPosition = touch.position.ReadValue();
+              touchPosition.y = Screen.height - touchPosition.y;
+              using var hitResultList = new ArHitResultList(session);
+              frame.HitTestInstantPlacement(session, touchPosition.x, touchPosition.y,
+                approximateDistanceMeters: 1f, hitResultList);
+
+              // Docs say if it hit anything, there will be exactly one
+              if (hitResultList.GetSize(session) > 0) {
+                using var hitResult = new ArHitResult(session);
+                hitResultList.GetItem(session, 0, hitResult);
+                using var trackable = hitResult.AcquireTrackable(session);
+
+                // HitTestInstantPlacement should only give us trackables of type InstantPlacementPoint
+                if (trackable.GetType(session) == ArTrackableType.InstantPlacementPoint) {
+                  var instantPlacementPoint = (ArInstantPlacementPoint) trackable;
+                  if (!_instantPlacementPoints.ContainsKey(instantPlacementPoint)) {
+                    instantPlacementPoint.GetPose(session, arPose);
+
+                    // Docs say to perform an instant placement hit-test, then create a new anchor using the
+                    // instant placement point's pose. This will create an anchor that is "attached" to the instant
+                    // placement point. From here on, we can just keep track of the anchor.
+                    if (instantPlacementPoint.AcquireNewAnchor(session, arPose, out var anchor)
+                        .OrLogErrorFormat("Failed to acquire new anchor: {0}")
+                        .Success()) {
+
+                      // Instantiate prefab to visualize it
+                      var anchorTransform =
+                        Instantiate(_anchorPrefab, parent: transform, worldPositionStays: false);
+
+                      // Note the initial instant placement pose might be approximate, based on the distance we
+                      // provided to HitTestInstantPlacement. In this case, the anchor will likely "jump" to the
+                      // correct pose after a few frames. You can detect when this happens by checking the
+                      // instant placement point's tracking method:
+                      // - ArInstantPlacementPointTrackingMethod.ScreenspaceWithApproximateDistance
+                      // - ArInstantPlacementPointTrackingMethod.FullTracking
+                      var hitPose = arPose.GetPose(session);
+                      anchorTransform.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
+
+                      _anchors.Add(anchor, anchorTransform);
+                      _instantPlacementPoints.Add(instantPlacementPoint, new InstantPlacementAnchor {
+                        Anchor = anchor,
+                        Transform = anchorTransform,
+                      });
+
+                      Debug.Log($"Created new instant placement anchor {anchor.ToIntPtr()} at {hitPose} " +
+                                $"with {instantPlacementPoint.GetTrackingMethod(session)}");
                     }
-
-                    Destroy(planeObj.gameObject);
-                  } else {
-                    // Keep this one
-                    _planesToRemove.Remove(plane);
                   }
-                }
-
-                // Finally, remove them from the dictionary. This has to be separate from the above loop because we can't
-                // modify the dictionary while iterating it.
-                foreach (var plane in _planesToRemove) {
-                  _planes.Remove(plane);
+                } else {
+                  Debug.LogWarning($"Instant placement hit test returned a {trackable.GetType(session)}");
                 }
               }
             }
           }
         }
+      }
 
-        // Do a raycast
-        var hitSomething = false;
-        if (Touchscreen.current != null) {
-          var touch = Touchscreen.current.primaryTouch;
-          if (touch.isInProgress) {
-            using (new ProfilerScope("Raycast")) {
-              using var rayHitList = new ArHitResultList(session);
-              frame.HitTestRay(session, _camera.ScreenPointToRay(touch.position.ReadValue()), rayHitList);
-              foreach (var hit in rayHitList.ToEnumerable(session)) {
-                hit.GetHitPose(session, arPose);
-                var hitPose = arPose.GetPose(session);
-
-                // First is closest, so only set position if first
-                if (!hitSomething) {
-                  if (_hitTestObject) {
-                    _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
-                  }
-                }
-
-                hitSomething = true;
-              }
-            }
-          }
-
-          if (touch.press.wasReleasedThisFrame) {
-            using (new ProfilerScope("Instant Placement")) {
-              if (_anchorPrefab && touch.press.wasReleasedThisFrame) {
-                var touchPosition = touch.position.ReadValue();
-                touchPosition.y = Screen.height - touchPosition.y;
-                using var hitResultList = new ArHitResultList(session);
-                frame.HitTestInstantPlacement(session, touchPosition.x, touchPosition.y,
-                  approximateDistanceMeters: 1f, hitResultList);
-
-                // Docs say if it hit anything, there will be exactly one
-                if (hitResultList.GetSize(session) > 0) {
-                  using var hitResult = new ArHitResult(session);
-                  hitResultList.GetItem(session, 0, hitResult);
-                  using var trackable = hitResult.AcquireTrackable(session);
-
-                  // HitTestInstantPlacement should only give us trackables of type InstantPlacementPoint
-                  if (trackable.GetType(session) == ArTrackableType.InstantPlacementPoint) {
-                    var instantPlacementPoint = (ArInstantPlacementPoint) trackable;
-                    if (!_instantPlacementPoints.ContainsKey(instantPlacementPoint)) {
-                      instantPlacementPoint.GetPose(session, arPose);
-
-                      // Docs say to perform an instant placement hit-test, then create a new anchor using the
-                      // instant placement point's pose. This will create an anchor that is "attached" to the instant
-                      // placement point. From here on, we can just keep track of the anchor.
-                      if (instantPlacementPoint.AcquireNewAnchor(session, arPose, out var anchor)
-                          .OrLogErrorFormat("Failed to acquire new anchor: {0}")
-                          .Success()) {
-
-                        // Instantiate prefab to visualize it
-                        var anchorTransform =
-                          Instantiate(_anchorPrefab, parent: transform, worldPositionStays: false);
-
-                        // Note the initial instant placement pose might be approximate, based on the distance we
-                        // provided to HitTestInstantPlacement. In this case, the anchor will likely "jump" to the
-                        // correct pose after a few frames. You can detect when this happens by checking the
-                        // instant placement point's tracking method:
-                        // - ArInstantPlacementPointTrackingMethod.ScreenspaceWithApproximateDistance
-                        // - ArInstantPlacementPointTrackingMethod.FullTracking
-                        var hitPose = arPose.GetPose(session);
-                        anchorTransform.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
-
-                        _anchors.Add(anchor, anchorTransform);
-                        _instantPlacementPoints.Add(instantPlacementPoint, new InstantPlacementAnchor {
-                          Anchor = anchor,
-                          Transform = anchorTransform,
-                        });
-
-                        Debug.Log($"Created new instant placement anchor {anchor.ToIntPtr()} at {hitPose} " +
-                                  $"with {instantPlacementPoint.GetTrackingMethod(session)}");
-                      }
-                    }
-                  } else {
-                    Debug.LogWarning($"Instant placement hit test returned a {trackable.GetType(session)}");
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        if (_hitTestObject && hitSomething) {
-          _hitTestObject.gameObject.SetActive(true);
-        }
+      if (_hitTestObject && hitSomething) {
+        _hitTestObject.gameObject.SetActive(true);
       }
     }
 
@@ -734,6 +745,10 @@ namespace MekinARCoreSamples {
                 ? CameraImageFormat.Grayscale
                 : CameraImageFormat.Color;
             }
+          }
+
+          if (GUILayout.Button(_passthroughEnabled ? "Passthrough: Enabled" : "Passthrough: Disabled", _buttonStyle)) {
+            _passthroughEnabled = !_passthroughEnabled;
           }
 
           if (GUILayout.Button("Close menu", _buttonStyle)) {

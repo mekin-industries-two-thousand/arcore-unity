@@ -6,7 +6,6 @@ namespace Mekin.ArCore {
   [Icon("Packages/com.mekin.arcore/Editor/Icons/ARCoreSessionConfig@4x.png")]
   public class SessionConfig : ScriptableObject {
     [Header("Hardware")]
-    public ArCameraConfigFacingDirection CameraFacingDirection; // todo(tim): Camera facing direction is part of the camera config, not the session config
     public ArFocusMode FocusMode;
     public ArFlashMode FlashMode;
     public ArImageStabilizationMode ImageStabilizationMode;
