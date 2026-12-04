@@ -578,8 +578,10 @@ namespace MekinARCoreSamples {
                 if (planeObj.TryGetComponent<MeshFilter>(out var filter)) {
                   // Force a new mesh on instantiation
                   mesh = filter.mesh;
+                  mesh.MarkDynamic();
 
                   if (planeObj.TryGetComponent<MeshCollider>(out var meshCollider)) {
+                    meshCollider.convex = false;
                     meshCollider.sharedMesh = mesh;
                   }
                 }
@@ -600,6 +602,11 @@ namespace MekinARCoreSamples {
 
               if (mesh) {
                 Util.UpdateMeshFromPlanePolygon(session, plane, pose, mesh);
+                if (planeObj.TryGetComponent<MeshCollider>(out var meshCollider)) {
+                  // Rebake the physics mesh
+                  meshCollider.sharedMesh = null;
+                  meshCollider.sharedMesh = mesh;
+                }
               }
             }
 
