@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.PackageManager.UI;
 using UnityEngine;
+using Mekin.ArCore.Urp.Editor;
 
 public static class SampleImporter {
   const string PackageName = "com.mekin.arcore";
@@ -54,6 +55,8 @@ public static class SampleImporter {
     if (Path.GetFileNameWithoutExtension(scenes[0].path) != FirstScene) {
       throw new Exception($"Start scene '{FirstScene}' not found under {SamplesRoot}");
     }
+
+    UrpUtil.AddPassthroughToAll();
 
     EditorBuildSettings.scenes = scenes;
     AssetDatabase.SaveAssets();
