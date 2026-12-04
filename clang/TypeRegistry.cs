@@ -437,109 +437,107 @@ public class TypeRegistry {
   }
 
   CSharp.Type Resolve(ClangSharp.Type clangType) {
-    if (clangType is ElaboratedType elaborated) {
-      if (elaborated.Desugar is TypedefType typedef) {
-        if (typedef.Decl.Next() is EnumDecl) {
-          if (_cache.ContainsKey(typedef)) {
-            return ResolveCSharpType(typedef);
-          }
-
-          throw new NotSupportedException();
-        } else if (typedef.AsTagDecl is RecordDecl record) {
-          if (record.Spelling.StartsWith("Ar") && record.Spelling.EndsWith("_")) {
-            return GetARCoreObject((RecordType)typedef.CanonicalType);
-          } else if (record.CursorChildren.Count > 1) {
-            Console.WriteLine($"Warning: Create {record} by hand");
-            return new Struct {
-              Name = record.ToString(),
-              IsIncomplete = true,
-            };
-          }
-        } else if (typedef.CanonicalType is ConstantArrayType arrayType) {
-          var elementType = ResolveCSharpType(arrayType.ElementType);
-          var s = new Struct {
-            Modifiers = Modifier.Partial | Modifier.Public | Modifier.Readonly,
-            Name = typedef.ToString(),
-            Renderables = [
-              .. Enumerable
-                .Range(0, (int) arrayType.Size)
-                .Select(i => new Field {
-                  Modifiers = Modifier.Readonly,
-                  Name = $"_item{i}",
-                  Type = elementType,
-                }),
-
-              new Property {
-                Modifiers = Modifier.Public,
-                Name = "Count",
-                Type = Primitive.Int32,
-                Getter = new PropertyMethod {
-                  Body = arrayType.Size.ToString(),
-                  IsExpressionBodied = true,
-                }
-              },
-
-              new BracketOperator {
-                Modifiers = Modifier.Public,
-                Type = elementType,
-                Parameters = [
-                  new Parameter {
-                    Name = "index",
-                    Type = Primitive.Int32,
-                  }
-                ],
-                IsExpressionBodied = true,
-                Body = Enumerable
-                  .Range(0, (int) arrayType.Size)
-                  .Select(i => $"{i} => _item{i},".Indent())
-                  .Append("_ => throw new IndexOutOfRangeException()".Indent())
-                  .Append("}")
-                  .Prepend("index switch {")
-                  .JoinNotNullOrEmpty('\n'),
-              },
-
-              new Method {
-                Modifiers = Modifier.Public,
-                Name = "Dispose",
-                Type = Primitive.Void,
-                Body = Enumerable
-                  .Range(0, (int) arrayType.Size)
-                  .Select(i => $"_item{i}.Release();")
-                  .JoinNotNullOrEmpty('\n')
-              }
-            ],
-            Implements = [
-              Interface.Disposable,
-              Interface.ReadOnlyList(elementType)
-            ]
-          };
-
-          _arcoreObjects.Add(arrayType, s);
-          return s;
-        } else if (typedef.PointeeType is FunctionProtoType functionPrototype) {
-          var @delegate = new Delegate {
-            Name = typedef.ToString(),
-            Namespace = Constants.InteropNamespace,
-            Attributes = [new UnmanagedFunctionPointer()],
-            Parameters = typedef.Decl.CursorChildren
-              .OfType<ParmVarDecl>()
-              .Select((p, i) => new Parameter {
-                Type = ResolveCSharpType(p.Type),
-                Name = p.Name.SnakeCaseToCamelCase(),
-              }).ToArray(),
-            ReturnType = ResolveCSharpType(functionPrototype.ReturnType),
-            Modifiers = Modifier.Public,
-          };
-
-          if (@delegate.Parameters.Any(p => p.Type is Pointer)) {
-            @delegate.Modifiers |= Modifier.Unsafe;
-          }
-
-          _arcoreDelegates.Add(@delegate);
-          return @delegate;
-        } else {
-          return ResolveCSharpType(typedef.UnqualifiedDesugaredType);
+    if (clangType is TypedefType typedef) {
+      if (typedef.Decl.Next() is EnumDecl) {
+        if (_cache.ContainsKey(typedef.UnqualifiedType)) {
+          return ResolveCSharpType(typedef.UnqualifiedType);
         }
+
+        throw new NotSupportedException();
+      } else if (typedef.AsTagDecl is RecordDecl record) {
+        if (record.Spelling.StartsWith("Ar") && record.Spelling.EndsWith("_")) {
+          return GetARCoreObject((RecordType) typedef.CanonicalType);
+        } else if (record.CursorChildren.Count > 1) {
+          Console.WriteLine($"Warning: Create {record} by hand");
+          return new Struct {
+            Name = record.ToString(),
+            IsIncomplete = true,
+          };
+        }
+      } else if (typedef.CanonicalType is ConstantArrayType arrayType) {
+        var elementType = ResolveCSharpType(arrayType.ElementType);
+        var s = new Struct {
+          Modifiers = Modifier.Partial | Modifier.Public | Modifier.Readonly,
+          Name = typedef.ToString(),
+          Renderables = [
+            .. Enumerable
+              .Range(0, (int) arrayType.Size)
+              .Select(i => new Field {
+                Modifiers = Modifier.Readonly,
+                Name = $"_item{i}",
+                Type = elementType,
+              }),
+
+            new Property {
+              Modifiers = Modifier.Public,
+              Name = "Count",
+              Type = Primitive.Int32,
+              Getter = new PropertyMethod {
+                Body = arrayType.Size.ToString(),
+                IsExpressionBodied = true,
+              }
+            },
+
+            new BracketOperator {
+              Modifiers = Modifier.Public,
+              Type = elementType,
+              Parameters = [
+                new Parameter {
+                  Name = "index",
+                  Type = Primitive.Int32,
+                }
+              ],
+              IsExpressionBodied = true,
+              Body = Enumerable
+                .Range(0, (int) arrayType.Size)
+                .Select(i => $"{i} => _item{i},".Indent())
+                .Append("_ => throw new IndexOutOfRangeException()".Indent())
+                .Append("}")
+                .Prepend("index switch {")
+                .JoinNotNullOrEmpty('\n'),
+            },
+
+            new Method {
+              Modifiers = Modifier.Public,
+              Name = "Dispose",
+              Type = Primitive.Void,
+              Body = Enumerable
+                .Range(0, (int) arrayType.Size)
+                .Select(i => $"_item{i}.Release();")
+                .JoinNotNullOrEmpty('\n')
+            }
+          ],
+          Implements = [
+            Interface.Disposable,
+            Interface.ReadOnlyList(elementType)
+          ]
+        };
+
+        _arcoreObjects.Add(arrayType, s);
+        return s;
+      } else if (typedef.PointeeType is FunctionProtoType functionPrototype) {
+        var @delegate = new Delegate {
+          Name = typedef.ToString(),
+          Namespace = Constants.InteropNamespace,
+          Attributes = [new UnmanagedFunctionPointer()],
+          Parameters = typedef.Decl.CursorChildren
+            .OfType<ParmVarDecl>()
+            .Select((p, i) => new Parameter {
+              Type = ResolveCSharpType(p.Type),
+              Name = p.Name.SnakeCaseToCamelCase(),
+            }).ToArray(),
+          ReturnType = ResolveCSharpType(functionPrototype.ReturnType),
+          Modifiers = Modifier.Public,
+        };
+
+        if (@delegate.Parameters.Any(p => p.Type is Pointer)) {
+          @delegate.Modifiers |= Modifier.Unsafe;
+        }
+
+        _arcoreDelegates.Add(@delegate);
+        return @delegate;
+      } else {
+        return ResolveCSharpType(typedef.UnqualifiedDesugaredType);
       }
     }
 

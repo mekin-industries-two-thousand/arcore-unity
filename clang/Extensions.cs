@@ -85,16 +85,10 @@ public static class Extensions {
   extension(Decl decl) {
     public string? GetDeprecationMessage() {
       if (!decl.IsDeprecated) return null;
-      unsafe {
-        int alwaysDeprecated, alwaysUnavailable;
-        CXString deprecatedMessage, unavailableMessage;
 
-        if (clang.getCursorPlatformAvailability(decl.Handle,
-              &alwaysDeprecated, &deprecatedMessage,
-              &alwaysUnavailable, &unavailableMessage,
-              null, 0) == 0) {
-          return deprecatedMessage.ToString();
-        };
+      if (decl.Handle.GetPlatformAvailability(out var alwaysDeprecated, out var deprecatedMessage, out _, out _,
+            null) == 0) {
+        return deprecatedMessage.ToString();
       }
 
       // Fallback to parsing the code

@@ -234,7 +234,7 @@ static class Program {
     TypeRegistry.Instance.AddProfileMarkers(TypeRegistry.Instance.ARCoreObjects);
     TypeRegistry.Instance.AddProfileMarkers(TypeRegistry.Instance.ARCoreStatics);
 
-    Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects:");
+    Console.WriteLine($"Generated {TypeRegistry.Instance.ARCoreObjects.Count()} ARCore objects");
 
     Version? sdkVersion = null;
     {
