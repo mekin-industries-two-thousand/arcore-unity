@@ -209,11 +209,18 @@ namespace MekinARCoreSamples {
 
     void OnApplicationPause(bool pauseStatus) => _manager?.OnPause(pauseStatus);
 
-    void FireProjectile(Ray ray) {
+    void FireProjectile(Ray ray, Vector3? target = null) {
       if (_projectilePrefab) {
         var projectile = Instantiate(_projectilePrefab, ray.origin, Quaternion.identity);
         if (projectile.TryGetComponent<Rigidbody>(out var body)) {
-          body.AddForce(ray.direction * 200f);
+          var force = ray.direction * 200f;
+          if (target.HasValue) {
+            var flightTime = .5f;
+            var deltaPosition = target.Value - ray.origin;
+            body.linearVelocity = deltaPosition / flightTime - Physics.gravity * (.5f * flightTime);
+          } else {
+            body.AddForce(force);
+          }
         }
       }
     }
@@ -226,13 +233,11 @@ namespace MekinARCoreSamples {
       }
 
       if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) {
-        FireProjectile(_camera.ScreenPointToRay(Mouse.current.position.ReadValue()));
-      }
+        var ray = _camera.ScreenPointToRay(Mouse.current.position.ReadValue());
+        var groundPosition = new Vector3(ray.origin.x, 0, ray.origin.z);
+        var direction = new Vector3(ray.direction.x, 0, ray.direction.z);
 
-      if (Touchscreen.current != null) {
-        if (Touchscreen.current.primaryTouch.phase.ReadValue() == TouchPhase.Began) {
-          FireProjectile(_camera.ScreenPointToRay(Touchscreen.current.primaryTouch.position.ReadValue()));
-        }
+        FireProjectile(ray, groundPosition + direction * 10f);
       }
 
       if (_manager == null) return;
@@ -649,7 +654,7 @@ namespace MekinARCoreSamples {
       }
 
       // Do a raycast
-      var hitSomething = false;
+      Vector3? hitPosition = null;
       if (Touchscreen.current != null) {
         var touch = Touchscreen.current.primaryTouch;
         if (touch.isInProgress) {
@@ -674,19 +679,33 @@ namespace MekinARCoreSamples {
               }
 
               // First is closest, so only set position if first
-              if (!hitSomething) {
+              if (!hitPosition.HasValue) {
+                hitPosition = hitPose.position;
                 if (_hitTestObject) {
                   _hitTestObject.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
                 }
               }
-
-              hitSomething = true;
             }
           }
         }
 
-        if (_hitTestObject && hitSomething) {
+        if (_hitTestObject && hitPosition.HasValue) {
           _hitTestObject.gameObject.SetActive(true);
+        }
+
+        if (Touchscreen.current != null) {
+          if (Touchscreen.current.primaryTouch.press.wasPressedThisFrame) {
+            var ray = _camera.ScreenPointToRay(Touchscreen.current.primaryTouch.position.ReadValue());
+            var target = hitPosition;
+            if (target == null) {
+              // Pick a point on the "floor" about 2 meters away
+              var originHeight = 1.67f;
+              var floor = new Vector3(ray.origin.x, -originHeight, ray.origin.z);
+              target = floor + new Vector3(ray.direction.x, 0, ray.direction.z) * 2f;
+            }
+
+            FireProjectile(ray, target);
+          }
         }
 
         if (touch.press.wasReleasedThisFrame) {
