@@ -22,11 +22,18 @@ namespace Mekin.ArCore.Editor {
       }
 
       // All checks pass. Show it.
-      ShowDialog();
+      EditorApplication.delayCall += () => EditorApplication.update += OnEditorReady;
     }
 
-    [MenuItem("Mekin/Show Welcome Dialog")]
-    static void ShowDialog() {
+    static void OnEditorReady() {
+      EditorApplication.update -= OnEditorReady;
+      if (!HasOpenInstances<Welcome>()) {
+        ShowDialog();
+      }
+    }
+
+
+    public static void ShowDialog() {
       SessionState.SetBool(dialogKey, true);
 
       var window = GetWindow<Welcome>();
@@ -56,7 +63,7 @@ namespace Mekin.ArCore.Editor {
 
     void OnGUI() {
       EditorGUILayout.Space(10f);
-      EditorGUILayout.LabelField(new GUIContent("    Welcome to the Mekin ARCore Unity Plugin!", Content.Icon), Style.Welcome,
+      EditorGUILayout.LabelField(new GUIContent("    Welcome to the Mekin ARCore Unity Plugin", Content.Icon), Style.Welcome,
         GUILayout.ExpandWidth(true));
       EditorGUILayout.Space(10f);
 
@@ -66,8 +73,8 @@ namespace Mekin.ArCore.Editor {
           "It talks directly to the arcore_c_api shared library using p/invokes from C#.", Style.Text);
         EditorGUILayout.Space(10f);
         EditorGUILayout.LabelField(
-          "In order to render passthrough, you must configure your URP asset. " +
-          "You can also do this later from the Project Settings > Mekin ARCore menu. " +
+          "In order to render passthrough, you must configure the Universal Render Pipeline (URP). " +
+          "You can also do this at any time from the Project Settings > Mekin ARCore menu. " +
           "Would you like to do this now?", Style.Text);
       }
 

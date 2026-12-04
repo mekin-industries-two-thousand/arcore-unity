@@ -7,7 +7,9 @@
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.RenderPipelines.Core.Runtime"
   ],
-  "includePlatforms": ["Editor"],
+  "includePlatforms": [
+    "Editor"
+  ],
   "excludePlatforms": [],
   "allowUnsafeCode": true,
   "overrideReferences": false,
@@ -17,11 +19,11 @@
     {
       "name": "com.unity.render-pipelines.universal",
       "expression": "",
-      "define": "MEKIN_ARCORE_URP_EDITOR"
+      "define": "MEKIN_URP"
     }
   ],
   "defineConstraints": [
-    "MEKIN_ARCORE_URP_EDITOR"
+    "MEKIN_URP"
   ],
   "noEngineReferences": false
 }

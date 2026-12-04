@@ -6,7 +6,7 @@ namespace MekinARCoreSamples {
     public static bool TryGetRendererFeature<T>(out T value) where T : ScriptableRendererFeature {
       if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) {
         foreach (var renderer in urp.rendererDataList) {
-          if (renderer && renderer.TryGetRendererFeature<T>(out value)) {
+          if (renderer && renderer.TryGetRendererFeature(out value)) {
             return true;
           }
         }

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -97,6 +96,23 @@ namespace Mekin.ArCore.Editor {
 
     public void Save() => Save(saveAsText: true);
 
+    const string k_Attr = "mekin-arcore-settings";
+
+    [InitializeOnLoadMethod]
+    static void RegisterHyperlinkClicked() {
+      EditorGUI.hyperLinkClicked -= OnLinkClicked; // guard against double-subscribe
+      EditorGUI.hyperLinkClicked += OnLinkClicked;
+    }
+
+    static void OnLinkClicked(EditorWindow window, HyperLinkClickedEventArgs args) {
+      if (args.hyperLinkData.TryGetValue(k_Attr, out var path)) {
+        SettingsService.OpenProjectSettings(path);
+      }
+    }
+
+    /// Rich-text link that opens a Project Settings page when clicked in the Console.
+    public static string Link(string text, string settingsPath) => $"<a {k_Attr}=\"{settingsPath}\">{text}</a>";
+
     static class Label {
       public static readonly GUIContent DisableEntirePlugin = new("Disable Entire Plugin",
         tooltip:
@@ -133,7 +149,7 @@ namespace Mekin.ArCore.Editor {
       public static readonly Texture2D Icon =
         AssetDatabase.LoadAssetAtPath<Texture2D>("Packages/com.mekin.arcore/Editor/Icons/ARCorePlugin_Logo_64.png");
 
-      public static readonly GUIContent Version = new($"  Google ARCore SDK Version: {PInvoke.SdkVersion}", Icon);
+      public static readonly GUIContent Version = new($"Google ARCore SDK Version: {PInvoke.SdkVersion}");
     }
 
     static class Style {
@@ -154,9 +170,37 @@ namespace Mekin.ArCore.Editor {
         if (_settingsObject == null) return;
         _settingsObject.Update();
 
-        EditorGUILayout.LabelField(Label.Version, new GUIStyle(EditorStyles.label) {
-          alignment = TextAnchor.MiddleLeft,
-        }, GUILayout.Height(Label.Icon.height));
+        using (new EditorGUILayout.HorizontalScope()) {
+          EditorGUILayout.LabelField(new GUIContent("", Label.Icon),
+            GUILayout.Width(Label.Icon.width),
+            GUILayout.Height(Label.Icon.height));
+          using (new EditorGUILayout.VerticalScope()) {
+            EditorGUILayout.LabelField(Label.Version, new GUIStyle(EditorStyles.label) {
+              alignment = TextAnchor.MiddleLeft,
+            });
+            using (new EditorGUILayout.VerticalScope(Style.Panel)) {
+              EditorGUILayout.LabelField("ARCore is an augmented reality SDK for Android phones and tablets created by Google. " +
+                                         "The Mekin ARCore Plugin provides a dependency-free Unity integration for ARCore. " +
+                                         "The API surface is 1:1 with Google's Native C SDK, giving you unrestricted access to all the features " +
+                                         "in a highly customizable way.",
+                EditorStyles.wordWrappedLabel);
+            }
+          }
+        }
+
+        GUILayout.Label("Resources", EditorStyles.boldLabel);
+        using (new EditorGUILayout.VerticalScope(Style.Panel)) {
+          if (EditorGUILayout.LinkButton("Supported devices")) {
+            Application.OpenURL("https://developers.google.com/ar/devices");
+          }
+
+          if (EditorGUILayout.LinkButton("API Reference")) {
+            Application.OpenURL("https://developers.google.com/ar/reference/c");
+          }
+
+          EditorGUILayout.Space(2f);
+        }
+
         GUILayout.Label("Build settings", EditorStyles.boldLabel);
         using (new EditorGUI.IndentLevelScope(1))
         using (new EditorGUILayout.VerticalScope(Style.Panel)) {
@@ -192,57 +236,78 @@ namespace Mekin.ArCore.Editor {
                                     "I recommend you perform a clean build after enabling this option.",
               MessageType.Warning);
           }
-        }
 
-        if (GUILayout.Button("Update custom AndroidManifest")) {
-          var path = EditorUtility.OpenFilePanel(
-            title: "AndroidManifest",
-            directory: "Assets",
-            @extension: "xml"
-          );
-
-          if (!string.IsNullOrEmpty(path)) {
-            AndroidManifest.ModifyAndroidManifest(path);
-          }
-        }
-
-        var arcoreimgProp = _settingsObject.FindProperty(nameof(_arcoreimgPath));
-        using (new EditorGUILayout.HorizontalScope()) {
-          EditorGUILayout.PropertyField(arcoreimgProp, Label.ARCoreImg);
-          if (GUILayout.Button("Browse", EditorStyles.miniButton, GUILayout.Width(60))) {
-            var folder = EditorUtility.OpenFolderPanel(
-              title: "arcoreimg",
-              folder: string.IsNullOrEmpty(arcoreimgProp.stringValue) ? Application.dataPath : arcoreimgProp.stringValue,
-              defaultName: "arcoreimg"
+          if (GUILayout.Button("Update custom AndroidManifest")) {
+            var path = EditorUtility.OpenFilePanel(
+              title: "AndroidManifest",
+              directory: "Assets",
+              @extension: "xml"
             );
 
-            if (!string.IsNullOrEmpty(folder)) {
-              arcoreimgProp.stringValue = Path.GetFullPath(folder);
+            if (!string.IsNullOrEmpty(path)) {
+              AndroidManifest.ModifyAndroidManifest(path);
             }
           }
         }
 
-        if (ArCoreImg.IsAvailabile) {
-          EditorGUILayout.HelpBox(message: $"This path appears valid. The arcoreimg CLI for {Application.platform} " +
-                                  $"was found at this location:\n{ArCoreImg.ResolveFullPath()}",
-            MessageType.Info);
-        } else {
-          if (!string.IsNullOrEmpty(arcoreimgProp.stringValue)) {
-            // String contains a value, but the tool doesn't exist
-            EditorGUILayout.HelpBox($"The arcoreimg CLI is not present at this location:\n{ArCoreImg.ResolveFullPath()}", MessageType.Warning);
-          }
-          using (new EditorGUI.DisabledScope(instance._isDownloading)) {
-            if (GUILayout.Button(Label.DownloadButton)) {
-              var destinationFolder = EditorUtility.SaveFolderPanel(
+        GUILayout.Label("URP Settings (Android Compatible Only)", EditorStyles.boldLabel);
+        using (new EditorGUILayout.VerticalScope(Style.Panel)) {
+#if MEKIN_URP
+          UrpUtil.RenderUI();
+#else
+          EditorGUILayout.HelpBox(
+            "The Universal Render Pipeline is not available. Install URP and configure it here in order to use passthrough. " +
+            "If you don't need passthrough, you can ignore this message.",
+            MessageType.Error);
+#endif
+        }
+
+        GUILayout.Label("Augmented Image Database Generator", EditorStyles.boldLabel);
+        using (new EditorGUILayout.VerticalScope(Style.Panel)) {
+          var arcoreimgProp = _settingsObject.FindProperty(nameof(_arcoreimgPath));
+          using (new EditorGUILayout.HorizontalScope()) {
+            EditorGUILayout.PropertyField(arcoreimgProp, Label.ARCoreImg);
+            if (GUILayout.Button("Browse", EditorStyles.miniButton, GUILayout.Width(60))) {
+              var folder = EditorUtility.OpenFolderPanel(
                 title: "arcoreimg",
-                folder: Application.dataPath,
+                folder: string.IsNullOrEmpty(arcoreimgProp.stringValue)
+                  ? Application.dataPath
+                  : arcoreimgProp.stringValue,
                 defaultName: "arcoreimg"
               );
 
-              if (!string.IsNullOrEmpty(destinationFolder)) {
-                _ = instance.DownloadArcoreimgAsync(
-                  sourceUrl: "https://github.com/google-ar/arcore-android-sdk/raw/refs/heads/main/tools/arcoreimg",
-                  destinationFolder);
+              if (!string.IsNullOrEmpty(folder)) {
+                arcoreimgProp.stringValue = Path.GetFullPath(folder);
+              }
+            }
+          }
+
+          if (ArCoreImg.IsAvailabile) {
+            EditorGUILayout.Space(10f);
+            EditorGUILayout.HelpBox(message: $"This path appears valid. The arcoreimg CLI for {Application.platform} " +
+                                             $"was found at this location:\n{ArCoreImg.ResolveFullPath()}",
+              MessageType.Info);
+          } else {
+            if (!string.IsNullOrEmpty(arcoreimgProp.stringValue)) {
+              // String contains a value, but the tool doesn't exist
+              EditorGUILayout.HelpBox(
+                $"The arcoreimg CLI is not present at this location:\n{ArCoreImg.ResolveFullPath()}",
+                MessageType.Warning);
+            }
+
+            using (new EditorGUI.DisabledScope(instance._isDownloading)) {
+              if (GUILayout.Button(Label.DownloadButton)) {
+                var destinationFolder = EditorUtility.SaveFolderPanel(
+                  title: "arcoreimg",
+                  folder: Application.dataPath,
+                  defaultName: "arcoreimg"
+                );
+
+                if (!string.IsNullOrEmpty(destinationFolder)) {
+                  _ = instance.DownloadArcoreimgAsync(
+                    sourceUrl: "https://github.com/google-ar/arcore-android-sdk/raw/refs/heads/main/tools/arcoreimg",
+                    destinationFolder);
+                }
               }
             }
           }

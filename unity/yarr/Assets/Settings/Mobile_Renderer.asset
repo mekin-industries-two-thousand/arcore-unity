@@ -1,5 +1,21 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-795040952360295856
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ca089735e50b364fbf9f3e3eec01de0, type: 3}
+  m_Name: ARCoreCameraPassthroughRendererFeature
+  m_EditorClassIdentifier: Mekin.ArCore.Urp.Runtime::Mekin.ArCore.Urp.ARCoreCameraPassthroughRendererFeature
+  m_Active: 1
+  _settings:
+    PassthroughMaterial: {fileID: 2100000, guid: 8bb0ae92ab63e614fa26a3b603891527, type: 2}
+    FadeInSeconds: 2
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25,8 +41,8 @@ MonoBehaviour:
     probeSamplingDebugTexture: {fileID: 0}
     probeVolumeBlendStatesCS: {fileID: 0}
   m_RendererFeatures:
-  - {fileID: 342392847980650890}
-  m_RendererFeatureMap: 8a61852d7b6cc004l
+  - {fileID: -795040952360295856}
+  m_RendererFeatureMap: 5022ad547772f7f4l
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -55,7 +71,7 @@ MonoBehaviour:
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
   m_TileOnlyMode: 0
---- !u!114 &342392847980650890
+--- !u!114 &7482433273165909372
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -66,7 +82,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ca089735e50b364fbf9f3e3eec01de0, type: 3}
   m_Name: ARCoreCameraPassthroughRendererFeature
-  m_EditorClassIdentifier: Mekin.ArCore.Runtime::Mekin.ArCore.ARCoreCameraPassthroughRendererFeature
+  m_EditorClassIdentifier: Mekin.ArCore.Urp.Runtime::Mekin.ArCore.Urp.ARCoreCameraPassthroughRendererFeature
   m_Active: 1
   _settings:
     PassthroughMaterial: {fileID: 2100000, guid: 8bb0ae92ab63e614fa26a3b603891527, type: 2}

@@ -1,17 +1,25 @@
 {
-    "name": "Mekin.ArCore.Editor",
-    "rootNamespace": "Mekin.ArCore.Editor",
-    "references": [
-        "Mekin.ArCore.Runtime",
-        "Mekin.ArCore.Urp.Editor"
-    ],
-    "includePlatforms": ["Editor"],
-    "excludePlatforms": [],
-    "allowUnsafeCode": true,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "Mekin.ArCore.Editor",
+  "rootNamespace": "Mekin.ArCore.Editor",
+  "references": [
+    "Mekin.ArCore.Runtime",
+    "Mekin.ArCore.Urp.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "",
+      "define": "MEKIN_URP"
+    }
+  ],
+  "noEngineReferences": false
 }
