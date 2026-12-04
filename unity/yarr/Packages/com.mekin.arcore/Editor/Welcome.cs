@@ -32,7 +32,6 @@ namespace Mekin.ArCore.Editor {
       }
     }
 
-
     public static void ShowDialog() {
       SessionState.SetBool(dialogKey, true);
 
