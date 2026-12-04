@@ -50,10 +50,11 @@ static class Program {
 
     var overrides = Overrides.ReadEntireFile(_yaml);
 
-    var translationUnit = Parse
+    var translationUnit = Parser
       .Path(_arcoreIncludePath)
+      .Define("__GNUC__=4")
       .LanguageStandard("c23")
-      .Execute();
+      .Parse();
 
     foreach (var typedefDecl in translationUnit
                .CursorChildren

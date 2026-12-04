@@ -3,7 +3,7 @@ using ClangSharp.Interop;
 
 namespace Yarr.Clang;
 
-public class Parse {
+public class Parser {
   public struct FluentQuery{
     readonly string _path;
 
@@ -32,14 +32,14 @@ public class Parse {
       return this;
     }
 
-    public TranslationUnitDecl Execute() {
+    public TranslationUnitDecl Parse() {
       var args =
         _includes.Select(include => $"-I{include}")
           .Concat(_defines.Select(define => $"-D{define}"))
           .ToList();
 
-      args.Add("-x");
-      args.Add("c");
+      args.Add("-ffreestanding");
+      args.Add("-xc");
       if (_languageStandard != null) {
         args.Add($"-std={_languageStandard}");
       }
@@ -56,6 +56,9 @@ public class Parse {
       foreach (var diag in translationUnit.DiagnosticSet) {
         Console.WriteLine(diag);
       }
+
+      if (translationUnit.DiagnosticSet.Any())
+        throw new InvalidOperationException("Abort due to compilation errors");
 
       return TranslationUnit.GetOrCreate(translationUnit).TranslationUnitDecl;
     }
