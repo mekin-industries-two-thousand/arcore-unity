@@ -1,5 +1,7 @@
+using System.Linq;
 using Mekin.ArCore.Editor;
 using Mekin.ArCore.Urp;
+using Mekin.ArCore.Urp.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -12,9 +14,18 @@ namespace MekinARCoreSamples.Editor {
     public void OnPreprocessBuild(BuildReport report) {
       if (report.summary.platform != BuildTarget.Android) return;
       if (Settings.instance.DisableEntirePlugin) return;
-      if (SampleUtil.TryGetRendererFeature<ARCoreCameraPassthroughRendererFeature>(out _)) return;
+      if (UrpUtil.GetAndroidUrpPipelines().Any(p => {
+            foreach (var r in p.rendererDataList) {
+              if (r.TryGetRendererFeature<ARCoreCameraPassthroughRendererFeature>(out _)) {
+                return true;
+              }
+            }
 
-      // todo(tim): Seems to issue a false positive
+            return false;
+          })) {
+        return;
+      }
+
       Debug.LogWarning(
         $"[Mekin] Renderer is missing {nameof(ARCoreCameraPassthroughRendererFeature)}. Passthrough may not work. " +
         $"Open {Settings.Link("Project Settings > Mekin ARCore", Settings.MenuPath)} to fix.");

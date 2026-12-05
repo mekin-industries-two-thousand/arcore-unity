@@ -42,11 +42,11 @@ namespace Mekin.ArCore.Editor {
             ("value", isRequired ? "required" : "optional"));
 
           const string apiKeyName = "com.google.android.ar.API_KEY";
-          if (string.IsNullOrEmpty(settings.CloudApiKey)) {
+          if (string.IsNullOrEmpty(settings.ApiKey)) {
             Remove(application, "meta-data", "name", apiKeyName);
           } else {
             CreateOrModify(application, "meta-data", "name", apiKeyName,
-              ("value", settings.CloudApiKey));
+              ("value", settings.ApiKey));
           }
         }
       }

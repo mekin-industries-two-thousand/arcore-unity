@@ -15,7 +15,9 @@ MonoBehaviour:
   _modifyGradle: 1
   _modifyAndroidManifest: 1
   _requirement: 0
-  _cloudApiKey: AIzaSyB8L4CU2DLNTrNG9nGifPTS9hv8zpGjxkQ
+  _apiKey: 
+  _keylessAuthEnabled: 1
+  _playServicesAuthVersion: 22.0.0
   _arcoreimgPath: C:\Users\tim\code\yarr\unity\yarr\arcoreimg
   _disableEntirePlugin: 0
   _welcomeDialogState: 1

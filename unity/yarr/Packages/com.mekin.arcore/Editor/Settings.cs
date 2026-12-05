@@ -54,12 +54,32 @@ namespace Mekin.ArCore.Editor {
       }
     }
 
-    [SerializeField] string _cloudApiKey;
+    [SerializeField] string _apiKey;
 
-    public string CloudApiKey {
-      get => _cloudApiKey;
+    public string ApiKey {
+      get => _apiKey;
       set {
-        _cloudApiKey = value;
+        _apiKey = value;
+        Save();
+      }
+    }
+
+    [SerializeField] bool _keylessAuthEnabled;
+
+    public bool KeylessAuthEnabled {
+      get => _keylessAuthEnabled;
+      set {
+        _keylessAuthEnabled = value;
+        Save();
+      }
+    }
+
+    [SerializeField] string _playServicesAuthVersion = "22.0.0";
+
+    public string PlayServicesAuthVersion {
+      get => _playServicesAuthVersion;
+      set {
+        _playServicesAuthVersion = value;
         Save();
       }
     }
@@ -132,8 +152,14 @@ namespace Mekin.ArCore.Editor {
         tooltip: "If optional, your app will be available to unsupported devices. " +
                  "When required, ARCore assumes that the device it is running on supports ARCore, and the Play Store limits visibility to supported devices.");
 
-      public static readonly GUIContent CloudApiKey = new("Cloud API Key",
+      public static readonly GUIContent ApiKey = new("API Key",
         tooltip: "(Optional) Used for cloud anchors with a max TTL of 24 hours. See documentation at https://developers.google.com/ar/develop/c/cloud-anchors/developer-guide.");
+
+      public static readonly GUIContent KeylessAuthEnabled = new("Keyless Auth",
+        tooltip: "(Recommended) Used to authorize your app using Keyless authentication, create OAuth 2.0 client IDs.");
+
+      public static readonly GUIContent PlayServicesAuthVersion = new("Play Services Auth Version",
+        tooltip: "Override the play services auth version.");
 
       public static readonly GUIContent ARCoreImg = new("Path to arcoreimg folder",
         tooltip: "arcoreimg is a command line tool that generates and evaluates ARCore image libraries. " +
@@ -198,6 +224,10 @@ namespace Mekin.ArCore.Editor {
             Application.OpenURL("https://developers.google.com/ar/reference/c");
           }
 
+          if (EditorGUILayout.LinkButton("Setup Cloud Anchors")) {
+            Application.OpenURL("https://developers.google.com/ar/develop/authorization?platform=android#set_up_an_authorization_method");
+          }
+
           EditorGUILayout.Space(2f);
         }
 
@@ -220,7 +250,29 @@ namespace Mekin.ArCore.Editor {
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyGradle)), Label.ModifyGradle);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyAndroidManifest)),
               Label.ModifyAndroidManifest);
-            EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_cloudApiKey)), Label.CloudApiKey);
+
+            if (EditorGUILayout.LinkButton("Cloud Anchors")) {
+              Application.OpenURL(
+                "https://developers.google.com/ar/develop/authorization?platform=android");
+            }
+            using (new EditorGUILayout.VerticalScope(Style.Panel)) {
+              var apiKey = _settingsObject.FindProperty(nameof(_apiKey));
+              EditorGUILayout.PropertyField(apiKey, Label.ApiKey);
+
+              var keyless = _settingsObject.FindProperty(nameof(_keylessAuthEnabled));
+              EditorGUILayout.PropertyField(keyless, Label.KeylessAuthEnabled);
+
+              using (new EditorGUI.DisabledScope(disabled: !keyless.boolValue)) {
+                EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_playServicesAuthVersion)),
+                  Label.PlayServicesAuthVersion);
+              }
+
+              if (!string.IsNullOrEmpty(apiKey.stringValue) && keyless.boolValue) {
+                EditorGUILayout.HelpBox("Typically, you should configure the app to use either an API key or keyless authentication. " +
+                  "Enabling both will add the relevant entires to your AndroidManifest and Gradle file, but this may cause unintended behavior.",
+                  MessageType.Error);
+              }
+            }
           }
 
           EditorGUILayout.PropertyField(disabledProp, Label.DisableEntirePlugin);
