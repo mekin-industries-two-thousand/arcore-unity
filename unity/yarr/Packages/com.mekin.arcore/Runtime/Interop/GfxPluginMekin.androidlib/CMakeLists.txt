@@ -44,7 +44,10 @@ target_compile_definitions(GfxPluginMekin PRIVATE
   VK_NO_PROTOTYPES)
 
 target_link_options(GfxPluginMekin PRIVATE
-  -Wl,--exclude-libs,libc++_static.a -Wl,--exclude-libs,libc++abi.a)
+  -Wl,--exclude-libs,libc++_static.a
+  -Wl,--exclude-libs,libc++abi.a
+  -Wl,-z,max-page-size=16384
+  -Wl,-z,common-page-size=16384)
 
 target_link_libraries(GfxPluginMekin PRIVATE
   c++_static
