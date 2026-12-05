@@ -14,6 +14,7 @@ namespace MekinARCoreSamples.Editor {
       if (Settings.instance.DisableEntirePlugin) return;
       if (SampleUtil.TryGetRendererFeature<ARCoreCameraPassthroughRendererFeature>(out _)) return;
 
+      // todo(tim): Seems to issue a false positive
       Debug.LogWarning(
         $"[Mekin] Renderer is missing {nameof(ARCoreCameraPassthroughRendererFeature)}. Passthrough may not work. " +
         $"Open {Settings.Link("Project Settings > Mekin ARCore", Settings.MenuPath)} to fix.");

@@ -130,7 +130,7 @@ namespace Mekin.ArCore.Interop {
 
         if (status != ArStatus.Success) {
           handle.Free();
-          tcs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor."));
+          tcs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor"));
         }
 
         return tcs.Task;
@@ -144,7 +144,7 @@ namespace Mekin.ArCore.Interop {
       handle.Free();
 
       if (cloudAnchorState != ArCloudAnchorState.Success) {
-        tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
+        tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor"));
       } else {
         tcs.SetResult(Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(cloudAnchorId));
       }
@@ -162,7 +162,7 @@ namespace Mekin.ArCore.Interop {
       unsafe {
         var status = HostCloudAnchorAsync(anchor, ttlDays, null, null, out var future);
         if (status != ArStatus.Success) {
-          acs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor."));
+          acs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor"));
           return acs.Awaitable;
         }
 
@@ -174,7 +174,7 @@ namespace Mekin.ArCore.Interop {
       await ((ArFuture) future).WhenNotPendingAsync(this, cancellationToken);
 
       future.GetResultCloudAnchorState(this)
-        .OrThrow("Failed to resolve cloud anchor.");
+        .OrThrow("Failed to resolve cloud anchor");
 
       unsafe {
         return Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(future.AcquireResultCloudAnchorId(this));

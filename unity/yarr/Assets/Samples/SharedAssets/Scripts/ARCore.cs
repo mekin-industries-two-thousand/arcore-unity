@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
 using Mekin.ArCore.Urp;
@@ -10,7 +11,6 @@ using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
 using UnityEngine.UI;
 using ImageConversion = Mekin.ArCore.ImageConversion;
-using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace MekinARCoreSamples {
   public class ARCore : MonoBehaviour {
@@ -54,6 +54,10 @@ namespace MekinARCoreSamples {
     [SerializeField] CameraImageFormat _cameraImageFormat;
 
     bool _menuIsOpen;
+    bool _hostAnchorRequested;
+    bool _resolveAnchorRequested;
+    ArFeatureMapQuality _featureMapQuality;
+    const string k_CloudAnchorKey = "cloud-anchor-id";
 
     public enum CameraImageFormat {
       Color,
@@ -278,6 +282,32 @@ namespace MekinARCoreSamples {
         }
       }
 
+      if (_camera && _config && _config.CloudAnchorMode == ArCloudAnchorMode.Enabled) {
+        using (var pose = new ArPose(session, new Pose(_camera.transform.position, _camera.transform.rotation))) {
+          if (session.EstimateFeatureMapQualityForHosting(pose, out var featureMapQuality).Success()) {
+            _featureMapQuality = featureMapQuality;
+          }
+
+          if (_hostAnchorRequested) {
+            _hostAnchorRequested = false;
+            var status = session.AcquireNewAnchor(pose, out var anchor)
+              .OrLogErrorFormat("Failed to create anchor: {0}");
+            if (status.Success()) {
+              using (anchor) {
+                WaitForCloudAnchor(session.HostCloudAnchorAsync(anchor, 1))
+                  .LogExceptionsAndForget();
+              }
+            }
+          }
+        }
+
+        if (_resolveAnchorRequested) {
+          _resolveAnchorRequested = false;
+          WaitToResolveCloudAnchor(session, PlayerPrefs.GetString(k_CloudAnchorKey))
+            .LogExceptionsAndForget();
+        }
+      }
+
       if (_uiImage) {
         Debug.Assert(_cameraImageConversionData == null, "An image conversion is already in progress");
 
@@ -426,8 +456,8 @@ namespace MekinARCoreSamples {
 
                 data.Anchor.GetPose(session, arPose);
                 var anchorPose = arPose.GetPose(session);
-                Debug.Log(
-                  $"IP={trackingMethod} {pointPose}, Anchor({data.Anchor.ToIntPtr()})={data.Anchor.GetTrackingState(session)} {anchorPose}");
+                // Debug.Log(
+                //   $"IP={trackingMethod} {pointPose}, Anchor({data.Anchor.ToIntPtr()})={data.Anchor.GetTrackingState(session)} {anchorPose}");
               }
             }
           }
@@ -654,8 +684,8 @@ namespace MekinARCoreSamples {
       }
 
       // Do a raycast
-      Vector3? hitPosition = null;
       if (Touchscreen.current != null) {
+        Vector3? hitPosition = null;
         var touch = Touchscreen.current.primaryTouch;
         if (touch.isInProgress) {
           using (new ProfilerScope("Raycast")) {
@@ -693,19 +723,17 @@ namespace MekinARCoreSamples {
           _hitTestObject.gameObject.SetActive(true);
         }
 
-        if (Touchscreen.current != null) {
-          if (Touchscreen.current.primaryTouch.press.wasPressedThisFrame) {
-            var ray = _camera.ScreenPointToRay(Touchscreen.current.primaryTouch.position.ReadValue());
-            var target = hitPosition;
-            if (target == null) {
-              // Pick a point on the "floor" about 2 meters away
-              var originHeight = 1.67f;
-              var floor = new Vector3(ray.origin.x, -originHeight, ray.origin.z);
-              target = floor + new Vector3(ray.direction.x, 0, ray.direction.z) * 2f;
-            }
-
-            FireProjectile(ray, target);
+        if (touch.press.wasPressedThisFrame) {
+          var ray = _camera.ScreenPointToRay(Touchscreen.current.primaryTouch.position.ReadValue());
+          var target = hitPosition;
+          if (target == null) {
+            // Pick a point on the "floor" about 2 meters away
+            var originHeight = 1.67f;
+            var floor = new Vector3(ray.origin.x, -originHeight, ray.origin.z);
+            target = floor + new Vector3(ray.direction.x, 0, ray.direction.z) * 2f;
           }
+
+          FireProjectile(ray, target);
         }
 
         if (touch.press.wasReleasedThisFrame) {
@@ -736,26 +764,20 @@ namespace MekinARCoreSamples {
                         .OrLogErrorFormat("Failed to acquire new anchor: {0}")
                         .Success()) {
 
-                      // Instantiate prefab to visualize it
-                      var anchorTransform =
-                        Instantiate(_anchorPrefab, parent: transform, worldPositionStays: false);
-
                       // Note the initial instant placement pose might be approximate, based on the distance we
                       // provided to HitTestInstantPlacement. In this case, the anchor will likely "jump" to the
                       // correct pose after a few frames. You can detect when this happens by checking the
                       // instant placement point's tracking method:
                       // - ArInstantPlacementPointTrackingMethod.ScreenspaceWithApproximateDistance
                       // - ArInstantPlacementPointTrackingMethod.FullTracking
-                      var hitPose = arPose.GetPose(session);
-                      anchorTransform.SetLocalPositionAndRotation(hitPose.position, hitPose.rotation);
 
-                      _anchors.Add(anchor, anchorTransform);
+                      var anchorTransform = InstantiateAnchorPrefab(session, anchor);
                       _instantPlacementPoints.Add(instantPlacementPoint, new InstantPlacementAnchor {
                         Anchor = anchor,
                         Transform = anchorTransform,
                       });
 
-                      Debug.Log($"Created new instant placement anchor {anchor.ToIntPtr()} at {hitPose} " +
+                      Debug.Log($"Created new instant placement anchor {anchor.ToIntPtr()} at {anchorTransform} " +
                                 $"with {instantPlacementPoint.GetTrackingMethod(session)}");
                     }
                   }
@@ -767,6 +789,33 @@ namespace MekinARCoreSamples {
           }
         }
       }
+    }
+
+    Transform InstantiateAnchorPrefab(ArSession session, ArAnchor anchor) {
+      var anchorTransform = Instantiate(_anchorPrefab, parent: transform, worldPositionStays: false);
+      _anchors.Add(anchor, anchorTransform);
+
+      using (var arPose = new ArPose(session)) {
+        anchor.GetPose(session, arPose);
+        var pose = arPose.GetPose(session);
+        anchorTransform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+      }
+
+      return anchorTransform;
+    }
+
+    async Awaitable WaitToResolveCloudAnchor(ArSession session, string anchorId) {
+      Debug.Log($"Starting resolve anchor");
+      var startTime = Time.realtimeSinceStartup;
+      var anchor = await session.ResolveAndAcquireCloudAnchorAsync(anchorId);
+      Debug.Log($"Resolved cloud anchor {anchorId} in {Time.realtimeSinceStartup - startTime} seconds");
+      InstantiateAnchorPrefab(session, anchor);
+    }
+
+    async Awaitable WaitForCloudAnchor(Task<string> task) {
+      var anchorId = await task;
+      Debug.Log($"Hosted new cloud anchor: {anchorId}");
+      PlayerPrefs.SetString(k_CloudAnchorKey, anchorId);
     }
 
     static class Style {
@@ -786,8 +835,8 @@ namespace MekinARCoreSamples {
       safe.y = Screen.height - safe.yMax;
 
       var panel = safe;
-      panel.width = Math.Min(256f * Style.Scale, safe.width / 2);
-      panel.height = (Style.Button.lineHeight + Style.Button.padding.vertical) * (_menuIsOpen ? 3 : 1) + 0.5f;
+      panel.width = Math.Min(400f * Style.Scale, safe.width / 2);
+      panel.height = (Style.Button.lineHeight + Style.Button.padding.vertical) * (_menuIsOpen ? 4 : 1) + 0.5f;
 
       if (_menuIsOpen) {
         using (new GUILayout.AreaScope(panel, GUIContent.none, GUI.skin.box)) {
@@ -817,6 +866,18 @@ namespace MekinARCoreSamples {
           if (GUILayout.Button(_passthroughEnabled ? "Passthrough: Enabled" : "Passthrough: Disabled",
                 Style.Button)) {
             _passthroughEnabled = !_passthroughEnabled;
+          }
+
+          if (_config && _config.CloudAnchorMode == ArCloudAnchorMode.Enabled) {
+            if (GUILayout.Button($"Host cloud anchor ({_featureMapQuality})", Style.Button)) {
+              _hostAnchorRequested = true;
+            }
+
+            if (PlayerPrefs.HasKey(k_CloudAnchorKey)) {
+              if (GUILayout.Button("Resolve cloud anchor", Style.Button)) {
+                _resolveAnchorRequested = true;
+              }
+            }
           }
 
           if (GUILayout.Button("Close menu", Style.Button)) {
