@@ -1,15 +1,32 @@
-﻿using System;
+﻿#if MEKIN_HAS_BURST_PACKAGE || UNITY_6000_6_OR_NEWER
+#define MEKIN_HAS_BURST
+#endif
+
+#if MEKIN_HAS_MATHEMATICS_PACKAGE || UNITY_6000_6_OR_NEWER
+#define MEKIN_HAS_MATHEMATICS
+#endif
+
+using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 using Mekin.ArCore.Interop;
+#if MEKIN_HAS_BURST
 using Unity.Burst;
+#endif
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
+#if MEKIN_HAS_MATHEMATICS
 using Unity.Mathematics;
+#endif
 using UnityEngine;
 
 namespace Mekin.ArCore {
+#if !MEKIN_HAS_BURST_PACKAGE
+  // This lets us use the [BurstCompile] attribute even when burst isn't present. It will just be a no-op.
+  class BurstCompileAttribute : Attribute {}
+#endif
+
   public static class ImageConversion {
     /// <summary>
     /// Transformation options to be applied in the conversion jobs.
@@ -102,10 +119,17 @@ namespace Mekin.ArCore {
           float v = V[uvIndex] - 128;
 
           Rgba[rgbIndex] = new Color32(
+#if MEKIN_HAS_MATHEMATICS
             (byte) math.clamp(y + 1.402f * v, 0, 255),
             (byte) math.clamp(y - 0.3456f * u - 0.7145f * v, 0, 255),
             (byte) math.clamp(y + 1.7710f * u, 0, 255),
+#else
+            (byte) Mathf.Clamp(y + 1.402f * v, 0, 255),
+            (byte) Mathf.Clamp(y - 0.3456f * u - 0.7145f * v, 0, 255),
+            (byte) Mathf.Clamp(y + 1.7710f * u, 0, 255),
+#endif
             255);
+
         }
       }
     }

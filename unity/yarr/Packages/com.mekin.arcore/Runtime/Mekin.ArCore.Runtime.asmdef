@@ -1,14 +1,28 @@
 {
-    "name": "Mekin.ArCore.Runtime",
-    "rootNamespace": "Mekin.ArCore",
-    "references": [],
-    "includePlatforms": [],
-    "excludePlatforms": [],
-    "allowUnsafeCode": true,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "Mekin.ArCore.Runtime",
+  "rootNamespace": "Mekin.ArCore",
+  "references": [
+    "Unity.Burst",
+    "Unity.Mathematics"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.burst",
+      "expression": "",
+      "define": "MEKIN_HAS_BURST_PACKAGE"
+    },
+    {
+      "name": "com.unity.mathematics",
+      "expression": "",
+      "define": "MEKIN_HAS_MATHEMATICS_PACKAGE"
+    }
+  ],
+  "noEngineReferences": false
 }
