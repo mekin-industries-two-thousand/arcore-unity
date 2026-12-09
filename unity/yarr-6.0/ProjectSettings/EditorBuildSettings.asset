@@ -6,8 +6,26 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Samples/SharedAssets/Menu.unity
+    guid: 35a479b80a9f0bd4db430c5eca155ab1
+  - enabled: 1
+    path: Assets/Samples/CameraImage/CameraImage.unity
+    guid: 7a37e5d4fed9019469fbe9dae038c362
+  - enabled: 1
+    path: Assets/Samples/CloudAnchors/CloudAnchors.unity
+    guid: a4d4403ff1b65d649a2640098d5ca8e7
+  - enabled: 1
+    path: Assets/Samples/FaceTracking/FaceTracking.unity
+    guid: 1a53a7d329dc21a48bcc86abc09d71fe
+  - enabled: 1
+    path: Assets/Samples/InstantPlacement/InstantPlacement.unity
+    guid: 0193bf9aca7519240af5ed8bdefc2e2b
+  - enabled: 1
+    path: Assets/Samples/Minimal/Minimal.unity
+    guid: a44044347e5ae37449f75a28caf39f13
+  - enabled: 1
+    path: Assets/Samples/WorldTracking/WorldTracking.unity
+    guid: 332f458e0ee073f489e2a5e5616d9241
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

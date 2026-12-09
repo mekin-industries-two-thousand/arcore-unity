@@ -567,7 +567,7 @@ namespace MekinARCoreSamples {
                 // Color indicates tracking state
                 lineRenderer.startColor = lineRenderer.endColor = trackingMethod switch {
                   ArAugmentedImageTrackingMethod.NotTracking => Color.gray,
-                  ArAugmentedImageTrackingMethod.LastKnownPose => Color.orange,
+                  ArAugmentedImageTrackingMethod.LastKnownPose => Color.yellow,
                   ArAugmentedImageTrackingMethod.FullTracking => Color.green,
                   _ => Color.black,
                 };
