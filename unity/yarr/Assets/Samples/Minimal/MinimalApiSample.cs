@@ -125,6 +125,8 @@ namespace MekinARCoreSamples {
     }
 
     void OnApplicationPause(bool pauseStatus) {
+      if (_session.IsNull) return;
+
       if (pauseStatus) {
         _session.Pause().OrLogErrorFormat("Failed to pause session: {0}");
       } else {
