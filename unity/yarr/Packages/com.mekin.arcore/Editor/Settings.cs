@@ -54,6 +54,16 @@ namespace Mekin.ArCore.Editor {
       }
     }
 
+    [SerializeField] ARCoreRequirement _depth = ARCoreRequirement.Optional;
+
+    public ARCoreRequirement Depth {
+      get => _depth;
+      set {
+        _depth = value;
+        Save();
+      }
+    }
+
     [SerializeField] string _apiKey;
 
     public string ApiKey {
@@ -138,6 +148,10 @@ namespace Mekin.ArCore.Editor {
         tooltip:
         "When enabled, this will disable the entire Mekin ARCore plugin, removing native plugin dependencies from your Android build. " +
         "This is useful when you intend to target other Android platforms and don't want ARCore to interfere.");
+
+      public static readonly GUIContent Depth = new("Depth Requirement",
+        tooltip: "When required, the Play Store restricts visibility to devices which support depth. Use this if your " +
+                 "app cannot function without depth data. Otherwise, I recommend setting this to optional.");
 
       public static readonly GUIContent ModifyGradle = new("Modify Gradle",
         tooltip: "When enabled, runs a build step that modifies the gradle file to include the ARCore libraries. " +
@@ -247,6 +261,7 @@ namespace Mekin.ArCore.Editor {
                 MessageType.Warning);
             }
 
+            EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_depth)), Label.Depth);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyGradle)), Label.ModifyGradle);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(_modifyAndroidManifest)),
               Label.ModifyAndroidManifest);

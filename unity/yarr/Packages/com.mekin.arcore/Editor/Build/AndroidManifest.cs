@@ -35,6 +35,8 @@ namespace Mekin.ArCore.Editor {
           ("required", isRequired ? "true" : "false"));
         CreateOrModify(manifest, "uses-feature", "name", "android.hardware.camera.ar",
           ("required", isRequired ? "true" : "false"));
+        CreateOrModify(manifest, "uses-feature", "name", "com.google.ar.core.depth",
+          ("required", Settings.instance.Depth == Settings.ARCoreRequirement.Required ? "true" : "false"));
 
         var application = (XmlElement) doc.SelectSingleNode("/manifest/application");
         if (application != null) {
