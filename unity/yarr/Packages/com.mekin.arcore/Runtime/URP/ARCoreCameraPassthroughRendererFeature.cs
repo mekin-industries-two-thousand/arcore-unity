@@ -143,7 +143,6 @@ namespace Mekin.ArCore.Urp {
             passData.CrossFade = 0;
           }
 
-          builder.SetRenderAttachment(resourceData.cameraColor, index: 0, AccessFlags.Write);
           builder.SetRenderAttachment(resourceData.activeColorTexture, index: 0);
           builder.AllowPassCulling(false);
           builder.SetRenderFunc((PassData data, RasterGraphContext context) => ExecutePass(data, context));

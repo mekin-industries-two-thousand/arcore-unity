@@ -3,6 +3,10 @@ apply plugin: 'com.android.library'
 def ndkDir = file(getProperty("unity.androidNdkPath"))
 // Walks up from .../Data/PlaybackEngines/AndroidPlayer/NDK to .../Data/PluginAPI
 def unityPluginApiDir = new File(ndkDir, "../../../PluginAPI").canonicalPath
+def unityJavaVersion = JavaVersion.valueOf(
+    project.findProperty("unity.javaCompatibilityVersion") // Unity 6.1+ can tell us which version to use
+    ?: "VERSION_17"                                        // Unity 6.0 uses this hardcoded version
+)
 
 android {
     namespace "com.mekin.myplugin"
@@ -10,8 +14,8 @@ android {
     buildToolsVersion getProperty("unity.buildToolsVersion")
 
     compileOptions {
-        sourceCompatibility JavaVersion.valueOf(getProperty("unity.javaCompatibilityVersion"))
-        targetCompatibility JavaVersion.valueOf(getProperty("unity.javaCompatibilityVersion"))
+        sourceCompatibility unityJavaVersion
+        targetCompatibility unityJavaVersion
     }
 
     ndkPath getProperty("unity.androidNdkPath")
