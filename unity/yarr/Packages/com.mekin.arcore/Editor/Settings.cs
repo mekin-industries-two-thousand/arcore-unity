@@ -190,6 +190,17 @@ namespace Mekin.ArCore.Editor {
         AssetDatabase.LoadAssetAtPath<Texture2D>("Packages/com.mekin.arcore/Editor/Icons/ARCorePlugin_Logo_64.png");
 
       public static readonly GUIContent Version = new($"Google ARCore SDK Version: {PInvoke.SdkVersion}");
+
+      public static readonly GUIContent OkIcon = LoadIcon("TestPassed", "✓", "Passthrough feature present");
+
+      public static readonly GUIContent ErrorIcon = LoadIcon("TestFailed", "✗", "Passthrough feature missing");
+    }
+
+    static GUIContent LoadIcon(string name, string fallback, string tooltip) {
+      var content = EditorGUIUtility.IconContent(name);
+      return content?.image != null
+        ? new GUIContent(content.image, tooltip)
+        : new GUIContent(fallback, tooltip);
     }
 
     static class Style {
@@ -317,7 +328,7 @@ namespace Mekin.ArCore.Editor {
           }
         }
 
-        GUILayout.Label("URP Settings (Android Compatible Only)", EditorStyles.boldLabel);
+        GUILayout.Label("URP Validation", EditorStyles.boldLabel);
         using (new EditorGUILayout.VerticalScope(Style.Panel)) {
 #if MEKIN_URP
           Urp.Editor.UrpUtil.RenderUI();
@@ -327,6 +338,21 @@ namespace Mekin.ArCore.Editor {
             "If you don't need passthrough, you can ignore this message.",
             MessageType.Error);
 #endif
+        }
+
+        GUILayout.Label("Build Validation", EditorStyles.boldLabel);
+        using (new EditorGUILayout.VerticalScope(Style.Panel)) {
+          using (new EditorGUILayout.HorizontalScope()) {
+            var sdkOk = PlayerSettings.Android.minSdkVersion >= AndroidSdkVersions.AndroidApiLevel26;
+            GUILayout.Label(sdkOk ? Label.OkIcon : Label.ErrorIcon, GUILayout.Width(20), GUILayout.Height(18));
+            GUILayout.Space(EditorGUI.indentLevel * 15);
+            EditorGUILayout.LabelField(new GUIContent(
+              text: $"Min Android SDK Version must be 26 (currently {(int)PlayerSettings.Android.minSdkVersion})",
+              tooltip: "Although the original, OpenGL-only ARCore only required SDK version 24, Vulkan support requires " +
+                       "26 or later. Note that SDK version 24 corresponds to Android 7, released in 2016 and support " +
+                       "ended in 2019."
+            ));
+          }
         }
 
         GUILayout.Label("Augmented Image Database Generator", EditorStyles.boldLabel);
