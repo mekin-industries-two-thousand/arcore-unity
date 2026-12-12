@@ -456,8 +456,6 @@ namespace MekinARCoreSamples {
 
                 data.Anchor.GetPose(session, arPose);
                 var anchorPose = arPose.GetPose(session);
-                // Debug.Log(
-                //   $"IP={trackingMethod} {pointPose}, Anchor({data.Anchor.ToIntPtr()})={data.Anchor.GetTrackingState(session)} {anchorPose}");
               }
             }
           }
