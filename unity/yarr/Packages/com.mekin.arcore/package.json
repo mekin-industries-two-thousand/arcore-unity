@@ -1,11 +1,11 @@
 {
   "name": "com.mekin.arcore",
   "version": "1.57.0",
-  "displayName": "Mekin ARCore",
+  "displayName": "Mekin Plugin for ARCore",
   "description": "Plugin integration for Google's ARCore",
   "unity": "6000.6",
   "author": {
-    "name": "Mekin, LLC",
+    "name": "Tim Mowrer",
     "email": "support@mekin.net",
     "url": "https://mekin.net"
   },
@@ -16,7 +16,7 @@
     "mekin",
     "xr"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "samples": [
     {
       "displayName": "Shared Assets (Import First)",

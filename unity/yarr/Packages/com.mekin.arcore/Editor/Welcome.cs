@@ -62,18 +62,18 @@ namespace Mekin.ArCore.Editor {
 
     void OnGUI() {
       EditorGUILayout.Space(10f);
-      EditorGUILayout.LabelField(new GUIContent("    Welcome to the Mekin ARCore Unity Plugin", Content.Icon), Style.Welcome,
+      EditorGUILayout.LabelField(new GUIContent("    Welcome to the Mekin Plugin for ARCore", Content.Icon), Style.Welcome,
         GUILayout.ExpandWidth(true));
       EditorGUILayout.Space(10f);
 
       using (new EditorGUILayout.VerticalScope("box")) {
         EditorGUILayout.LabelField(
-          "The Mekin ARCore Plugin is a low-level plugin that provides ARCore functionality. " +
+          "The Mekin Plugin for ARCore is a low-level plugin that provides ARCore functionality. " +
           "It talks directly to the arcore_c_api shared library using p/invokes from C#.", Style.Text);
         EditorGUILayout.Space(10f);
         EditorGUILayout.LabelField(
           "In order to render passthrough, you must configure the Universal Render Pipeline (URP). " +
-          "You can also do this at any time from the Project Settings > Mekin ARCore menu. " +
+          "You can also do this at any time from Project Settings > Mekin Plugin for ARCore. " +
           "Would you like to do this now?", Style.Text);
       }
 

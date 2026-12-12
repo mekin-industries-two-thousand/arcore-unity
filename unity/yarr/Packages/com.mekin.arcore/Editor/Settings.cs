@@ -15,7 +15,7 @@ namespace Mekin.ArCore.Editor {
   [FilePath(SettingsFilePath, FilePathAttribute.Location.ProjectFolder)]
   public class Settings : ScriptableSingleton<Settings> {
     public const string SettingsFilePath = "ProjectSettings/MekinARCoreSettings.asset";
-    public const string MenuPath = "Project/Mekin ARCore";
+    public const string MenuPath = "Project/Mekin Plugin for ARCore";
 
     bool _isDownloading;
 
@@ -146,7 +146,7 @@ namespace Mekin.ArCore.Editor {
     static class Label {
       public static readonly GUIContent DisableEntirePlugin = new("Disable Entire Plugin",
         tooltip:
-        "When enabled, this will disable the entire Mekin ARCore plugin, removing native plugin dependencies from your Android build. " +
+        "When enabled, this will disable the entire Mekin Plugin for ARCore, removing native plugin dependencies from your Android build. " +
         "This is useful when you intend to target other Android platforms and don't want ARCore to interfere.");
 
       public static readonly GUIContent Depth = new("Depth Requirement",
@@ -230,10 +230,12 @@ namespace Mekin.ArCore.Editor {
               alignment = TextAnchor.MiddleLeft,
             });
             using (new EditorGUILayout.VerticalScope(Style.Panel)) {
-              EditorGUILayout.LabelField("ARCore is an augmented reality SDK for Android phones and tablets created by Google. " +
-                                         "The Mekin ARCore Plugin provides a dependency-free Unity integration for ARCore. " +
-                                         "The API surface is 1:1 with Google's Native C SDK, giving you unrestricted access to all the features " +
-                                         "in a highly customizable way.",
+              EditorGUILayout.LabelField("ARCore is Google's augmented reality SDK for Android devices. " +
+                                         "The Mekin Plugin for ARCore is a standalone Unity integration for ARCore that doesn't require any other XR packages. " +
+                                         "Its API mirrors Google's ARCore C API one-to-one, giving you full access to ARCore features." +
+                                         "\n\n" +
+                                         "The Mekin Plugin for ARCore is not affiliated with, sponsored by, or endorsed by Google LLC. " +
+                                         "ARCore is a trademark of Google LLC.",
                 EditorStyles.wordWrappedLabel);
             }
           }
@@ -414,7 +416,7 @@ namespace Mekin.ArCore.Editor {
 
     [SettingsProvider]
     public static SettingsProvider CreateProvider() => new MekinArCoreSettingsProvider(MenuPath, SettingsScope.Project) {
-      label = "Mekin ARCore",
+      label = "Mekin Plugin for ARCore",
       keywords = new[] {
         "arcore",
         "mekin",

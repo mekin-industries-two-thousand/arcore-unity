@@ -15,6 +15,7 @@ MonoBehaviour:
   _modifyGradle: 1
   _modifyAndroidManifest: 1
   _requirement: 0
+  _depth: 0
   _apiKey: 
   _keylessAuthEnabled: 1
   _playServicesAuthVersion: 22.0.0

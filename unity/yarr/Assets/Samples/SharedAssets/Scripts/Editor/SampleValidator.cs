@@ -28,7 +28,7 @@ namespace MekinARCoreSamples.Editor {
 
       Debug.LogWarning(
         $"[Mekin] Renderer is missing {nameof(ARCoreCameraPassthroughRendererFeature)}. Passthrough may not work. " +
-        $"Open {Settings.Link("Project Settings > Mekin ARCore", Settings.MenuPath)} to fix.");
+        $"Open {Settings.Link("Project Settings > Mekin Plugin for ARCore", Settings.MenuPath)} to fix.");
     }
   }
 }

@@ -76,3 +76,28 @@ ArStatus Update(ArSesson session, ArFrame frame) {
 ## Generating packages from scratch
 
 The bindings (the p/invokes and native types) are generated using a C# program called "yarr" in this repo. Yarr uses ClangSharp to parse the relevant framework file(s) (e.g., arcore_c_api.h) and generates the C# p/invokes and native types.
+
+## License
+
+This plugin, including its binding generator, is licensed under the
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attributions.
+
+### Using ARCore in your app
+
+This plugin does not include ARCore. When you build for Android, it adds a
+Gradle dependency on Google's ARCore SDK, which is governed by the
+[Google APIs Terms of Service](https://developers.google.com/terms/) and the
+[ARCore Additional Terms of Service](https://developers.google.com/ar/develop/terms).
+**You are responsible for complying with those terms in your app.** Among
+other things, they require you to:
+
+- tell your end users that your app includes ARCore functionality provided by Google, and
+- state that use of that functionality is subject to the current
+  [Google Terms of Service](https://policies.google.com/terms) and
+  [Google Privacy Policy](https://policies.google.com/privacy).
+
+Read the full terms before you ship.
+
+This project is not affiliated with, sponsored by, or endorsed by Google.
+ARCore is a trademark of Google LLC.
