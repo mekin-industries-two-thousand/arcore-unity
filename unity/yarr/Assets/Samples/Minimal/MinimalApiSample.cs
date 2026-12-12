@@ -202,7 +202,7 @@ namespace MekinARCoreSamples {
 
       _sessionUpdater?.Dispose();
       _cameraTextureManager?.Dispose();
-      _frame.Dispose();
+      if (!_frame.IsNull) _frame.Dispose();
     }
   }
 }
