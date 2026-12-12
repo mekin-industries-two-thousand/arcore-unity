@@ -86,7 +86,7 @@ namespace Mekin.ArCore {
     }
 
     [BurstCompile]
-    public struct YuvToRgbaColorJob : IJobFor {
+    public unsafe struct YuvToRgbaColorJob : IJobFor {
       public Options Options;
       public int Width;
       public int Height;
@@ -94,14 +94,14 @@ namespace Mekin.ArCore {
       public int UvRowStride;
       public int UvPixelStride;
 
-      [ReadOnly, NativeDisableParallelForRestriction]
-      public NativeSlice<byte> Y;
+      [ReadOnly, NativeDisableUnsafePtrRestriction]
+      public byte* Y;
 
-      [ReadOnly, NativeDisableParallelForRestriction]
-      public NativeSlice<byte> U;
+      [ReadOnly, NativeDisableUnsafePtrRestriction]
+      public byte* U;
 
-      [ReadOnly, NativeDisableParallelForRestriction]
-      public NativeSlice<byte> V;
+      [ReadOnly, NativeDisableUnsafePtrRestriction]
+      public byte* V;
 
       [WriteOnly, NativeDisableParallelForRestriction]
       public NativeArray<Color32> Rgba;
@@ -241,18 +241,24 @@ namespace Mekin.ArCore {
         if (uPixelStride != vPixelStride)
           throw new InvalidDataException($"UV pixel stride mismatch {uPixelStride} != {vPixelStride}");
 
-        job = new YuvToRgbaColorJob {
-          Options = options,
-          Width = width,
-          Height = height,
-          YRowStride = image.GetPlaneRowStride(session, 0),
-          UvRowStride = uRowStride,
-          UvPixelStride = uPixelStride,
-          Y = image.GetPlaneData(session, 0).AsNativeSlice(),
-          U = image.GetPlaneData(session, 1).AsNativeSlice(),
-          V = image.GetPlaneData(session, 2).AsNativeSlice(),
-          Rgba = destinationPixels,
-        }.ScheduleParallel(height, 1, dependency);
+        unsafe {
+          image.GetPlaneData(session, 0, out var y, out _);
+          image.GetPlaneData(session, 1, out var u, out _);
+          image.GetPlaneData(session, 2, out var v, out _);
+
+          job = new YuvToRgbaColorJob {
+            Options = options,
+            Width = width,
+            Height = height,
+            YRowStride = image.GetPlaneRowStride(session, 0),
+            UvRowStride = uRowStride,
+            UvPixelStride = uPixelStride,
+            Y = y,
+            U = u,
+            V = v,
+            Rgba = destinationPixels,
+          }.ScheduleParallel(height, 1, dependency);
+        }
       } else {
         unsafe {
           var yRowStride = image.GetPlaneRowStride(session, 0);

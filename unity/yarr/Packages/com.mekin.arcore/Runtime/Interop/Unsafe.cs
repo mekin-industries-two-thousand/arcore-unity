@@ -83,17 +83,5 @@ namespace Mekin.ArCore.Interop {
       ArString_release(unmanagedString);
       return str;
     }
-
-    public static NativeSlice<T> AsNativeSlice<T>(this ReadOnlySpan<T> span) where T : unmanaged {
-      fixed (T* ptr = span) {
-        var slice = NativeSliceUnsafeUtility.ConvertExistingDataToNativeSlice<T>(ptr, sizeof(T), span.Length);
-
-#if ENABLE_UNITY_COLLECTIONS_CHECKS
-        NativeSliceUnsafeUtility.SetAtomicSafetyHandle(ref slice, AtomicSafetyHandle.Create());
-#endif
-
-        return slice;
-      }
-    }
   }
 }
