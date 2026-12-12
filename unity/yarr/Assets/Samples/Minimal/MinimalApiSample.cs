@@ -57,7 +57,8 @@ namespace MekinARCoreSamples {
         var permissionManager = new AsyncPermissionManager();
         var permissionStatus = await permissionManager.RequestPermissionAsync(cameraPermission);
         if (permissionStatus != PermissionStatus.Granted) {
-          Debug.LogWarning($"Camera permisison not granted; cannot start ARCore.");
+          Debug.LogWarning($"Camera permisison {permissionStatus}; cannot start ARCore.");
+          AsyncPermissionManager.OpenAppSettings();
           return;
         }
       }

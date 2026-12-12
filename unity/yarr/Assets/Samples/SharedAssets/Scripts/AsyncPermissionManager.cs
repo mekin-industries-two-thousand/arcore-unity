@@ -49,5 +49,18 @@ namespace MekinARCoreSamples {
       Permission.RequestUserPermission(permission, _callbacks);
       return _tcs.Task;
     }
+
+    public static void OpenAppSettings() {
+      using var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+      using var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
+      var packageName = activity.Call<string>("getPackageName");
+
+      using var uriClass = new AndroidJavaClass("android.net.Uri");
+      using var uri = uriClass.CallStatic<AndroidJavaObject>("parse", "package:" + packageName);
+      using var intent = new AndroidJavaObject("android.content.Intent",
+        "android.settings.APPLICATION_DETAILS_SETTINGS", uri);
+
+      activity.Call("startActivity", intent);
+    }
   }
 }
