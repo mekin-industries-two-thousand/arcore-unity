@@ -269,7 +269,7 @@ namespace MekinARCoreSamples {
       if (_camera) {
         using (new ProfilerScope("Camera Params")) {
           using var arCamera = frame.AcquireCamera(session);
-          if (arCamera.GetTrackingState(session) == ArTrackingState.Tracking) {
+          if (arCamera.GetTrackingState(session) != ArTrackingState.Stopped) {
             arCamera.GetDisplayOrientedPose(session, arPose);
             var cameraPose = arPose.GetPose(session);
             _camera.transform.SetLocalPositionAndRotation(cameraPose.position, cameraPose.rotation);
