@@ -27,32 +27,74 @@ namespace Mekin.ArCore.Interop {
       }
 
       var handle = GCHandle.FromIntPtr(ptr);
-      var tcs = (TaskCompletionSource<uint[]>) handle.Target;
-
-      if (tcs.Task.IsCompleted) {
-        // Can happen in normal operation if this call was scheduled before the previous completed
-        return;
-      }
-
-      try {
-        var textures = new uint[count];
-
-        unsafe {
-          fixed (uint* arrayMemory = textures) {
-            glGenTextures(count, arrayMemory);
-            LogErrors("glGenTextures");
-          }
+      if (handle.Target is TaskCompletionSource<uint[]> tcs) {
+        if (tcs.Task.IsCompleted) {
+          // Can happen in normal operation if this call was scheduled before the previous completed
+          return;
         }
 
-        Debug.Log($"Created {count} OpenGL textures: [{string.Join(", ", textures)}]");
+        try {
+          var textures = new uint[count];
 
-        tcs.SetResult(textures);
+          unsafe {
+            fixed (uint* arrayMemory = textures) {
+              glGenTextures(count, arrayMemory);
+              LogErrors("glGenTextures");
+            }
+          }
+
+          Debug.Log($"Created {count} OpenGL textures: [{string.Join(", ", textures)}]");
+
+          tcs.SetResult(textures);
+        } catch (Exception e) {
+          tcs.SetException(e);
+        }
+      } else {
+        Debug.LogError($"Expected handle type TaskCompletionSource<uint[]> but was {(handle.Target != null ? handle.Target.GetType() : "(null)")}");
+      }
+    }
+
+    [MonoPInvokeCallback(typeof(RenderCallbackWithData))]
+    static void DeleteTexturesCallback(int eventId, IntPtr ptr) {
+      var handle = GCHandle.FromIntPtr(ptr);
+      try {
+        if (handle.Target is uint[] textures) {
+          unsafe {
+            fixed (uint* texturesPtr = textures) {
+              glDeleteTextures(textures.Length, texturesPtr);
+              LogErrors("glDeleteTextures");
+            }
+          }
+
+          Debug.Log($"Deleted textures: [{string.Join(", ", textures)}]");
+        }
       } catch (Exception e) {
-        tcs.SetException(e);
+        Debug.LogException(e);
+      } finally {
+        handle.Free();
       }
     }
 
     static RenderCallbackWithData s_GenTexturesCallback = GenTexturesCallback;
+
+    [MonoPInvokeCallback(typeof(RenderCallbackWithData))]
+    static void RenderThreadCallback(int eventId, IntPtr ptr) {
+      var handle = GCHandle.FromIntPtr(ptr);
+      try {
+        if (handle.Target is Action<int> action) {
+          action(eventId);
+        } else {
+          Debug.LogError(
+            $"Expected handle of type Action<int> but was {(handle.Target != null ? handle.Target.GetType() : "(null)")}");
+        }
+      } catch (Exception e) {
+        Debug.LogException(e);
+      } finally {
+        handle.Free();
+      }
+    }
+
+    static RenderCallbackWithData s_RenderThreadCallback = RenderThreadCallback;
 
     public static async Task<uint[]> GenTexturesAsync(int count) {
       if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.OpenGLES3) {
@@ -85,6 +127,32 @@ namespace Mekin.ArCore.Interop {
       return await task;
     }
 
+    static RenderCallbackWithData s_DeleteTexturesCallback = DeleteTexturesCallback;
+
+    public static void DeleteTextures(uint[] textures) {
+      using var cmd = new CommandBuffer();
+      cmd.name = "Delete textures";
+
+      // Fire and forget
+      cmd.IssuePluginEventAndData(
+        Marshal.GetFunctionPointerForDelegate(s_DeleteTexturesCallback),
+        0,
+        GCHandle.ToIntPtr(GCHandle.Alloc(textures, GCHandleType.Normal)));
+      Graphics.ExecuteCommandBuffer(cmd);
+    }
+
+    public static void ExecuteOnRenderThread(Action<int> callback, int eventId) {
+      using var cmd = new CommandBuffer();
+      cmd.name = "Mekin";
+
+      // Fire and forget
+      cmd.IssuePluginEventAndData(
+        Marshal.GetFunctionPointerForDelegate(s_RenderThreadCallback),
+        eventId,
+        GCHandle.ToIntPtr(GCHandle.Alloc(callback, GCHandleType.Normal)));
+      Graphics.ExecuteCommandBuffer(cmd);
+    }
+
     public static void LogErrors(object context) {
       uint error;
       while ((error = glGetError()) != 0) {
@@ -92,19 +160,22 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
-    [DllImport("GLESv2", EntryPoint = "glGenTextures")]
-    public static unsafe extern void glGenTextures(int textureUnit, uint* textures);
+    [DllImport("GLESv2")]
+    public static unsafe extern void glGenTextures(int n, uint* textures);
 
-    [DllImport("GLESv3", EntryPoint = "glActiveTexture")]
-    public static extern void glActiveTexture(int textureUnit);
+    [DllImport("GLESv2")]
+    public static unsafe extern void glDeleteTextures(int n, uint* textures);
 
-    [DllImport("GLESv3", EntryPoint = "glBindTexture")]
-    public static extern void glBindTexture(int target, uint texture);
+    [DllImport("GLESv3")]
+    public static extern void glActiveTexture(uint texture);
 
-    [DllImport("GLESv2", EntryPoint = "glGetError")]
+    [DllImport("GLESv3")]
+    public static extern void glBindTexture(uint target, uint texture);
+
+    [DllImport("GLESv2")]
     public static extern uint glGetError();
 
-    [DllImport("GLESv3", EntryPoint = "glGetError")]
+    [DllImport("GLESv3")]
     public static extern void glTexParameteri(uint target, uint pname, int param);
 
     [DllImport("EGL")]

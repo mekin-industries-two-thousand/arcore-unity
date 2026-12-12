@@ -67,14 +67,14 @@ namespace Mekin.ArCore {
   }
 
   public class OpenGLCameraTextureManager : ICameraTextureManager {
+    protected readonly uint[] _textures;
+
     public static async Awaitable<OpenGLCameraTextureManager> CreateAsync(int textureCount) =>
       new(await OpenGL.GenTexturesAsync(textureCount));
 
     protected OpenGLCameraTextureManager(uint[] textures) {
       _textures = textures;
     }
-
-    protected readonly uint[] _textures;
 
     public void OnResume(ArSession session) {
       session.SetCameraTextureNames(_textures);
@@ -97,15 +97,29 @@ namespace Mekin.ArCore {
       return false;
     }
 
-    ~OpenGLCameraTextureManager() => Dispose(disposing: false);
-
     public void Dispose() {
       Dispose(disposing: true);
       GC.SuppressFinalize(this);
     }
 
-    protected void Dispose(bool disposing) {
-      // todo(tim): glDeleteTextures
+    ~OpenGLCameraTextureManager() => Dispose(disposing: false);
+
+    protected virtual void Dispose(bool disposing) {
+      if (disposing) {
+        if (_textures == null) return;
+        OpenGL.ExecuteOnRenderThread(_ => {
+          unsafe {
+            fixed (uint* ptr = _textures) {
+              OpenGL.glDeleteTextures(_textures.Length, ptr);
+              OpenGL.LogErrors("glDeleteTextures");
+            }
+          }
+
+          Debug.Log($"Deleted textures: [{string.Join(", ", _textures)}]");
+        }, 0);
+      } else {
+        Debug.LogError($"{nameof(OpenGLCameraTextureManager)} not disposed. Leaked {_textures?.Length ?? 0} textures.");
+      }
     }
   }
 }
