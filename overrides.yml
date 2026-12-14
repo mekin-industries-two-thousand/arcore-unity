@@ -1,6 +1,6 @@
 Functions:
   ArPose_create:
-    pose_raw: array
+    pose_raw: array|nullable
   ArPose_getPoseRaw:
     out_pose_raw_7: array
   ArPose_getMatrix:
@@ -343,6 +343,8 @@ Functions:
     out_is_supported: bool|out
   ArConfig_setAugmentedImageDatabase:
     augmented_image_database: nullable
+  ArSession_setPlaybackDataset:
+    mp4_dataset_file_path: nullable
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]
