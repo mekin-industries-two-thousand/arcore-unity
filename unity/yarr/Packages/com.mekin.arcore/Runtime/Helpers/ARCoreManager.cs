@@ -13,6 +13,9 @@ namespace Mekin.ArCore {
     bool _sessionPaused;
 
     public ARCoreManager(ArSession session, ICameraTextureManager textureManager) {
+      if (session.IsNull)
+        throw new ArgumentNullException(nameof(session));
+
       Session = session;
       TextureManager = textureManager;
       _sessionUpdater = CreateSessionUpdater();

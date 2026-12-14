@@ -582,33 +582,46 @@ public class TypeRegistry {
     return csharpType;
   }
 
-  public void AddProfileMarkers(IEnumerable<CSharp.Type> types) {
+  /// <summary>
+  /// Adds profile markers and input validation
+  /// </summary>
+  /// <param name="types"></param>
+  public void ModifyNativeWrappers(IEnumerable<CSharp.Type> types) {
+    var visitedMethod = new HashSet<Method>();
     foreach (var compoundType in types.OfType<CompoundType>()) {
-      foreach (var method in compoundType.Renderables.OfType<WrappedMethod>()) {
+      foreach (var method in compoundType.Renderables
+                 .OfType<WrappedMethod>()
+                 .Where(m => !visitedMethod.Contains(m))) {
         var beginSample = $"Profiler.BeginSample(\"{method.OriginalMethod.Name}\");";
         var endSample = "Profiler.EndSample();";
 
+        List<string> body;
         if (method.IsExpressionBodied) {
-          method.Body = method.Type == Primitive.Void || method.IsCtor
-            ? $"""
-               {beginSample}
-               {method.Body};
-               {endSample}
-               """
-            : $"""
-               {beginSample}
-               var returnValue = {method.Body};
-               {endSample}
-               return returnValue;
-               """;
+          body = method.Type == Primitive.Void || method.IsCtor
+            ? [beginSample, $"{method.Body};", endSample]
+            : [beginSample, $"var returnValue = {method.Body};", endSample, "return returnValue;"];
         } else {
-          var lines = method.Body!.Split('\n');
-          if (!lines[0].StartsWith("Profiler.Begin")) {
-            method.Body = string.Join('\n', [beginSample, .. lines.Take(lines.Length - 1), endSample, lines.Last()]);
-          }
+          body = method.Body!.Split('\n').ToList();
+          body.Insert(0, beginSample);
+          body.Insert(body.Count - 1, endSample);
+        }
+
+        body.InsertRange(0, method.Parameters
+          .Where(p => !p.Modifiers.HasFlag(Modifier.Out))
+          .Where(p => p.Type is Struct s && Instance.ARCoreObjects.Contains(s))
+          .Select(p => $"if ({p.Name}.IsNull) throw new ArgumentNullException(\"{p.Name}\");"));
+
+        // Validate 'this' is not null
+        if (!method.Modifiers.HasFlag(Modifier.Static) &&     // Static methods have no 'this'
+            !method.IsCtor &&                                 // Don't validate 'this' in constructor
+            !method.OriginalMethod.Name!.EndsWith("_release") // Okay to call _release on null
+            ) {
+          body.Insert(0, $"if (IsNull) throw new NullReferenceException(\"This {compoundType.Name} does not refer to an instance of an object. Check for null with IsNull.\");");
         }
 
         method.IsExpressionBodied = false;
+        method.Body = string.Join('\n', body);
+        visitedMethod.Add(method);
       }
     }
   }

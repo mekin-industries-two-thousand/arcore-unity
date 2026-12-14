@@ -45,7 +45,7 @@ namespace Mekin.ArCore {
     public static nint GCAlloc<T>(T obj) where T : class => GCHandle.ToIntPtr(GCHandle.Alloc(obj));
 
     public static void FreeGChandle<T>(IntPtr ptr) {
-      // ARCore says releasing or destroying a null pointer is allowed and does nothing
+      // ARCore says releasing a null pointer is allowed and does nothing
       if (ptr == IntPtr.Zero) return;
 
       var handle = GCHandle.FromIntPtr(ptr);
