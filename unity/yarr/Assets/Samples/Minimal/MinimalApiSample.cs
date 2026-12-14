@@ -152,7 +152,6 @@ namespace MekinARCoreSamples {
         QualitySettings.vSyncCount = 0; // must set to zero or targetFrameRate is ignored
       }
 
-
       // Display geometry affects how ARCore transforms UV coordinates (used by Util.ComputeDisplayTransform)
       _session.SetDisplayGeometry(Screen.orientation, Screen.width, Screen.height);
 
