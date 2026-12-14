@@ -493,7 +493,6 @@ namespace Mekin.ArCore.Interop {
     public void SetAugmentedImageDatabase(ArSession session, ArAugmentedImageDatabase augmentedImageDatabase) {
       if (IsNull) throw new NullReferenceException("This ArConfig does not refer to an instance of an object. Check for null with IsNull.");
       if (session.IsNull) throw new ArgumentNullException("session");
-      if (augmentedImageDatabase.IsNull) throw new ArgumentNullException("augmentedImageDatabase");
       Profiler.BeginSample("ArConfig_setAugmentedImageDatabase");
       ArConfig_setAugmentedImageDatabase(session, this, augmentedImageDatabase);
       Profiler.EndSample();

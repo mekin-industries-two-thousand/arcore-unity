@@ -585,8 +585,7 @@ public class TypeRegistry {
   /// <summary>
   /// Adds profile markers and input validation
   /// </summary>
-  /// <param name="types"></param>
-  public void ModifyNativeWrappers(IEnumerable<CSharp.Type> types) {
+  public void ModifyNativeWrappers(IEnumerable<CSharp.Type> types, Overrides overrides) {
     var visitedMethod = new HashSet<Method>();
     foreach (var compoundType in types.OfType<CompoundType>()) {
       foreach (var method in compoundType.Renderables
@@ -606,9 +605,21 @@ public class TypeRegistry {
           body.Insert(body.Count - 1, endSample);
         }
 
+        var functionOverride = overrides.GetFunctionOverride(method.OriginalMethod.Name!);
+        var paramOverrides = functionOverride?.Parameters.ToDictionary(
+          keySelector: p => p.Key.SnakeCaseToCamelCase(),
+          elementSelector: p => p.Value) ?? null;
+
         body.InsertRange(0, method.Parameters
           .Where(p => !p.Modifiers.HasFlag(Modifier.Out))
           .Where(p => p.Type is Struct s && Instance.ARCoreObjects.Contains(s))
+          .Where(p => {
+            if (paramOverrides != null && paramOverrides.TryGetValue(p.Name, out var @override)) {
+              return !@override.HasFlag(Overrides.ParamKind.Nullable);
+            }
+
+            return true;
+          })
           .Select(p => $"if ({p.Name}.IsNull) throw new ArgumentNullException(\"{p.Name}\");"));
 
         // Validate 'this' is not null

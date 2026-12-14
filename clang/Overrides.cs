@@ -17,6 +17,7 @@ public class Overrides {
     Out = 1 << 4,
     In = 1 << 5,
     Custom = 1 << 6,
+    Nullable = 1 << 7,
   }
 
   public class FunctionOverride {
@@ -64,6 +65,7 @@ public class Overrides {
                 "not-self" => ParamKind.NotSelf,
                 "out" => ParamKind.Out,
                 "in" => ParamKind.In,
+                "nullable" => ParamKind.Nullable,
                 _ => ParamKind.Custom,
               };
 
