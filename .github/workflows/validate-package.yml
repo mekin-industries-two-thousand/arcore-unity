@@ -25,7 +25,7 @@ jobs:
 
       # Run your cross-platform packaging script to generate test files
       - name: Run C# Packaging Script
-        run: dotnet run --project ./package-maker/package-maker.csproj
+        run: dotnet run --project ./generator/package-maker/package-maker.csproj
 
       - name: Read package version
         id: version

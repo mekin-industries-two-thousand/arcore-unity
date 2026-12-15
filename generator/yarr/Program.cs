@@ -21,7 +21,7 @@ public class SuggestedFunctionOverrides {
 
 static class Program {
   const string _arcoreIncludePath = "arcore/libraries/include/arcore_c_api.h";
-  const string _yaml = "overrides.yml";
+  const string _yaml = "generator/overrides.yml";
   const string _packagePath = "unity/Packages/com.mekin.arcore";
 
   static readonly string _license = """
