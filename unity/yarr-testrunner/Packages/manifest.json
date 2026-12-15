@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.mekin.arcore": "file:../../yarr/Packages/com.mekin.arcore",
+    "com.mekin.arcore": "file:../../Packages/com.mekin.arcore",
     "com.unity.test-framework": "1.8.0",
     "com.unity.modules.androidjni": "1.0.0"
   },

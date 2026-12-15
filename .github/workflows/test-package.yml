@@ -8,7 +8,7 @@ on:
 env:
   # Folder containing package.json, relative to the repo root.
   # GameCI's package mode hangs if this is the repo root, so keep the package in a subfolder.
-  PACKAGE_PATH: unity/yarr/Packages/com.mekin.arcore
+  PACKAGE_PATH: unity/Packages/com.mekin.arcore
   PROJECT_PATH: unity/yarr-testrunner
 
 jobs:

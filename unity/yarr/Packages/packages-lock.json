@@ -1,9 +1,9 @@
 {
   "dependencies": {
     "com.mekin.arcore": {
-      "version": "file:com.mekin.arcore",
+      "version": "file:../../Packages/com.mekin.arcore",
       "depth": 0,
-      "source": "embedded",
+      "source": "local",
       "dependencies": {}
     },
     "com.unity.burst": {

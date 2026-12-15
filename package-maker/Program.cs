@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text.Json;
 
 CreatePackage(new PackageInfo {
-    SourcePath = "unity/yarr/Packages/com.mekin.arcore",
+    SourcePath = "unity/Packages/com.mekin.arcore",
     SamplePath = "unity/yarr/Assets/Samples",
   },
   destinationPath: "artifacts/staging");

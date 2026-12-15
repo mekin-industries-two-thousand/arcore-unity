@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.mekin.arcore": {
-      "version": "file:../../yarr/Packages/com.mekin.arcore",
+      "version": "file:../../Packages/com.mekin.arcore",
       "depth": 0,
       "source": "local",
       "dependencies": {}
