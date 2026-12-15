@@ -53,7 +53,9 @@ namespace Mekin.ArCore.Interop {
           throw new OperationCanceledException(cancellationToken);
         }
 
-        await Awaitable.NextFrameAsync();
+        // ReSharper disable once MethodSupportsCancellation
+        await Awaitable.NextFrameAsync(); // don't use cancellationToken here; we want to cancel the operation, not the
+                                          // wait for the next frame.
         futureState = GetState(session);
       }
 
