@@ -45,6 +45,31 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Read release notes from changelog
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Copy everything under this version's "## [x.y.z]" heading, up to the next "## " heading
+          awk -v version="$VERSION" '
+            { sub(/\r$/, "") }
+            /^## / {
+              heading = $0
+              sub(/^## +\[?v?/, "", heading)
+              sub(/[] ].*$/, "", heading)
+              found = (heading "" == version "")
+              next
+            }
+            found
+          ' unity/Packages/com.mekin.arcore/CHANGELOG.md > artifacts/release-notes.md
+
+          if ! grep -q '[^[:space:]]' artifacts/release-notes.md
+          then
+            echo "::error::CHANGELOG.md has no entry for $VERSION"
+            exit 1
+          fi
+
+          cat artifacts/release-notes.md
+
       - name: Ensure Tags Don't Exist
         if: ${{ !inputs.dry_run }}
         env:
@@ -125,6 +150,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          generate_release_notes: true
+          body_path: artifacts/release-notes.md
           files: |
             artifacts/*.tgz
