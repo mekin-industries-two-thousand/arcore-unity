@@ -1,32 +1,37 @@
-# YARR
+# Mekin Plugin for ARCore
 
-Yet another reality repo
+The Mekin Plugin for ARCore is a zero-dependency [ARCore](https://developers.google.com/ar) integration for Unity.
 
-This repo includes Unity plugins to support Google ARCore provided as a Unity Package Manager (UPM) package:
-- com.mekin.arcore
-
-This repo contains all the supporting tools to generate the packages from scratch. If you just want to use the packages in your Unity project, follow the instructions below.
+This repo also contains all the supporting tools to generate the packages from scratch. If you just want to use the packages in your Unity project, follow the instructions below.
 
 ## Installing packages in Unity
 
-The production-ready packages are located at
+The production-ready package is available as a GitHub url in the `upm` branch, or as a tarball from the `releases` page. To import them into a Unity project, open the Package Manager (Window > Package Manager > Package Manager), then perform one of the following:
 
-```
-/packages/com.mekin.arcore
-```
+### From a git URL
 
-To import them into a Unity project, open the Package Manager (Window > Package Manager > Package Manager) and click `Install packages from git URL...`
+From the Package Manager window, click `Install package from git URL...` and enter https://github.com/tdmowrer/arcore-unity.git#upm
 
-Then add your desired packages:
-
-* https://github.com/tdmowrer/yarr?path=/packages/com.mekin.arcore
-
-Alternatively, edit your project's manifest.json directly:
+You can specify a specific version with the syntax `#upm/vX.Y.Z`, e.g., `https://github.com/tdmowrer/arcore-unity.git#upm/v1.58.0`. Alternatively, you may edit your project's manifest.json directly:
 
 ```json
 {
   ...
-  "com.mekin.arcore": "https://github.com/tdmowrer/yarr?path=/packages/com.mekin.arcore",
+  "com.mekin.arcore": "https://github.com/tdmowrer/arcore-unity.git#upm/v1.58.0",
+  ...
+}
+```
+
+### From a tarball
+
+Download a package tarball from the release page. From the Package Manager window, click `Install package from tarball...` and select the downloaded package.
+
+Alternatively, you may edit your project's manifest.json directly:
+
+```json
+{
+  ...
+  "com.mekin.arcore": "file:path/to/com.mekin.arcore@1.58.0",
   ...
 }
 ```
@@ -35,9 +40,9 @@ Alternatively, edit your project's manifest.json directly:
 
 ### Zero dependency libraries
 
-Each package is a standalone package with zero dependencies (other than Unity itself). The min supported version is Unity 6.
+The plugin is a standalone package with no other dependencies. The min supported version is Unity 6.
 
-These packages do not participate in the broader [Unity XR Tech Stack](https://docs.unity.com/en-us/engine/6000.6/manual/xr/support/xrplugin-architecture). They are standalone plugins that work in vanilla Unity without the XR module, AR Foundation, or XR Subsystems.
+The Mekin Plugin for ARCore does not participate in the broader [Unity XR Tech Stack](https://docs.unity.com/en-us/engine/6000.6/manual/xr/support/xrplugin-architecture). It is a standalone plugin that works in vanilla Unity without the XR module, AR Foundation, or XR Subsystems.
 
 ### 100% open source
 
@@ -49,7 +54,7 @@ The package represents a low-level, 1:1 mapping with the ARCore framework provid
 
 The Mekin Plugin for ARCore p/invokes directly into the ARCore C API (arcore_c_sdk) and uses Unity's Java API for Java calls. Nothing is hidden or ofuscated.
 
-I've prioritized **customizability** over **usability**, which I believe is what serious AR developers want. While it may initially be appealing to have something high level & easy to start with, ultimately that approach becomes impossible to customize to your specific needs.
+I've prioritized **customizability** over **usability**, which I believe is what serious AR developers want. While it may initially be appealing to have something high level & easy to start with, ultimately that approach becomes difficult to customize to your specific needs.
 
 ### Native objects
 
