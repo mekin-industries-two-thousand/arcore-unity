@@ -17,12 +17,13 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
   }
 
   // Copy package structure
-  Console.WriteLine($"Copy package structure");
+  Console.WriteLine($"Copy package structure {packageInfo.SourcePath} => {destinationPath}");
   var sourceDir = new DirectoryInfo(packageInfo.SourcePath);
   CopyDirRecursive(sourceDir, destinationPath);
 
   // Read package json
   var packageJsonPath = Path.Combine(destinationPath, sourceDir.Name, "package.json");
+  Console.WriteLine($"Read package.json at {packageJsonPath}");
   var package = JsonSerializer.Deserialize<Package>(File.ReadAllText(packageJsonPath), options: new() {
     IncludeFields = true,
   })!;
@@ -33,7 +34,7 @@ void CreatePackage(PackageInfo packageInfo, string destinationPath) {
   foreach (var sample in package.samples ?? []) {
     var srcPath = sample.path.Replace("Samples~", packageInfo.SamplePath);
     var dstPath = Path.Combine(destinationPath, sourceDir.Name, sample.path);
-    Console.WriteLine($"Copy sample '{sample.displayName}' from {srcPath} to {dstPath}");
+    Console.WriteLine($"Copy sample '{sample.displayName}' {srcPath} => {dstPath}");
     foreach (var entry in new DirectoryInfo(srcPath).EnumerateFileSystemInfos()) {
       CopyDirRecursive(entry, dstPath);
     }
