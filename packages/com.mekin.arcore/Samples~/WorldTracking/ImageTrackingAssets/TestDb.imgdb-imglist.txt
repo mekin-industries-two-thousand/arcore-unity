@@ -1,3 +1,0 @@
-rafflesia|C:\Users\tim\code\yarr\unity\yarr\Assets\ImageTracking\rafflesia.jpg
-red hot chili peppers|C:\Users\tim\code\yarr\unity\yarr\Assets\ImageTracking\chili.jpg|0.12
-yellowstone|C:\Users\tim\code\yarr\unity\yarr\Assets\ImageTracking\yellowstone.jpg
