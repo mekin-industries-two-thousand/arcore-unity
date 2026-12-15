@@ -46,7 +46,7 @@ namespace Mekin.ArCore.Interop {
   }
 
   partial struct ArFuture {
-    public async Awaitable<ArFutureState> WhenNotPendingAsync(ArSession session, CancellationToken cancellationToken = default) {
+    public async Awaitable<ArFutureState> WaitForCompletionAsync(ArSession session, CancellationToken cancellationToken = default) {
       var futureState = GetState(session);
       while (futureState == ArFutureState.Pending) {
         if (cancellationToken.IsCancellationRequested && Cancel(session)) {
@@ -114,7 +114,7 @@ namespace Mekin.ArCore.Interop {
     }
 
     async Awaitable<ArAnchor> ResolveCloudAnchorAsync(ArResolveCloudAnchorFuture future, CancellationToken cancellationToken) {
-      await ((ArFuture) future).WhenNotPendingAsync(this, cancellationToken);
+      await ((ArFuture) future).WaitForCompletionAsync(this, cancellationToken);
 
       future.GetResultCloudAnchorState(this)
         .OrThrow("Failed to resolve cloud anchor.");
@@ -174,7 +174,7 @@ namespace Mekin.ArCore.Interop {
     }
 
     async Awaitable<string> HostCloudAnchorAsync(ArHostCloudAnchorFuture future, CancellationToken cancellationToken) {
-      await ((ArFuture) future).WhenNotPendingAsync(this, cancellationToken);
+      await ((ArFuture) future).WaitForCompletionAsync(this, cancellationToken);
 
       future.GetResultCloudAnchorState(this)
         .OrThrow("Failed to resolve cloud anchor");
