@@ -4,7 +4,7 @@ using System.Text.Json;
 
 CreatePackage(new PackageInfo {
     SourcePath = "unity/Packages/com.mekin.arcore",
-    SamplePath = "unity/yarr/Assets/Samples",
+    SamplePath = "unity/yarr-dev/Assets/Samples",
   },
   destinationPath: "artifacts/staging");
 
