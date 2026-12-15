@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Mekin.ArCore;
 using Mekin.ArCore.Interop;
 using Mekin.ArCore.Urp;
@@ -803,14 +802,14 @@ namespace MekinARCoreSamples {
     }
 
     async Awaitable WaitToResolveCloudAnchor(ArSession session, string anchorId) {
-      Debug.Log($"Starting resolve anchor");
+      Debug.Log($"Starting resolve anchor \"{anchorId}\"");
       var startTime = Time.realtimeSinceStartup;
       var anchor = await session.ResolveAndAcquireCloudAnchorAsync(anchorId);
       Debug.Log($"Resolved cloud anchor {anchorId} in {Time.realtimeSinceStartup - startTime} seconds");
       InstantiateAnchorPrefab(session, anchor);
     }
 
-    async Awaitable WaitForCloudAnchor(Task<string> task) {
+    async Awaitable WaitForCloudAnchor(Awaitable<string> task) {
       var anchorId = await task;
       Debug.Log($"Hosted new cloud anchor: {anchorId}");
       PlayerPrefs.SetString(k_CloudAnchorKey, anchorId);
@@ -867,7 +866,7 @@ namespace MekinARCoreSamples {
           }
 
           if (_config && _config.CloudAnchorMode == ArCloudAnchorMode.Enabled) {
-            if (GUILayout.Button($"Host cloud anchor ({_featureMapQuality})", Style.Button)) {
+            if (GUILayout.Button($"Host cloud anchor\n({_featureMapQuality})", Style.Button)) {
               _hostAnchorRequested = true;
             }
 

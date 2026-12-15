@@ -91,6 +91,7 @@ Functions:
     eus_quaternion_4: array
   ArEarth_resolveAndAcquireNewAnchorOnTerrain:
     eus_quaternion_4: array
+    out_future: array
   ArEarth_resolveAnchorOnRooftopAsync:
     eus_quaternion_4: array
   ArGeospatialPose_getEastUpSouthQuaternion:
@@ -306,6 +307,7 @@ Functions:
     out_state: out
   ArEarth_resolveAnchorOnTerrainAsync:
     eus_quaternion_4: array
+    out_future: out
   ArResolveAnchorOnTerrainFuture_getResultTerrainAnchorState:
     out_terrain_anchor_state: out
   ArResolveAnchorOnRooftopFuture_getResultRooftopAnchorState:
@@ -345,6 +347,13 @@ Functions:
     augmented_image_database: nullable
   ArSession_setPlaybackDataset:
     mp4_dataset_file_path: nullable
+  ArSession_hostCloudAnchorAsync:
+    callback: nullable
+    out_future: array
+  ArSession_resolveCloudAnchorAsync:
+    out_future: array
+  ArSession_checkVpsAvailabilityAsync:
+    out_future: array
 Objects:
   ArTrackData:
     ownership: [reference type, long-lived]

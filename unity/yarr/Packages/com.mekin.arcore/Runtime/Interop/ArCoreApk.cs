@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 using UnityEngine.Android;
@@ -53,10 +52,9 @@ namespace Mekin.ArCore.Interop {
       return status;
     }
 
-    public static Task<ArAvailability> CheckAvailabilityAsync() {
-      var tcs = new TaskCompletionSource<ArAvailability>();
-      var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
-
+    public static async Awaitable<ArAvailability> CheckAvailabilityAsync() {
+      var acs = new AwaitableCompletionSource<ArAvailability>();
+      var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
       var globalApplicationContext = IntPtr.Zero;
 
       unsafe {
@@ -77,19 +75,21 @@ namespace Mekin.ArCore.Interop {
           callback: _availabilityCallback);
       }
 
+      var result = await acs.Awaitable;
+
       if (globalApplicationContext != IntPtr.Zero) {
         AndroidJNI.DeleteGlobalRef(globalApplicationContext);
       }
 
-      return tcs.Task;
+      return result;
     }
 
     [MonoPInvokeCallback(typeof(ArAvailabilityCallback))]
     static unsafe void AvailabilityCallback(void* callbackContext, ArAvailability availability) {
       var handle = GCHandle.FromIntPtr(new(callbackContext));
-      var tcs = (TaskCompletionSource<ArAvailability>)handle.Target;
+      var acs = (AwaitableCompletionSource<ArAvailability>)handle.Target;
       handle.Free();
-      tcs.SetResult(availability);
+      acs.SetResult(availability);
     }
 
     static unsafe ArAvailabilityCallback _availabilityCallback = AvailabilityCallback;

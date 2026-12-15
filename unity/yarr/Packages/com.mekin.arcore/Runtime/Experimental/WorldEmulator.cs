@@ -1299,12 +1299,12 @@ namespace Mekin.ArCore {
     }
 
     public override unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context,
-      ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) {
+      ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture) {
       throw new NotImplementedException();
     }
 
     public override unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context,
-      ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) {
+      ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture) {
       throw new NotImplementedException();
     }
 
@@ -1756,7 +1756,7 @@ namespace Mekin.ArCore {
       outIsSupported = Get(session).As<Session>().IsGeospatialModeSupported(geospatialMode) ? 1 : 0;
 
     public override unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees,
-      void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) {
+      void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture) {
       throw new NotImplementedException();
     }
 

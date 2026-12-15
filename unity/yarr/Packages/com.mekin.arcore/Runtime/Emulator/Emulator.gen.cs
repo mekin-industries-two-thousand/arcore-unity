@@ -115,13 +115,11 @@ namespace Mekin.ArCore {
       return default;
     }
 
-    public virtual unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) {
-      outFuture = default;
+    public virtual unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture) {
       return default;
     }
 
-    public virtual unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) {
-      outFuture = default;
+    public virtual unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture) {
       return default;
     }
 
@@ -181,8 +179,7 @@ namespace Mekin.ArCore {
       outIsSupported = default;
     }
 
-    public virtual unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) {
-      outFuture = default;
+    public virtual unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture) {
       return default;
     }
 

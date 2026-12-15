@@ -1175,18 +1175,18 @@ namespace Mekin.ArCore.Interop {
       Profiler.EndSample();
       return returnValue;
     }
-    public unsafe ArStatus HostCloudAnchorAsync(ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) {
+    public unsafe ArStatus HostCloudAnchorAsync(ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture) {
       if (IsNull) throw new NullReferenceException("This ArSession does not refer to an instance of an object. Check for null with IsNull.");
       if (anchor.IsNull) throw new ArgumentNullException("anchor");
       Profiler.BeginSample("ArSession_hostCloudAnchorAsync");
-      var returnValue = ArSession_hostCloudAnchorAsync(this, anchor, ttlDays, context, callback, out outFuture);
+      var returnValue = ArSession_hostCloudAnchorAsync(this, anchor, ttlDays, context, callback, outFuture);
       Profiler.EndSample();
       return returnValue;
     }
-    public unsafe ArStatus ResolveCloudAnchorAsync(sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) {
+    public unsafe ArStatus ResolveCloudAnchorAsync(sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture) {
       if (IsNull) throw new NullReferenceException("This ArSession does not refer to an instance of an object. Check for null with IsNull.");
       Profiler.BeginSample("ArSession_resolveCloudAnchorAsync");
-      var returnValue = ArSession_resolveCloudAnchorAsync(this, cloudAnchorId, context, callback, out outFuture);
+      var returnValue = ArSession_resolveCloudAnchorAsync(this, cloudAnchorId, context, callback, outFuture);
       Profiler.EndSample();
       return returnValue;
     }
@@ -1298,10 +1298,10 @@ namespace Mekin.ArCore.Interop {
       Profiler.EndSample();
       return outIsSupported != 0;
     }
-    public unsafe ArStatus CheckVpsAvailabilityAsync(double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) {
+    public unsafe ArStatus CheckVpsAvailabilityAsync(double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture) {
       if (IsNull) throw new NullReferenceException("This ArSession does not refer to an instance of an object. Check for null with IsNull.");
       Profiler.BeginSample("ArSession_checkVpsAvailabilityAsync");
-      var returnValue = ArSession_checkVpsAvailabilityAsync(this, latitudeDegrees, longitudeDegrees, context, callback, out outFuture);
+      var returnValue = ArSession_checkVpsAvailabilityAsync(this, latitudeDegrees, longitudeDegrees, context, callback, outFuture);
       Profiler.EndSample();
       return returnValue;
     }

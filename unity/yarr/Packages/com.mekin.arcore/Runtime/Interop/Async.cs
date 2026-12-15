@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Threading.Tasks;
 using AOT;
 using UnityEngine;
 
@@ -66,15 +65,13 @@ namespace Mekin.ArCore.Interop {
     public Awaitable<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId, CancellationToken cancellationToken) {
       var acs = new AwaitableCompletionSource<ArAnchor>();
       if (cancellationToken.IsCancellationRequested) {
-        acs.SetException(new OperationCanceledException(cancellationToken));
-        return acs.Awaitable;
+        throw new OperationCanceledException(cancellationToken);
       }
 
       unsafe {
         var status = ResolveCloudAnchorAsync(cloudAnchorId, null, null, out var future);
         if (status != ArStatus.Success) {
-          acs.SetException(new ArOperationFailedException(status, "Failed to resolve cloud anchor."));
-          return acs.Awaitable;
+          throw new ArOperationFailedException(status, "Failed to resolve cloud anchor.");
         }
 
         return ResolveCloudAnchorAsync(future, cancellationToken);
@@ -84,31 +81,35 @@ namespace Mekin.ArCore.Interop {
     [MonoPInvokeCallback(typeof(ArResolveCloudAnchorCallback))]
     static unsafe void ResolveCloudAnchorCallback(void* context, ArAnchor anchor, ArCloudAnchorState cloudAnchorState) {
       var handle = GCHandle.FromIntPtr(new(context));
-      var tcs = (TaskCompletionSource<ArAnchor>)handle.Target;
-      handle.Free();
+      var acs = (AwaitableCompletionSource<ArAnchor>)handle.Target;
 
       if (cloudAnchorState != ArCloudAnchorState.Success) {
-        tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor."));
+        acs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor"));
       } else {
-        tcs.SetResult(anchor);
+        acs.SetResult(anchor);
       }
     }
 
     static readonly unsafe ArResolveCloudAnchorCallback _resolveCloudAnchorCallback = ResolveCloudAnchorCallback;
 
-    public Task<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId) {
-      unsafe {
-        var tcs = new TaskCompletionSource<ArAnchor>();
-        var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
-        var status = ResolveCloudAnchorAsync(cloudAnchorId, GCHandle.ToIntPtr(handle).ToPointer(),
-          _resolveCloudAnchorCallback, out _);
+    public async Awaitable<ArAnchor> ResolveAndAcquireCloudAnchorAsync(string cloudAnchorId) {
+      var acs = new AwaitableCompletionSource<ArAnchor>();
+      var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
 
-        if (status != ArStatus.Success) {
-          handle.Free();
-          tcs.SetException(new ArOperationFailedException(status, "Failed to resolve cloud anchor."));
+      try {
+        ArStatus status;
+        unsafe {
+          status = ResolveCloudAnchorAsync(cloudAnchorId, GCHandle.ToIntPtr(handle).ToPointer(),
+            _resolveCloudAnchorCallback, out _);
         }
 
-        return tcs.Task;
+        if (status != ArStatus.Success) {
+          throw new ArOperationFailedException(status, "Failed to resolve cloud anchor");
+        }
+
+        return await acs.Awaitable;
+      } finally {
+        handle.Free();
       }
     }
 
@@ -121,49 +122,51 @@ namespace Mekin.ArCore.Interop {
       return future.AcquireResultAnchor(this);
     }
 
-    public Task<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays) {
-      unsafe {
-        var tcs = new TaskCompletionSource<string>();
-        var handle = GCHandle.Alloc(tcs, GCHandleType.Normal);
-        var status = HostCloudAnchorAsync(anchor, ttlDays, GCHandle.ToIntPtr(handle).ToPointer(),
-          _hostCloudAnchorCallback, out _);
+    public async Awaitable<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays) {
+      var acs = new AwaitableCompletionSource<string>();
+      var handle = GCHandle.Alloc(acs, GCHandleType.Normal);
 
-        if (status != ArStatus.Success) {
-          handle.Free();
-          tcs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor"));
+      try {
+        ArStatus status;
+        unsafe {
+          status = HostCloudAnchorAsync(anchor, ttlDays, GCHandle.ToIntPtr(handle).ToPointer(),
+            _hostCloudAnchorCallback, null);
         }
 
-        return tcs.Task;
+        if (status != ArStatus.Success) {
+          throw new ArOperationFailedException(status, "Failed to host cloud anchor");
+        }
+
+        return await acs.Awaitable;
+      } finally {
+        handle.Free();
       }
     }
 
     [MonoPInvokeCallback(typeof(ArHostCloudAnchorCallback))]
     static unsafe void HostCloudAnchorCallback(void* context, sbyte* cloudAnchorId, ArCloudAnchorState cloudAnchorState) {
       var handle = GCHandle.FromIntPtr(new(context));
-      var tcs = (TaskCompletionSource<string>)handle.Target;
-      handle.Free();
+      var acs = (AwaitableCompletionSource<string>)handle.Target;
 
       if (cloudAnchorState != ArCloudAnchorState.Success) {
-        tcs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor"));
+        acs.SetException(new ArCloudAnchorException(cloudAnchorState, "Failed to resolve cloud anchor"));
       } else {
-        tcs.SetResult(Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(cloudAnchorId));
+        acs.SetResult(Unsafe.PtrToStringUTF8AndReleaseUnmanagedMemory(cloudAnchorId));
       }
     }
 
     static unsafe ArHostCloudAnchorCallback _hostCloudAnchorCallback = HostCloudAnchorCallback;
 
     public Awaitable<string> HostCloudAnchorAsync(ArAnchor anchor, int ttlDays, CancellationToken cancellationToken) {
-      var acs = new AwaitableCompletionSource<string>();
       if (cancellationToken.IsCancellationRequested) {
-        acs.SetException(new OperationCanceledException(cancellationToken));
-        return acs.Awaitable;
+        throw new OperationCanceledException(cancellationToken);
       }
 
       unsafe {
-        var status = HostCloudAnchorAsync(anchor, ttlDays, null, null, out var future);
+        ArHostCloudAnchorFuture future;
+        var status = HostCloudAnchorAsync(anchor, ttlDays, null, null, &future);
         if (status != ArStatus.Success) {
-          acs.SetException(new ArOperationFailedException(status, "Failed to host cloud anchor"));
-          return acs.Awaitable;
+          throw new ArOperationFailedException(status, "Failed to host cloud anchor");
         }
 
         return HostCloudAnchorAsync(future, cancellationToken);

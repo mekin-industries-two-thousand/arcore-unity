@@ -60,8 +60,8 @@ namespace Mekin.ArCore {
     public override unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId, out ArAnchor outCloudAnchor) => throw new NotImplementedException();
     [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public override ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) => throw new NotImplementedException();
-    public override unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) => throw new NotImplementedException();
-    public override unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) => throw new NotImplementedException();
+    public override unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture) => throw new NotImplementedException();
+    public override unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture) => throw new NotImplementedException();
     [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     public override void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list) => throw new NotImplementedException();
     public override ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig) => throw new NotImplementedException();
@@ -79,7 +79,7 @@ namespace Mekin.ArCore {
     public override void ArSession_isImageStabilizationModeSupported(ArSession session, ArImageStabilizationMode imageStabilizationMode, out int outIsSupported) => throw new NotImplementedException();
     public override void ArSession_isSemanticModeSupported(ArSession session, ArSemanticMode semanticMode, out int outIsSupported) => throw new NotImplementedException();
     public override void ArSession_isGeospatialModeSupported(ArSession session, ArGeospatialMode geospatialMode, out int outIsSupported) => throw new NotImplementedException();
-    public override unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) => throw new NotImplementedException();
+    public override unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture) => throw new NotImplementedException();
     public override void ArFuture_getState(ArSession session, ArFuture future, out ArFutureState outState) => throw new NotImplementedException();
     public override void ArFuture_cancel(ArSession session, ArFuture future, out int outWasCancelled) => throw new NotImplementedException();
     public override void ArFuture_release(ArFuture future) => throw new NotImplementedException();

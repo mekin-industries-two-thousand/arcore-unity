@@ -67,8 +67,8 @@ namespace Mekin.ArCore.Interop {
     ArStatus ArSession_hostAndAcquireNewCloudAnchor(ArSession session, ArAnchor anchor, out ArAnchor outCloudAnchor);
     unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId, out ArAnchor outCloudAnchor);
     ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor);
-    unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture);
-    unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture);
+    unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture);
+    unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture);
     void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list);
     ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig);
     void ArSession_getCameraConfig(ArSession session, ArCameraConfig outCameraConfig);
@@ -84,7 +84,7 @@ namespace Mekin.ArCore.Interop {
     void ArSession_isImageStabilizationModeSupported(ArSession session, ArImageStabilizationMode imageStabilizationMode, out int outIsSupported);
     void ArSession_isSemanticModeSupported(ArSession session, ArSemanticMode semanticMode, out int outIsSupported);
     void ArSession_isGeospatialModeSupported(ArSession session, ArGeospatialMode geospatialMode, out int outIsSupported);
-    unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture);
+    unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture);
     void ArFuture_getState(ArSession session, ArFuture future, out ArFutureState outState);
     void ArFuture_cancel(ArSession session, ArFuture future, out int outWasCancelled);
     void ArFuture_release(ArFuture future);
@@ -426,10 +426,10 @@ namespace Mekin.ArCore.Interop {
     public static extern ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor);
 
     [DllImport("arcore_sdk_c")]
-    public static unsafe extern ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture);
+    public static unsafe extern ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture);
 
     [DllImport("arcore_sdk_c")]
-    public static unsafe extern ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture);
+    public static unsafe extern ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture);
 
     [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     [DllImport("arcore_sdk_c")]
@@ -479,7 +479,7 @@ namespace Mekin.ArCore.Interop {
     public static extern void ArSession_isGeospatialModeSupported(ArSession session, ArGeospatialMode geospatialMode, out int outIsSupported);
 
     [DllImport("arcore_sdk_c")]
-    public static unsafe extern ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture);
+    public static unsafe extern ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture);
 
     [DllImport("arcore_sdk_c")]
     public static extern void ArFuture_getState(ArSession session, ArFuture future, out ArFutureState outState);
@@ -1307,8 +1307,8 @@ namespace Mekin.ArCore.Interop {
     public unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId, out ArAnchor outCloudAnchor) => PInvoke.ArSession_resolveAndAcquireNewCloudAnchor(session, cloudAnchorId, out outCloudAnchor);
     [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) => PInvoke.ArSession_hostAndAcquireNewCloudAnchorWithTtl(session, anchor, ttlDays, out outCloudAnchor);
-    public unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) => PInvoke.ArSession_hostCloudAnchorAsync(session, anchor, ttlDays, context, callback, out outFuture);
-    public unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) => PInvoke.ArSession_resolveCloudAnchorAsync(session, cloudAnchorId, context, callback, out outFuture);
+    public unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture) => PInvoke.ArSession_hostCloudAnchorAsync(session, anchor, ttlDays, context, callback, outFuture);
+    public unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture) => PInvoke.ArSession_resolveCloudAnchorAsync(session, cloudAnchorId, context, callback, outFuture);
     [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     public void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list) => PInvoke.ArSession_getSupportedCameraConfigs(session, list);
     public ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig) => PInvoke.ArSession_setCameraConfig(session, cameraConfig);
@@ -1326,7 +1326,7 @@ namespace Mekin.ArCore.Interop {
     public void ArSession_isImageStabilizationModeSupported(ArSession session, ArImageStabilizationMode imageStabilizationMode, out int outIsSupported) => PInvoke.ArSession_isImageStabilizationModeSupported(session, imageStabilizationMode, out outIsSupported);
     public void ArSession_isSemanticModeSupported(ArSession session, ArSemanticMode semanticMode, out int outIsSupported) => PInvoke.ArSession_isSemanticModeSupported(session, semanticMode, out outIsSupported);
     public void ArSession_isGeospatialModeSupported(ArSession session, ArGeospatialMode geospatialMode, out int outIsSupported) => PInvoke.ArSession_isGeospatialModeSupported(session, geospatialMode, out outIsSupported);
-    public unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) => PInvoke.ArSession_checkVpsAvailabilityAsync(session, latitudeDegrees, longitudeDegrees, context, callback, out outFuture);
+    public unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture) => PInvoke.ArSession_checkVpsAvailabilityAsync(session, latitudeDegrees, longitudeDegrees, context, callback, outFuture);
     public void ArFuture_getState(ArSession session, ArFuture future, out ArFutureState outState) => PInvoke.ArFuture_getState(session, future, out outState);
     public void ArFuture_cancel(ArSession session, ArFuture future, out int outWasCancelled) => PInvoke.ArFuture_cancel(session, future, out outWasCancelled);
     public void ArFuture_release(ArFuture future) => PInvoke.ArFuture_release(future);
@@ -1633,8 +1633,8 @@ namespace Mekin.ArCore.Interop {
     public static unsafe ArStatus ArSession_resolveAndAcquireNewCloudAnchor(ArSession session, sbyte* cloudAnchorId, out ArAnchor outCloudAnchor) => Instance.ArSession_resolveAndAcquireNewCloudAnchor(session, cloudAnchorId, out outCloudAnchor);
     [Obsolete("Use ArSession_hostCloudAnchorAsync with ttl_days = 1 instead.")]
     public static ArStatus ArSession_hostAndAcquireNewCloudAnchorWithTtl(ArSession session, ArAnchor anchor, int ttlDays, out ArAnchor outCloudAnchor) => Instance.ArSession_hostAndAcquireNewCloudAnchorWithTtl(session, anchor, ttlDays, out outCloudAnchor);
-    public static unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, out ArHostCloudAnchorFuture outFuture) => Instance.ArSession_hostCloudAnchorAsync(session, anchor, ttlDays, context, callback, out outFuture);
-    public static unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture outFuture) => Instance.ArSession_resolveCloudAnchorAsync(session, cloudAnchorId, context, callback, out outFuture);
+    public static unsafe ArStatus ArSession_hostCloudAnchorAsync(ArSession session, ArAnchor anchor, int ttlDays, void* context, ArHostCloudAnchorCallback callback, ArHostCloudAnchorFuture* outFuture) => Instance.ArSession_hostCloudAnchorAsync(session, anchor, ttlDays, context, callback, outFuture);
+    public static unsafe ArStatus ArSession_resolveCloudAnchorAsync(ArSession session, sbyte* cloudAnchorId, void* context, ArResolveCloudAnchorCallback callback, ArResolveCloudAnchorFuture* outFuture) => Instance.ArSession_resolveCloudAnchorAsync(session, cloudAnchorId, context, callback, outFuture);
     [Obsolete("Deprecated in release 1.11.0. Please see function documentation.")]
     public static void ArSession_getSupportedCameraConfigs(ArSession session, ArCameraConfigList list) => Instance.ArSession_getSupportedCameraConfigs(session, list);
     public static ArStatus ArSession_setCameraConfig(ArSession session, ArCameraConfig cameraConfig) => Instance.ArSession_setCameraConfig(session, cameraConfig);
@@ -1652,7 +1652,7 @@ namespace Mekin.ArCore.Interop {
     public static void ArSession_isImageStabilizationModeSupported(ArSession session, ArImageStabilizationMode imageStabilizationMode, out int outIsSupported) => Instance.ArSession_isImageStabilizationModeSupported(session, imageStabilizationMode, out outIsSupported);
     public static void ArSession_isSemanticModeSupported(ArSession session, ArSemanticMode semanticMode, out int outIsSupported) => Instance.ArSession_isSemanticModeSupported(session, semanticMode, out outIsSupported);
     public static void ArSession_isGeospatialModeSupported(ArSession session, ArGeospatialMode geospatialMode, out int outIsSupported) => Instance.ArSession_isGeospatialModeSupported(session, geospatialMode, out outIsSupported);
-    public static unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, out ArVpsAvailabilityFuture outFuture) => Instance.ArSession_checkVpsAvailabilityAsync(session, latitudeDegrees, longitudeDegrees, context, callback, out outFuture);
+    public static unsafe ArStatus ArSession_checkVpsAvailabilityAsync(ArSession session, double latitudeDegrees, double longitudeDegrees, void* context, ArVpsAvailabilityCallback callback, ArVpsAvailabilityFuture* outFuture) => Instance.ArSession_checkVpsAvailabilityAsync(session, latitudeDegrees, longitudeDegrees, context, callback, outFuture);
     public static void ArFuture_getState(ArSession session, ArFuture future, out ArFutureState outState) => Instance.ArFuture_getState(session, future, out outState);
     public static void ArFuture_cancel(ArSession session, ArFuture future, out int outWasCancelled) => Instance.ArFuture_cancel(session, future, out outWasCancelled);
     public static void ArFuture_release(ArFuture future) => Instance.ArFuture_release(future);

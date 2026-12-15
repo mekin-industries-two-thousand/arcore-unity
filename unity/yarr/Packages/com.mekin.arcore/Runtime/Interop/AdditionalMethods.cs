@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
@@ -110,7 +109,9 @@ namespace Mekin.ArCore.Interop {
     public unsafe ArStatus ResolveCloudAnchorAsync(string cloudAnchorId, void* context,
       ArResolveCloudAnchorCallback callback, out ArResolveCloudAnchorFuture future) {
       using var str = new Unsafe.UnmanagedUTF8String(cloudAnchorId);
-      return ResolveCloudAnchorAsync(str.ToPointer(), context, callback, out future);
+      fixed (ArResolveCloudAnchorFuture* ptr = &future) {
+        return ResolveCloudAnchorAsync(str.ToPointer(), context, callback, ptr);
+      }
     }
 
     [Obsolete]
@@ -128,7 +129,7 @@ namespace Mekin.ArCore.Interop {
       }
     }
 
-    public async ValueTask DisposeAsync() => await Job.WhenComplete(new DisposeSessionJob {
+    public async System.Threading.Tasks.ValueTask DisposeAsync() => await Job.WhenComplete(new DisposeSessionJob {
       Session = this,
     }.Schedule());
   }
