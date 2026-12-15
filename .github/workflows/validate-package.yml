@@ -54,7 +54,7 @@ jobs:
     needs: pack
     runs-on: ubuntu-latest
     env:
-      PROJECT_PATH: unity/yarr-samples
+      PROJECT_PATH: unity/yarr-tarball
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@main
