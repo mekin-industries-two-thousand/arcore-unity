@@ -17,6 +17,7 @@
     "xr"
   ],
   "license": "Apache-2.0",
+  "licensesUrl": "https://github.com/tdmowrer/yarr/blob/main/LICENSE",
   "samples": [
     {
       "displayName": "Shared Assets (Import First)",
