@@ -45,12 +45,17 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure Tag Doesn't Exist
+      - name: Ensure Tags Don't Exist
         if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if git rev-parse "refs/tags/${{ steps.version.outputs.tag }}" >/dev/null 2>&1
+          # Ask the remote: the checkout is shallow and has no tags
+          EXISTING=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/upm/$TAG")
+          if [ -n "$EXISTING" ]
           then
-            echo "Tag ${{ steps.version.outputs.tag }} already exists"
+            echo "Already released:"
+            echo "$EXISTING"
             exit 1
           fi
 
@@ -72,9 +77,48 @@ jobs:
         run: |
           find artifacts/release | sort
 
-      - name: Create tag
+      - name: Create upm commit
+        id: upm
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          git tag "${{ steps.version.outputs.tag }}"
+          SOURCE=$(git rev-parse HEAD)
+          GIT_DIR_PATH=$(git rev-parse --absolute-git-dir)
+          PACKAGE_DIR=$(realpath artifacts/release/package)
+
+          rm -f "$PACKAGE_DIR/.attestation.p7m"
+          # Keep line endings exactly as packed, and store real files instead of LFS pointers
+          echo '* -text' > "$PACKAGE_DIR/.gitattributes"
+
+          # Snapshot the package using a temporary, empty index. The checkout isn't touched.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/upm.index"
+          rm -f "$GIT_INDEX_FILE"
+          git -C "$PACKAGE_DIR" --git-dir="$GIT_DIR_PATH" --work-tree="$PACKAGE_DIR" add -A -f .
+          TREE=$(git write-tree)
+
+          # Build on the previous release, if there is one
+          PARENT=$(git ls-remote origin refs/heads/upm | cut -f1)
+          if [ -n "$PARENT" ]
+          then
+            git fetch --depth=1 origin "$PARENT"
+          fi
+
+          COMMIT=$(git commit-tree "$TREE" ${PARENT:+-p "$PARENT"} -m "Release $TAG" -m "Source: $SOURCE")
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+
+          git log -1 --format=fuller "$COMMIT"
+          git ls-tree -r -l "$COMMIT"
+
+      - name: Push upm branch and tags
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          COMMIT: ${{ steps.upm.outputs.commit }}
+        run: |
+          git push --atomic origin \
+            "HEAD:refs/tags/$TAG" \
+            "$COMMIT:refs/heads/upm" \
+            "$COMMIT:refs/tags/upm/$TAG"
 
       - name: Publish package tarball
         if: ${{ !inputs.dry_run }}
@@ -84,30 +128,3 @@ jobs:
           generate_release_notes: true
           files: |
             artifacts/*.tgz
-
-      - name: Git LFS state
-        run: |
-          git lfs ls-files
-          git status
-
-      - name: Copy to packages folder
-        run: |
-          rm -rf ./packages/com.mekin.arcore
-          mkdir -p ./packages/com.mekin.arcore
-          cp -R ./artifacts/release/package/. ./packages/com.mekin.arcore
-          rm ./packages/com.mekin.arcore/.attestation.p7m
-          git add ./packages
-          git commit -m "Release ${{ steps.version.outputs.tag }}"
-          git status
-
-      - name: Generate UPM subtree
-        run: |
-          git subtree split --prefix=packages --branch=upm
-          git status
-
-      - name: Push
-        if: ${{ !inputs.dry_run }}
-        run: |
-          git push origin main
-          git push origin upm --force-with-lease
-          git push origin "${{ steps.version.outputs.tag }}"
