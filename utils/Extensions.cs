@@ -24,6 +24,16 @@ public static class Extensions {
       if (str.Length == 1) return str.ToUpper();
       return char.ToUpper(str[0]) + str[1..].ToLower();
     }
+
+    public string After(char c) {
+      var index = str.IndexOf(c);
+      return index == -1 ? str : str[(index + 1)..];
+    }
+
+    public string Before(char c) {
+      var index = str.IndexOf(c);
+      return index == -1 ? str : str[..index];
+    }
   }
 
   extension(IEnumerable<object?> objs) {
