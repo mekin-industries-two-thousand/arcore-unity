@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  m_ObjectHideFlags: 53
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11d8137ae349456ba29e8cb80d723dae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mekin.ArCore.Editor::Mekin.ArCore.Editor.Settings
+  _modifyGradle: 1
+  _modifyAndroidManifest: 1
+  _requirement: 0
+  _depth: 0
+  _apiKey: 
+  _keylessAuthEnabled: 0
+  _playServicesAuthVersion: 22.0.0
+  _arcoreimgPath: 
+  _disableEntirePlugin: 0
+  _welcomeDialogState: 1
