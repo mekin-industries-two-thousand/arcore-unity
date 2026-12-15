@@ -45,6 +45,11 @@
       "description": "Gets the camera image CPU pixels and renders it to a UI texture."
     },
     {
+      "displayName": "Cloud Anchors",
+      "path": "Samples~/CloudAnchors",
+      "description": "Host and resolve cloud anchors."
+    },
+    {
       "displayName": "Minimal",
       "path": "Samples~/Minimal",
       "description": "Shows the absolute minimum use of the API with as few helpers as possible."
