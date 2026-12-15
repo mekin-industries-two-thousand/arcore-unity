@@ -32,7 +32,7 @@ public static class SampleImporter {
       if (!sample.Import(options)) {
         throw new Exception($"Failed to import sample '{sample.displayName}'");
       }
-      Debug.Log($"Imported sample '{sample.displayName}' to {sample.importPath}");
+      Debug.Log($"[Mekin] Imported sample '{sample.displayName}' to {sample.importPath}");
     }
 
     AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -62,7 +62,7 @@ public static class SampleImporter {
     AssetDatabase.SaveAssets();
 
     foreach (var scene in scenes) {
-      Debug.Log($"Added to Build Settings: {scene.path}");
+      Debug.Log($"[Mekin] Added to Build Settings: {scene.path}");
     }
   }
 }
