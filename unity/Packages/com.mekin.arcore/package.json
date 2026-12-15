@@ -1,6 +1,6 @@
 {
   "name": "com.mekin.arcore",
-  "version": "1.58.1",
+  "version": "1.58.2",
   "displayName": "Mekin Plugin for ARCore",
   "description": "Plugin integration for Google's ARCore",
   "unity": "6000.0",
