@@ -17,7 +17,7 @@
     "xr"
   ],
   "license": "Apache-2.0",
-  "licensesUrl": "https://github.com/tdmowrer/yarr/blob/main/LICENSE",
+  "licensesUrl": "https://github.com/tdmowrer/arcore-unity/blob/main/LICENSE",
   "samples": [
     {
       "displayName": "Shared Assets (Import First)",
