@@ -2,9 +2,8 @@
 
 Yet another reality repo
 
-This repo includes Unity plugins to support Google ARCore and Apple ARKit provided as Unity Package Manager (UPM) packages:
+This repo includes Unity plugins to support Google ARCore provided as a Unity Package Manager (UPM) package:
 - com.mekin.arcore
-- com.mekin.arkit
 
 This repo contains all the supporting tools to generate the packages from scratch. If you just want to use the packages in your Unity project, follow the instructions below.
 
@@ -13,24 +12,21 @@ This repo contains all the supporting tools to generate the packages from scratc
 The production-ready packages are located at
 
 ```
-/Packages/com.mekin.arcore
-/Packages/com.mekin.arkit
+/packages/com.mekin.arcore
 ```
 
 To import them into a Unity project, open the Package Manager (Window > Package Manager > Package Manager) and click `Install packages from git URL...`
 
 Then add your desired packages:
 
-* https://github.com/tdmowrer/yarr?path=/Packages/com.mekin.arcore
-* https://github.com/tdmowrer/yarr?path=/Packages/com.mekin.arkit
+* https://github.com/tdmowrer/yarr?path=/packages/com.mekin.arcore
 
 Alternatively, edit your project's manifest.json directly:
 
 ```json
 {
   ...
-  "com.mekin.arcore": "https://github.com/tdmowrer/yarr?path=/Packages/com.mekin.arcore",
-  "com.mekin.arkit": "https://github.com/tdmowrer/yarr?path=/Packages/com.mekin.arkit",
+  "com.mekin.arcore": "https://github.com/tdmowrer/yarr?path=/packages/com.mekin.arcore",
   ...
 }
 ```
@@ -45,19 +41,19 @@ These packages do not participate in the broader [Unity XR Tech Stack](https://d
 
 ### 100% open source
 
-There are no precompiled binaries. Everything is written in C# (except for some Objective-C bridging code, but it's still open source).
+There are no precompiled binaries. The plugin is mostly written in C#. A small C++ library is provided for Vulkan interop, but it is compiled by Unity during the build step, so the C++ plugin is completley open source.
 
 ### Direct 1:1 mapping
 
-The packages represent a low-level, 1:1 mapping with the ARKit and ARCore frameworks provided by Apple and Google, respectively.
+The package represents a low-level, 1:1 mapping with the ARCore framework provided by Google.
 
-Mekin ARCore, for example, p/invokes directly into the ARCore C API (arcore_c_sdk) and uses Unity's Java API for Java calls. Nothing is hidden or ofuscated.
+The Mekin Plugin for ARCore p/invokes directly into the ARCore C API (arcore_c_sdk) and uses Unity's Java API for Java calls. Nothing is hidden or ofuscated.
 
 I've prioritized **customizability** over **usability**, which I believe is what serious AR developers want. While it may initially be appealing to have something high level & easy to start with, ultimately that approach becomes impossible to customize to your specific needs.
 
 ### Native objects
 
-Native object pointers from ARCore and ARKit are represented by a struct with the same name whose only field is an `IntPtr`. This allows you to pass around objects with the same name as they have in the native framework, e.g.,
+Native object pointers from ARCore are represented by a struct with the same name whose only field is an `IntPtr`. This allows you to pass around objects with the same name as they have in the native framework, e.g.,
 
 ```c#
 ArStatus Update(ArSesson session, ArFrame frame) {
