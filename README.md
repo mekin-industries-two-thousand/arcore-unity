@@ -2,13 +2,15 @@
 
 The Mekin Plugin for ARCore is a zero-dependency [ARCore](https://developers.google.com/ar) integration for Unity.
 
-This repo also contains all the supporting tools to generate the packages from scratch. If you just want to use the packages in your Unity project, follow the instructions below.
+This repo also contains all the supporting tools to generate the package from scratch. If you just want to use the package in your Unity project, follow the instructions below.
 
-## Installing packages in Unity
+## Getting Started
 
-The production-ready package is available as a GitHub url in the `upm` branch, or as a tarball from the [releases](https://github.com/mekin-industries-two-thousand/arcore-unity/releases) page. To import them into a Unity project, open the Package Manager (Window > Package Manager > Package Manager), then perform one of the following:
+### Installing the package in Unity
 
-### From a git URL
+The production-ready package is available as a GitHub url in the `upm` branch, or as a tarball from the [releases](https://github.com/mekin-industries-two-thousand/arcore-unity/releases) page. To import it into an existing Unity project, open the Package Manager (Window > Package Manager > Package Manager), then perform one of the following:
+
+#### From a git URL
 
 From the Package Manager window, click `Install package from git URL...` and enter https://github.com/mekin-industries-two-thousand/arcore-unity.git#upm
 
@@ -22,7 +24,7 @@ You can specify a specific version with the syntax `#upm/vX.Y.Z`, e.g., `https:/
 }
 ```
 
-### From a tarball
+#### From a tarball
 
 Download a package tarball from the [releases](https://github.com/mekin-industries-two-thousand/arcore-unity/releases) page. From the Package Manager window, click `Install package from tarball...` and select the downloaded package.
 
@@ -35,6 +37,24 @@ Alternatively, you may edit your project's manifest.json directly:
   ...
 }
 ```
+
+### Samples
+
+The package includes several samples showing how to use the API. They can be imported using Unity's Package Manager.
+
+Open the Package Manager (Window > Package Manager > Package Manager), select the Mekin Plugin for ARCore package, then click on the "Samples" tab. The samples share common assets, so you should import the "Shared Assets (Import First)" sample before any others.
+
+![Import samples](images/unity-import-samples.png)
+
+### Configure URP
+
+You must configure the Universal Render Pipeline to render the camera passthrough. The Mekin Plugin for ARCore settings window (Edit > Project Settings > Mekin Plugin for ARCore) provides a utility to assist with this.
+
+![Settings Window](images/mekin-settings-window.png)
+
+Alternatively, you can find your renderer asset (the default is called `Mobile_Renderer`) and manually add the AR Core Camera Passthrough Renderer feature:
+
+![Configure URP](images/configure-urp.png)
 
 ## Design Philosphy
 
