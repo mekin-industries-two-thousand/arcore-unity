@@ -6,39 +6,39 @@ This repo also contains all the supporting tools to generate the packages from s
 
 ## Installing packages in Unity
 
-The production-ready package is available as a GitHub url in the `upm` branch, or as a tarball from the `releases` page. To import them into a Unity project, open the Package Manager (Window > Package Manager > Package Manager), then perform one of the following:
+The production-ready package is available as a GitHub url in the `upm` branch, or as a tarball from the [releases](https://github.com/mekin-industries-two-thousand/arcore-unity/releases) page. To import them into a Unity project, open the Package Manager (Window > Package Manager > Package Manager), then perform one of the following:
 
 ### From a git URL
 
-From the Package Manager window, click `Install package from git URL...` and enter https://github.com/tdmowrer/arcore-unity.git#upm
+From the Package Manager window, click `Install package from git URL...` and enter https://github.com/mekin-industries-two-thousand/arcore-unity.git#upm
 
-You can specify a specific version with the syntax `#upm/vX.Y.Z`, e.g., `https://github.com/tdmowrer/arcore-unity.git#upm/v1.58.0`. Alternatively, you may edit your project's manifest.json directly:
+You can specify a specific version with the syntax `#upm/vX.Y.Z`, e.g., `https://github.com/mekin-industries-two-thousand/arcore-unity.git#upm/v1.58.0`. Alternatively, you may edit your project's manifest.json directly:
 
 ```json
 {
   ...
-  "com.mekin.arcore": "https://github.com/tdmowrer/arcore-unity.git#upm/v1.58.0",
+  "com.mekin.arcore": "https://github.com/mekin-industries-two-thousand/arcore-unity.git#upm/v1.58.0",
   ...
 }
 ```
 
 ### From a tarball
 
-Download a package tarball from the release page. From the Package Manager window, click `Install package from tarball...` and select the downloaded package.
+Download a package tarball from the [releases](https://github.com/mekin-industries-two-thousand/arcore-unity/releases) page. From the Package Manager window, click `Install package from tarball...` and select the downloaded package.
 
 Alternatively, you may edit your project's manifest.json directly:
 
 ```json
 {
   ...
-  "com.mekin.arcore": "file:path/to/com.mekin.arcore@1.58.0",
+  "com.mekin.arcore": "file:path/to/com.mekin.arcore-1.58.0.tgz",
   ...
 }
 ```
 
 ## Design Philosphy
 
-### Zero dependency libraries
+### Zero dependency plugin
 
 The plugin is a standalone package with no other dependencies. The min supported version is Unity 6.
 
