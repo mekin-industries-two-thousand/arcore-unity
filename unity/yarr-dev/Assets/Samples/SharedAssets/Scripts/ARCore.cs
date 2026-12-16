@@ -637,7 +637,9 @@ namespace MekinARCoreSamples {
                 if (planeObj.TryGetComponent<MeshCollider>(out var meshCollider)) {
                   // Rebake the physics mesh
                   meshCollider.sharedMesh = null;
-                  meshCollider.sharedMesh = mesh;
+                  if (mesh.vertexCount >= 3) {
+                    meshCollider.sharedMesh = mesh;
+                  }
                 }
               }
             }
