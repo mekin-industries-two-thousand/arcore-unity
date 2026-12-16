@@ -1,0 +1,8 @@
+com.mekin.arcore — Unity plugin for Google ARCore
+Copyright 2026 Tim Mowrer
+
+This product includes C# bindings generated from arcore_c_api.h,
+Copyright 2017 Google LLC, licensed under the Apache License, Version 2.0.
+
+This product is not affiliated with, sponsored by, or endorsed by Google LLC.
+ARCore is a trademark of Google LLC.

@@ -1,0 +1,26 @@
+﻿{
+  "name": "Mekin.ArCore.Urp.Runtime",
+  "rootNamespace": "Mekin.ArCore.Urp",
+  "references": [
+    "Mekin.ArCore.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "versionDefines": [
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "",
+      "define": "MEKIN_URP"
+    }
+  ],
+  "defineConstraints": [
+    "MEKIN_URP"
+  ],
+  "noEngineReferences": false
+}

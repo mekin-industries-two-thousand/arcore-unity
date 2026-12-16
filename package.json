@@ -1,0 +1,64 @@
+{
+  "name": "com.mekin.arcore",
+  "version": "1.58.0",
+  "displayName": "Mekin Plugin for ARCore",
+  "description": "Plugin integration for Google's ARCore",
+  "documentationUrl": "https://github.com/mekin-industries-two-thousand/arcore-unity",
+  "unity": "6000.0",
+  "author": {
+    "name": "Tim Mowrer",
+    "email": "support@mekin.net",
+    "url": "https://github.com/mekin-industries-two-thousand/arcore-unity"
+  },
+  "keywords": [
+    "arcore",
+    "ar",
+    "augmented reality",
+    "mekin",
+    "xr"
+  ],
+  "license": "Apache-2.0",
+  "licensesUrl": "https://github.com/mekin-industries-two-thousand/arcore-unity/blob/main/LICENSE",
+  "samples": [
+    {
+      "displayName": "Shared Assets (Import First)",
+      "path": "Samples~/SharedAssets",
+      "description": "Import this first! All other samples depend on these shared assets."
+    },
+    {
+      "displayName": "World Tracking",
+      "path": "Samples~/WorldTracking",
+      "description": "Demonstrates basic 6 dof world tracking, image tracking, and plane detection."
+    },
+    {
+      "displayName": "InstantPlacement",
+      "path": "Samples~/InstantPlacement",
+      "description": "Creates an anchor with a finger tap."
+    },
+    {
+      "displayName": "Face Tracking",
+      "path": "Samples~/FaceTracking",
+      "description": "Enables face tracking using the front-facing (selfie) camera."
+    },
+    {
+      "displayName": "Camera Image",
+      "path": "Samples~/CameraImage",
+      "description": "Gets the camera image CPU pixels and renders it to a UI texture."
+    },
+    {
+      "displayName": "Cloud Anchors",
+      "path": "Samples~/CloudAnchors",
+      "description": "Host and resolve cloud anchors."
+    },
+    {
+      "displayName": "Minimal",
+      "path": "Samples~/Minimal",
+      "description": "Shows the absolute minimum use of the API with as few helpers as possible."
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/mekin-industries-two-thousand/arcore-unity",
+    "type": "git",
+    "revision": "a8acda782bcd887aecee90858c736cdb5185876a"
+  }
+}

@@ -1,0 +1,49 @@
+apply plugin: 'com.android.library'
+
+def ndkDir = file(getProperty("unity.androidNdkPath"))
+// Walks up from .../Data/PlaybackEngines/AndroidPlayer/NDK to .../Data/PluginAPI
+def unityPluginApiDir = new File(ndkDir, "../../../PluginAPI").canonicalPath
+def unityJavaVersion = JavaVersion.valueOf(
+    project.findProperty("unity.javaCompatibilityVersion") // Unity 6.1+ can tell us which version to use
+    ?: "VERSION_17"                                        // Unity 6.0 uses this hardcoded version
+)
+
+android {
+    namespace "com.mekin.myplugin"
+    compileSdk getProperty("unity.compileSdkVersion") as int
+    buildToolsVersion getProperty("unity.buildToolsVersion")
+
+    compileOptions {
+        sourceCompatibility unityJavaVersion
+        targetCompatibility unityJavaVersion
+    }
+
+    ndkPath getProperty("unity.androidNdkPath")
+    ndkVersion getProperty("unity.androidNdkVersion")
+
+    defaultConfig {
+        minSdk getProperty("unity.minSdkVersion") as int
+        targetSdk getProperty("unity.targetSdkVersion") as int
+        consumerProguardFiles 'proguard-rules.pro'
+
+        externalNativeBuild {
+            cmake {
+                arguments "-DUNITY_PLUGIN_API_DIR=${unityPluginApiDir}",
+                          "-DCMAKE_SHARED_LINKER_FLAGS=-v"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "CMakeLists.txt"
+        }
+    }
+}

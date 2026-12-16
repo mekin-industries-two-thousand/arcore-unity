@@ -1,0 +1,3 @@
+rafflesia|C:\Users\tim\code\yarr\unity\yarr\Assets\Samples\WorldTracking\ImageTrackingAssets\rafflesia.jpg
+red hot chili peppers|C:\Users\tim\code\yarr\unity\yarr\Assets\Samples\WorldTracking\ImageTrackingAssets\chili.jpg|0.12
+yellowstone|C:\Users\tim\code\yarr\unity\yarr\Assets\Samples\WorldTracking\ImageTrackingAssets\yellowstone.jpg
