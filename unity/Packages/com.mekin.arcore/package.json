@@ -3,6 +3,7 @@
   "version": "1.58.0",
   "displayName": "Mekin Plugin for ARCore",
   "description": "Plugin integration for Google's ARCore",
+  "documentationUrl": "https://github.com/mekin-industries-two-thousand/arcore-unity",
   "unity": "6000.0",
   "author": {
     "name": "Tim Mowrer",
