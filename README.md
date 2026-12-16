@@ -56,7 +56,7 @@ Alternatively, you can find your renderer asset (the default is called `Mobile_R
 
 ![Configure URP](images/configure-urp.png)
 
-## Design Philosphy
+## Design Philosophy
 
 ### Zero dependency plugin
 
@@ -66,13 +66,13 @@ The Mekin Plugin for ARCore does not participate in the broader [Unity XR Tech S
 
 ### 100% open source
 
-There are no precompiled binaries. The plugin is mostly written in C#. A small C++ library is provided for Vulkan interop, but it is compiled by Unity during the build step, so the C++ plugin is completley open source.
+There are no precompiled binaries. The plugin is mostly written in C#. A small C++ library is provided for Vulkan interop, but it is compiled by Unity during the build step, so the C++ plugin is completely open source.
 
 ### Direct 1:1 mapping
 
 The package represents a low-level, 1:1 mapping with the ARCore framework provided by Google.
 
-The Mekin Plugin for ARCore p/invokes directly into the ARCore C API (arcore_c_sdk) and uses Unity's Java API for Java calls. Nothing is hidden or ofuscated.
+The Mekin Plugin for ARCore p/invokes directly into the ARCore C API (arcore_c_sdk) and uses Unity's Java API for Java calls. Nothing is hidden or obfuscated.
 
 I've prioritized **customizability** over **usability**, which I believe is what serious AR developers want. While it may initially be appealing to have something high level & easy to start with, ultimately that approach becomes difficult to customize to your specific needs.
 
@@ -81,7 +81,7 @@ I've prioritized **customizability** over **usability**, which I believe is what
 Native object pointers from ARCore are represented by a struct with the same name whose only field is an `IntPtr`. This allows you to pass around objects with the same name as they have in the native framework, e.g.,
 
 ```c#
-ArStatus Update(ArSesson session, ArFrame frame) {
+ArStatus Update(ArSession session, ArFrame frame) {
   return ArSession_update(session, frame);
 }
 ```
@@ -89,7 +89,7 @@ ArStatus Update(ArSesson session, ArFrame frame) {
 The bindings layer also contains member methods where it can reasonably deduce the "this" parameter. The above call can also be written as:
 
 ```c#
-ArStatus Update(ArSesson session, ArFrame frame) {
+ArStatus Update(ArSession session, ArFrame frame) {
   return session.Update(frame);
 }
 ```
